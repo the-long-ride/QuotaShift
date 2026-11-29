@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import type { ClaudeAccountUsageStatus } from "../../utils/common/types";
-import { classifyClaudeTier } from "../../utils/claude/claude-tier-summary";
+import { claudeAccountDisplayTier } from "../../utils/claude/claude-tier-summary";
 import { usePointerCardReorder } from "../../hooks/accounts/usePointerCardReorder";
 
 function matchesClaudeAccount(status: ClaudeAccountUsageStatus, query?: string): boolean {
@@ -31,10 +31,7 @@ export function useClaudeTabReorder(
   const filteredAccounts = useMemo(
     () =>
       searchFilteredAccounts.filter(
-        (status) =>
-          !selectedTier ||
-          classifyClaudeTier(status.account.subscriptionType || status.account.rateLimitTier) ===
-            selectedTier,
+        (status) => !selectedTier || claudeAccountDisplayTier(status) === selectedTier,
       ),
     [searchFilteredAccounts, selectedTier],
   );

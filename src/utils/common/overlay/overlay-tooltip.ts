@@ -73,7 +73,7 @@ export function overlayBarTooltip(
     const five = lane === "five";
     return formatBarResetTooltip(
       data.provider,
-      five ? "5H" : "WK",
+      five ? "5H" : "7D",
       five ? row.fiveHourResetAt : row.weeklyResetAt,
       Boolean(five ? row.fiveHourDisabled : row.weeklyDisabled),
       isGeminiOnlyPool((data.quotaRows ?? []).map((item) => item.label)) ? null : row.label,
@@ -84,7 +84,7 @@ export function overlayBarTooltip(
     const five = kind === "five";
     return formatBarResetTooltip(
       data.provider,
-      five ? "5H" : "WK",
+      five ? "5H" : "7D",
       five ? data.fiveHourResetAt : data.weeklyResetAt,
       false,
       null,
@@ -119,17 +119,17 @@ export function getOverlayTooltipText(
 
   if (zone === "tier_platform") {
     const platform = resolveOverlayPlatformName(data.provider);
-    const tier = (tierText || data.tier || "FREE").toUpperCase();
-    return `${platform} - ${tier}`;
+    const tier = tierText || (data.provider === "claude" ? "" : data.tier || "FREE");
+    return tier ? `${platform} - ${tier}` : platform;
   }
 
   if (zone === "reset") {
     const resetCount = typeof data.resetCount === "number" ? data.resetCount : 0;
-    if (data.provider === "claude") return `${resetCount} reset(s) remaining`;
+    if (data.provider === "claude") return `Reset credits - ${resetCount}`;
     const expiryStr = formatResetExpiry(data.resetNearestExpiresAt);
     return expiryStr
-      ? `${resetCount} reset(s) remaining - nearest expiry at ${expiryStr}`
-      : `${resetCount} reset(s) remaining`;
+      ? `Reset credits - ${resetCount} - nearest expiry at ${expiryStr}`
+      : `Reset credits - ${resetCount}`;
   }
 
   if (zone === "other") {

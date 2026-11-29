@@ -133,8 +133,8 @@ const placedArcPath = (
 
 /**
  * Generates SVG arc paths with a guaranteed gap at bottom center (`90°`) so the bottom
- * percentage badge stays clear. Supports explicit sector placements (Antigravity parallel 5H/WK
- * concentric arcs and top Argon arc) as well as symmetric bottom-to-top 2-arc 5H/WK rings.
+ * percentage badge stays clear. Supports explicit sector placements (Antigravity parallel 5H/7D
+ * concentric arcs and top Argon arc) as well as symmetric bottom-to-top 2-arc 5H/7D rings.
  */
 export function buildCircleSvgArcs(
   segments: readonly CircleArcSegment[],

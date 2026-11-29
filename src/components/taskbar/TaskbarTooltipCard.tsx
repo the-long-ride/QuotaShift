@@ -22,6 +22,8 @@ import {
   type TaskbarLineIcon,
   type TaskbarTooltipDetails,
 } from "../../utils/common/ui/taskbar-columns";
+import { formatResetCount, formatResetCountBadge } from "../../utils/common/ui/format-reset-count";
+import { ResetGiftIcon } from "../common/icons/ResetGiftIcon";
 import { formatCardResetLabel } from "../../utils/common/ui/reset-label";
 
 export const TaskbarLineIconView: React.FC<{ icon: TaskbarLineIcon; size?: number }> = ({
@@ -95,9 +97,13 @@ export const TaskbarTooltipCard = React.forwardRef<
       </div>
       <div className="taskbar-tooltip-chips">
         {tier && <span className="taskbar-tooltip-chip">{tier}</span>}
-        {resets ? (
-          <span className="taskbar-tooltip-chip taskbar-tooltip-chip--reset">
-            {resets} reset{resets === 1 ? "" : "s"}
+        {resets != null && resets > 0 ? (
+          <span
+            className="taskbar-tooltip-chip taskbar-tooltip-chip--reset"
+            aria-label={formatResetCount(resets)}
+          >
+            <ResetGiftIcon size={10} />
+            <span>{formatResetCountBadge(resets)}</span>
           </span>
         ) : null}
         {details.provider === "claude" && details.guardrails?.fiveHourEnabled && (
@@ -109,7 +115,7 @@ export const TaskbarTooltipCard = React.forwardRef<
         {details.provider === "claude" && details.guardrails?.weeklyEnabled && (
           <span className="taskbar-tooltip-chip taskbar-tooltip-chip--guardrail">
             <GuardrailShieldIcon size={10} />
-            <span>WK {details.guardrails.weeklyThresholdPct}%</span>
+            <span>7D {details.guardrails.weeklyThresholdPct}%</span>
           </span>
         )}
         {details.loading && <span className="taskbar-tooltip-chip">Refreshing…</span>}

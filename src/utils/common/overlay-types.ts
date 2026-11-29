@@ -6,6 +6,8 @@ export interface OverlayQuotaRow {
   weeklyResetAt?: string | null;
   fiveHourDisabled?: boolean;
   weeklyDisabled?: boolean;
+  /** Plan has no 5-hour window (Free/Plus): only the weekly bar is shown. */
+  weeklyOnly?: boolean;
 }
 
 export interface OverlaySingleBar {

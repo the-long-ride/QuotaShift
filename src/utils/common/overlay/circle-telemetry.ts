@@ -99,13 +99,17 @@ const buildMultiPoolSegments = (
     if (!row) continue;
     const fiveRem = row.fiveHourDisabled ? null : clampPct(row.fiveHourPercent);
     const wkRem = row.weeklyDisabled ? null : clampPct(row.weeklyPercent);
+    if (!row.weeklyOnly) {
+      segments.push(
+        toSegment(`pool:${slot}:5h`, `${row.label} 5H`, fiveRem, showUsed, {
+          slot,
+          band: "outer",
+          hasTopPool,
+        }),
+      );
+    }
     segments.push(
-      toSegment(`pool:${slot}:5h`, `${row.label} 5H`, fiveRem, showUsed, {
-        slot,
-        band: "outer",
-        hasTopPool,
-      }),
-      toSegment(`pool:${slot}:wk`, `${row.label} WK`, wkRem, showUsed, {
+      toSegment(`pool:${slot}:wk`, `${row.label} 7D`, wkRem, showUsed, {
         slot,
         band: "inner",
         hasTopPool,
@@ -145,9 +149,9 @@ const buildBadgeMetrics = (
 };
 
 /**
- * Computes segmented radial arcs and bottom 5H/WK (or Monthly) badge metrics for a Circle node.
+ * Computes segmented radial arcs and bottom 5H/7D (or Monthly) badge metrics for a Circle node.
  * Multi-pool Antigravity accounts get one bottleneck arc per pool (Gemini, Claude/OpenAI, Argon);
- * Codex, Claude, and Gemini-only accounts split cleanly into 5H/WK (or single) arcs.
+ * Codex, Claude, and Gemini-only accounts split cleanly into 5H/7D (or single) arcs.
  */
 export function buildCircleTelemetry(
   data: Pick<
@@ -188,7 +192,7 @@ export function buildCircleTelemetry(
         (l) => l === "5h" || l.includes("5h") || l.includes("5-hour") || l.includes("5 hour"),
       ) ?? clampPct(data.fiveHourPercent);
     weeklyRemaining =
-      matchBarPercent(bars, (l) => l === "wk" || l.includes("week")) ??
+      matchBarPercent(bars, (l) => l === "wk" || l === "7d" || l.includes("week")) ??
       clampPct(data.weeklyPercent);
     monthlyRemaining = matchBarPercent(bars, (l) => l === "mo" || l.includes("month"));
   } else {
@@ -203,9 +207,9 @@ export function buildCircleTelemetry(
     weeklyRemaining = clampPct(
       firstRow ? (firstRow.weeklyDisabled ? null : firstRow.weeklyPercent) : data.weeklyPercent,
     );
-    segments = [toSegment("five", "5H", fiveHourRemaining, showUsed)];
+    segments = firstRow?.weeklyOnly ? [] : [toSegment("five", "5H", fiveHourRemaining, showUsed)];
     if (weeklyRemaining !== null) {
-      segments.push(toSegment("weekly", "WK", weeklyRemaining, showUsed));
+      segments.push(toSegment("weekly", "7D", weeklyRemaining, showUsed));
     }
   }
 

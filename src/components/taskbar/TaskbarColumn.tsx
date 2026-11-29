@@ -47,7 +47,7 @@ const TaskbarQuotaValue: React.FC<{
 /**
  * Real avatar (or the alias letter) with the overlay's compact badges laid out the same way:
  * plan tier bottom-left, reset count top-right, Claude guardrails on the right edge (5H top,
- * WK bottom) and the provider icon bottom-right for the other providers.
+ * 7D bottom) and the provider icon bottom-right for the other providers.
  */
 const TaskbarAvatar: React.FC<{ column: Column }> = ({ column }) => {
   const [failedUrl, setFailedUrl] = useState<string | null>(null);

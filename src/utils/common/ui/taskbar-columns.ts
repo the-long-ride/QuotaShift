@@ -65,12 +65,12 @@ export const MAX_TASKBAR_LINES = 2;
 const finite = (value: number | null | undefined): number | null =>
   typeof value === "number" && Number.isFinite(value) ? value : null;
 
-/** Short window label as on the overlay bars: 5H, WK or MO. */
+/** Short window label as on the overlay bars: 5H, 7D or MO. */
 export function shortWindowLabel(label: string): string {
   const l = label.toLowerCase();
   if (l.includes("month")) return "MO";
   if (l.includes("5h") || l.includes("5-hour") || l.includes("5 hour")) return "5H";
-  if (l.includes("week") || l === "wk") return "WK";
+  if (l.includes("week") || l === "wk" || l === "7d") return "7D";
   return label.slice(0, 3).toUpperCase();
 }
 
@@ -82,33 +82,25 @@ export function buildTaskbarSections(card: OverlayAccountData): TaskbarSection[]
     const geminiOnly =
       card.provider === "antigravity" && isGeminiOnlyPool(card.quotaRows.map((row) => row.label));
     return card.quotaRows.map((row) => {
-      const isArgon = isArgonPoolModel(row.label);
+      const weeklyMeter: TaskbarMeter = {
+        label: "7D",
+        percent: finite(row.weeklyPercent),
+        resetAt: row.weeklyResetAt ?? null,
+        disabled: Boolean(row.weeklyDisabled),
+      };
+      const fiveHourMeter: TaskbarMeter = {
+        label: "5H",
+        percent: finite(row.fiveHourPercent),
+        resetAt: row.fiveHourResetAt ?? null,
+        disabled: Boolean(row.fiveHourDisabled),
+      };
       return {
         title: geminiOnly ? null : row.label,
         icon: geminiOnly ? null : familyIcon(row.label),
-        meters: isArgon
-          ? [
-              {
-                label: "WK",
-                percent: finite(row.weeklyPercent),
-                resetAt: row.weeklyResetAt ?? null,
-                disabled: Boolean(row.weeklyDisabled),
-              },
-            ]
-          : [
-              {
-                label: "5H",
-                percent: finite(row.fiveHourPercent),
-                resetAt: row.fiveHourResetAt ?? null,
-                disabled: Boolean(row.fiveHourDisabled),
-              },
-              {
-                label: "WK",
-                percent: finite(row.weeklyPercent),
-                resetAt: row.weeklyResetAt ?? null,
-                disabled: Boolean(row.weeklyDisabled),
-              },
-            ],
+        meters:
+          isArgonPoolModel(row.label) || row.weeklyOnly
+            ? [weeklyMeter]
+            : [fiveHourMeter, weeklyMeter],
       };
     });
   }
@@ -129,7 +121,7 @@ export function buildTaskbarSections(card: OverlayAccountData): TaskbarSection[]
       disabled: false,
     },
     {
-      label: "WK",
+      label: "7D",
       percent: finite(card.weeklyPercent),
       resetAt: card.weeklyResetAt ?? null,
       disabled: false,
@@ -138,7 +130,7 @@ export function buildTaskbarSections(card: OverlayAccountData): TaskbarSection[]
   return [{ title: null, icon: null, meters }];
 }
 
-/** Families become one line each ("5H%/WK%"); otherwise one line per usage window. */
+/** Families become one line each ("5H%/7D%"); otherwise one line per usage window. */
 export function buildTaskbarLines(sections: TaskbarSection[]): TaskbarLine[] {
   const families = sections.filter((section) => section.title !== null);
   if (families.length) {
@@ -175,7 +167,7 @@ export function buildTaskbarColumns(
         ? sections.find((section) => Boolean(section.title && isArgonPoolModel(section.title)))
         : undefined;
     const argonWeeklyPercent = argonSection
-      ? (argonSection.meters.find((m) => m.label === "WK")?.percent ??
+      ? (argonSection.meters.find((m) => m.label === "7D")?.percent ??
         argonSection.meters[0]?.percent ??
         null)
       : undefined;

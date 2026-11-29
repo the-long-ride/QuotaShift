@@ -105,12 +105,14 @@
   font-weight: 600;
 }
 
+.taskbar-tooltip-chip--reset,
 .taskbar-tooltip-chip--guardrail {
   display: inline-flex;
   align-items: center;
   gap: 3px;
 }
 
+.taskbar-tooltip-chip--reset svg,
 .taskbar-tooltip-chip--guardrail svg {
   display: block;
   flex-shrink: 0;
