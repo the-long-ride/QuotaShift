@@ -34,4 +34,11 @@ Before completing any task, always verify:
 1. `pnpm run format:check` / `pnpm run prettier` (clean formatting for all code types)
 2. `pnpm run lint:loc` (100% of files within LOC limits)
 3. `pnpm test` (all tests passing)
-4. `cargo check` / `cargo test` (clean Rust compilation)
+4. `pnpm run build` and `pnpm run build:site` (clean UI and showcase builds)
+5. `cargo check --manifest-path src-tauri/Cargo.toml --all-targets` / `cargo test --manifest-path src-tauri/Cargo.toml --lib` (use `--lib` on Windows when `quotashift.exe` is running to avoid `.exe` relink locks; see `scripts/test-rust-windows.ps1`)
+
+## 5. Navigation & Workflow Pointers
+
+* **Specs & Domain Maps**: Start at `docs/specs/INDEX.md` (`01`–`09` cover Rust host, security, providers, shell/overlay, Claude, Settings, backup, Codex pools, and Agent API) and `llm.txt`.
+* **Layout**: Frontend `src/{components,hooks,utils,styles}/`, GitHub Pages demo `site/` (`vite.site.config.ts`), Rust backend `src-tauri/src/`, test suites `tests/README.md` (`tests/**/*.test.mjs`) and `src-tauri/tests/`.
+* **Live Vault / Account Reports**: When a user reports missing or overwritten local accounts, check vault file integrity (`secure-storage-v1.bin` under `app_data_dir`) and `~/.quotashift/quotashift.log` first and share verified findings promptly.

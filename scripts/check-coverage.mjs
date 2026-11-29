@@ -61,9 +61,7 @@ export function parseCoverageOutput(output) {
   let allFilesReport = null;
 
   for (const line of lines) {
-    const match = line.match(
-      /^ℹ\s+(.+?)\s+\|\s+([\d.]+)\s+\|\s+([\d.]+)\s+\|\s+([\d.]+)\s+\|/,
-    );
+    const match = line.match(/^ℹ\s+(.+?)\s+\|\s+([\d.]+)\s+\|\s+([\d.]+)\s+\|\s+([\d.]+)\s+\|/);
     if (!match) continue;
 
     const record = {
@@ -103,9 +101,7 @@ export function runCoverageGate(thresholds = DEFAULT_COVERAGE_THRESHOLDS) {
     process.exit(testScriptResult.status ?? 1);
   }
 
-  const generatedShims = JSON.parse(
-    readFileSync(join(root, COVERAGE_SHIM_MANIFEST), "utf8"),
-  );
+  const generatedShims = JSON.parse(readFileSync(join(root, COVERAGE_SHIM_MANIFEST), "utf8"));
   const coverageExcludes = buildCoverageExcludes(generatedShims);
 
   function findTests(dir) {
