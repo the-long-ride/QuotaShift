@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "last_sync_commit": "5f2d00db01292bce2c694f8503163f0694978a3e",
+  "last_sync_commit": "fc8a2bc76e942cf46dd705fe864fbfd10f8013dc",
   "last_full_scan_commit": "50fc1bc4ced3f3dd3ce67b93b719ff25622d1b7c",
-  "last_sync_at": "2026-11-28T21:22:00Z",
+  "last_sync_at": "2026-11-29T10:36:20Z",
   "inventory_complete": true,
   "source_to_specs": {
     "package.json": [
@@ -2536,6 +2536,9 @@
     ],
     "vite.site.config.ts": [
       "architecture.system-overview"
+    ],
+    "src/components/overlay/OverlayResetBadge.tsx": [
+      "architecture.desktop-shell-overlay"
     ]
   },
   "uncovered_source_paths": [],

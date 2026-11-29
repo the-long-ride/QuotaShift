@@ -8,12 +8,12 @@ summary: "Passphrase-encrypted Full Backup v3, Credentials Backup v1, scheduled 
 tags: ["backup", "recovery", "encryption", "settings", "migration", "auto-backup"]
 source_paths: ["src-tauri/src/app/auto_backup.rs", "src-tauri/src/storage/secure_storage/ops.rs", "src/components/common/settings/AutoBackupPasswordRow.tsx", "src/components/common/settings/AutoBackupSection.tsx", "src/hooks/app/useAppBackups.ts", "src/hooks/app/useAutoBackup.ts", "src/styles/settings/auto-backup.css", "src/utils/auth/crypto.ts", "src/utils/cli-pools/restore.ts", "src/utils/codex/pools/codex-pools-v2-migration.ts", "src/utils/common/backup/app-backup-merge.ts", "src/utils/common/backup/app-backup.ts", "src/utils/common/backup/app-constants.ts", "src/utils/common/backup/app-storage.ts", "src/utils/common/backup/auto-backup-schedule.ts", "src/utils/common/backup/auto-backup.ts", "src/utils/common/backup/backup-payload-extract.ts", "src/utils/common/backup/credential-freshness.ts", "src/utils/common/backup/credentials-backup.ts", "src/utils/common/backup/settings-backup.ts"]
 related_specs: ["architecture.system-overview", "architecture.security-credentials", "interface.settings-configuration", "feature.codex-routing-pools", "feature.agent-api-cli-failover"]
-last_doc_update_at: "2026-11-28T21:22:00Z"
-last_verified_at: "2026-11-28T21:22:00Z"
-last_verified_code_commit: 50fc1bc4ced3f3dd3ce67b93b719ff25622d1b7c
+last_doc_update_at: "2026-11-29T10:36:20Z"
+last_verified_at: "2026-11-29T10:36:20Z"
+last_verified_code_commit: fc8a2bc76e942cf46dd705fe864fbfd10f8013dc
 last_source_change_commit: 50fc1bc4ced3f3dd3ce67b93b719ff25622d1b7c
 last_source_change_at: "2026-11-28T21:22:00Z"
-source_fingerprint: "sha256:11b5fb63921cbe6200c743acb4b99049d69ce68592098349fa64103ecf5cfe76"
+source_fingerprint: "sha256:631d2908c654de89e757440385103bc84e41780f984c0367fa793f0eebadc97e"
 ---
 
 # 07 — Backup and Recovery
