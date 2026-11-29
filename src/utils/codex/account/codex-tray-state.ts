@@ -22,7 +22,7 @@ export const buildMonitoredCodexInfo = (account: CodexAccount, usage: any): Code
     primaryPercent: remaining(primary),
     primaryLabel: "5h",
     secondaryPercent: remaining(secondary),
-    secondaryLabel: "wk",
+    secondaryLabel: "7d",
   };
 };
 
@@ -38,7 +38,7 @@ export const buildInitialMonitoredCodexInfo = (
         primaryPercent: null,
         primaryLabel: "5h",
         secondaryPercent: null,
-        secondaryLabel: "wk",
+        secondaryLabel: "7d",
       }
     : null;
 };

@@ -15,7 +15,7 @@ test("single bar tooltip shows its reset", () => {
     label: "Work",
     singleBars: [
       { label: "5H", percent: 40, resetAt: at(8, 14, 30) },
-      { label: "WK", percent: 70, resetAt: null },
+      { label: "7D", percent: 70, resetAt: null },
     ],
   };
   assert.equal(overlayBarTooltip(data, "single:0", now), "5 hrs usage limit - reset at 14:30");

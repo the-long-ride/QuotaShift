@@ -1,18 +1,18 @@
-import fs from 'fs';
-import path from 'path';
-import { fileURLToPath } from 'url';
+import fs from "fs";
+import path from "path";
+import { fileURLToPath } from "url";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const rootDir = path.resolve(__dirname, '..');
+const rootDir = path.resolve(__dirname, "..");
 const targetDir = process.env.CARGO_TARGET_DIR
   ? path.resolve(process.env.CARGO_TARGET_DIR)
-  : path.join(rootDir, 'src-tauri', 'target');
-const tauriReleaseDir = path.join(targetDir, 'release');
-const outputDir = path.join(rootDir, 'release');
+  : path.join(rootDir, "src-tauri", "target");
+const tauriReleaseDir = path.join(targetDir, "release");
+const outputDir = path.join(rootDir, "release");
 
-console.log('Packaging release versions...');
+console.log("Packaging release versions...");
 
 // Ensure output directory exists
 if (!fs.existsSync(outputDir)) {
@@ -20,14 +20,14 @@ if (!fs.existsSync(outputDir)) {
 }
 
 // 1. Copy the portable standalone binary
-const isWindows = process.platform === 'win32';
-const binaryName = isWindows ? 'QuotaShift.exe' : 'QuotaShift';
+const isWindows = process.platform === "win32";
+const binaryName = isWindows ? "QuotaShift.exe" : "QuotaShift";
 const srcBinary = path.join(tauriReleaseDir, binaryName);
 const destBinaryName = isWindows
-  ? 'QuotaShift-portable.exe'
-  : process.platform === 'darwin'
-    ? 'QuotaShift-macos-portable'
-    : 'QuotaShift-linux-portable';
+  ? "QuotaShift-portable.exe"
+  : process.platform === "darwin"
+    ? "QuotaShift-macos-portable"
+    : "QuotaShift-linux-portable";
 const destBinary = path.join(outputDir, destBinaryName);
 
 if (fs.existsSync(srcBinary)) {
@@ -38,9 +38,9 @@ if (fs.existsSync(srcBinary)) {
 }
 
 // 2. Find and copy the installer package
-const bundleDir = path.join(tauriReleaseDir, 'bundle');
+const bundleDir = path.join(tauriReleaseDir, "bundle");
 if (fs.existsSync(bundleDir)) {
-  const formats = ['nsis', 'deb', 'appimage', 'dmg', 'macos'];
+  const formats = ["nsis", "deb", "appimage", "dmg", "macos"];
   for (const format of formats) {
     const formatDir = path.join(bundleDir, format);
     if (fs.existsSync(formatDir)) {
@@ -61,4 +61,4 @@ if (fs.existsSync(bundleDir)) {
   }
 }
 
-console.log('Release packaging completed.');
+console.log("Release packaging completed.");

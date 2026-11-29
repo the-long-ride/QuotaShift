@@ -358,7 +358,7 @@ test("Codex tray state covers nested windows, fallbacks, clamping, and initial s
     primaryPercent: null,
     primaryLabel: "5h",
     secondaryPercent: null,
-    secondaryLabel: "wk",
+    secondaryLabel: "7d",
   });
   assert.equal(buildInitialMonitoredCodexInfo([{ id: "a", label: "A" }], "missing"), null);
   assert.equal(buildInitialMonitoredCodexInfo([{ id: "a", label: "A" }], null), null);

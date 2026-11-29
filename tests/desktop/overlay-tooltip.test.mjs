@@ -19,7 +19,10 @@ const overlayAppCode =
     ? readFileSync("src/components/overlay/useOverlayDrag.ts", "utf8")
     : "");
 const overlayCssCode = readFileSync("src/styles/desktop/overlay.css", "utf8");
-const overlayTooltipAppCode = readFileSync("src/components/overlay/tooltip/OverlayTooltipApp.tsx", "utf8");
+const overlayTooltipAppCode = readFileSync(
+  "src/components/overlay/tooltip/OverlayTooltipApp.tsx",
+  "utf8",
+);
 const overlayTooltipPlacementCode = readFileSync(
   "src/components/overlay/tooltip/overlay-tooltip-placement.ts",
   "utf8",
@@ -37,6 +40,17 @@ test('formatResetExpiry formats dates into "MMM D - HH:mm" local time', () => {
   assert.equal(formatResetExpiry(null), "");
   assert.equal(formatResetExpiry(undefined), "");
   assert.equal(formatResetExpiry("invalid-date"), "");
+});
+
+test("tier hover text preserves the exact account-card label", () => {
+  assert.equal(
+    getOverlayTooltipText("tier_platform", { provider: "claude", label: "Max" }, "Max 20x"),
+    "Claude Code - Max 20x",
+  );
+  assert.equal(
+    getOverlayTooltipText("tier_platform", { provider: "codex", label: "Pro" }, "Pro5x"),
+    "ChatGPT Codex - Pro5x",
+  );
 });
 
 test("resolveOverlayPlatformName returns formatted platform names", () => {
@@ -90,7 +104,7 @@ test("getOverlayTooltipText formats Reset times for ChatGPT codex account", () =
   };
   assert.equal(
     getOverlayTooltipText("reset", dataWithExpiry, "PRO"),
-    "3 reset(s) remaining - nearest expiry at Jun 14 - 22:00",
+    "Reset credits - 3 - nearest expiry at Jun 14 - 22:00",
   );
 
   const dataWithoutExpiry = {
@@ -99,7 +113,7 @@ test("getOverlayTooltipText formats Reset times for ChatGPT codex account", () =
     resetCount: 1,
     resetNearestExpiresAt: null,
   };
-  assert.equal(getOverlayTooltipText("reset", dataWithoutExpiry, "FREE"), "1 reset(s) remaining");
+  assert.equal(getOverlayTooltipText("reset", dataWithoutExpiry, "FREE"), "Reset credits - 1");
 });
 
 test("Claude reset badge tooltip shows only remaining resets", () => {
@@ -109,7 +123,7 @@ test("Claude reset badge tooltip shows only remaining resets", () => {
     resetCount: 1,
     resetNearestExpiresAt: "2026-10-22T23:00:00Z",
   };
-  assert.equal(getOverlayTooltipText("reset", claude, "PRO"), "1 reset(s) remaining");
+  assert.equal(getOverlayTooltipText("reset", claude, "PRO"), "Reset credits - 1");
 });
 
 test('getOverlayTooltipText formats Other zone as "Drag to move - Double click to open dashboard."', () => {
@@ -300,7 +314,10 @@ test("computeOverlayTooltipPlacement keeps the tooltip center on the overlay cen
 });
 
 test("standalone tooltip anchor helper centers on hovered card while OverlayApp uses panel anchor", () => {
-  const appOnly = readFileSync("src/components/overlay/tooltip/useOverlayTooltipPublish.ts", "utf8");
+  const appOnly = readFileSync(
+    "src/components/overlay/tooltip/useOverlayTooltipPublish.ts",
+    "utf8",
+  );
 
   const anchor = readFileSync("src/components/overlay/tooltip/overlay-tooltip-anchor.ts", "utf8");
   assert.match(anchor, /Promise\.all\(\[win\.outerPosition\(\), win\.outerSize\(\)\]\)/);
@@ -386,7 +403,7 @@ test("overlay tooltip helpers cover guardrail, fallback identity, numeric reset,
   );
   assert.equal(
     getOverlayTooltipText("reset", { provider: "codex", label: "", resetCount: undefined }, ""),
-    "0 reset(s) remaining",
+    "Reset credits - 0",
   );
 
   const seconds = Math.floor(new Date(2026, 0, 2, 3, 4).getTime() / 1000);

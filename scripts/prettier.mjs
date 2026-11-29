@@ -21,6 +21,7 @@ function runPrettier(args) {
           "vite.config.ts",
           "site/**/*.{ts,tsx,css,html}",
           "vite.site.config.ts",
+          "scripts/*.{mjs,js}",
         ];
 
   const prettierArgs = [prettierBin, isCheck ? "--check" : "--write", ...targets];

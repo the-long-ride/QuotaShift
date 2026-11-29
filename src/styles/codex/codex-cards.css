@@ -281,20 +281,34 @@ div.codex-card-avatar {
   white-space: nowrap;
 }
 
-.codex-card-title-wrap > .account-reset-count {
-  margin-left: auto;
+.account-reset-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  background: var(--bg-secondary, transparent);
+  font-size: 10px;
+  line-height: 1;
+  cursor: default;
 }
 
-.account-reset-count--link {
+.account-reset-count-icon {
+  display: block;
+  flex-shrink: 0;
+}
+
+.account-reset-count--action {
   cursor: pointer;
-  text-decoration: underline;
-  text-decoration-style: dotted;
-  text-underline-offset: 2px;
-  transition: color 0.15s ease;
+  transition:
+    color 0.15s ease,
+    border-color 0.15s ease;
 }
 
-.account-reset-count--link:hover {
+.account-reset-count--action:hover {
   color: var(--text-primary);
+  border-color: var(--text-secondary);
 }
 
 .codex-card-limits {
@@ -324,8 +338,10 @@ div.codex-card-avatar {
 .app-tooltip {
   position: fixed;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 7px;
+  width: max-content;
+  max-width: min(280px, calc(100vw - 16px));
   background: var(--card-bg);
   border: 1px solid var(--border-color);
   color: var(--text-primary);
@@ -333,10 +349,11 @@ div.codex-card-avatar {
   border-radius: 4px;
   font-size: 10px;
   font-weight: 500;
+  line-height: 1.35;
   pointer-events: none;
   z-index: 999999; /* Highest z-index to stay on top of everything */
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
-  white-space: nowrap;
+  white-space: pre-line;
   opacity: 0;
   visibility: hidden;
   transition:

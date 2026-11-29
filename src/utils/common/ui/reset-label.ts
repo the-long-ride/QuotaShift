@@ -22,11 +22,11 @@ export function formatCardResetLabel(
   return provider === "claude" && label === "—" ? "" : label;
 }
 
-/** Overlay short labels (5H, WK, MO) as the cards spell them. */
+/** Overlay short labels (5H, 7D, MO) as the cards spell them. */
 export function longWindowLabel(short: string): string {
   const key = short.trim().toUpperCase();
   if (key === "5H") return "5 hrs";
-  if (key === "WK") return "Weekly";
+  if (key === "7D" || key === "WK") return "Weekly";
   if (key === "MO") return "Monthly";
   return short;
 }

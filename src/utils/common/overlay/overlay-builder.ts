@@ -78,7 +78,11 @@ export function buildActiveOverlayData({
       localAntigravitySession?.quotas ||
       lastFullStatus?.quotas ||
       [];
-    const quotaRows: OverlayQuotaRow[] = buildAntigravityOverlayRows(cloudQuotas);
+    const plan = acc ? (antigravityUsageCache[acc.id]?.planTier ?? acc.lastPlan) : null;
+    const quotaRows: OverlayQuotaRow[] = buildAntigravityOverlayRows(
+      cloudQuotas,
+      plan ?? localAntigravitySession?.planTier,
+    );
     const payload = buildAntigravityOverlayPayload(
       acc,
       quotaRows,

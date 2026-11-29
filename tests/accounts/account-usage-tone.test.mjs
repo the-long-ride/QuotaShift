@@ -32,7 +32,8 @@ test("all account and pool usage views attach the global usage tone to remaining
 
 test("warning and critical tones color both account-card bars and percentage values", () => {
   const panel = read("src/styles/shared/panel.css");
-  const claude = read("src/styles/claude/claude.css") + read("src/styles/claude/claude-accounts.css");
+  const claude =
+    read("src/styles/claude/claude.css") + read("src/styles/claude/claude-accounts.css");
 
   assert.match(panel, /data-usage-tone="warning"[\s\S]*\.progress-bar[\s\S]*background:\s*#f97316/);
   assert.match(panel, /data-usage-tone="warning"[\s\S]*\.quota-value[\s\S]*color:\s*#f97316/);

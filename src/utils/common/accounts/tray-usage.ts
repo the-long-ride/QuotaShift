@@ -12,7 +12,7 @@ const fallbackBars = (payload: OverlayAccountData): OverlaySingleBar[] => {
     bars.push({ label: "5H", percent: payload.fiveHourPercent });
   }
   if (payload.weeklyPercent != null) {
-    bars.push({ label: "WK", percent: payload.weeklyPercent });
+    bars.push({ label: "7D", percent: payload.weeklyPercent });
   }
   return bars;
 };

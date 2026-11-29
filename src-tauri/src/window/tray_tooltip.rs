@@ -13,7 +13,7 @@ fn usage_label(label: &str) -> Option<&'static str> {
     match label.trim().to_ascii_lowercase().as_str() {
         "5h" | "5hr" | "5hrs" | "5-hour" | "5 hour" | "5 hours" | "primary"
         | "primary / session" => Some("5 hours"),
-        "wk" | "week" | "weekly" | "secondary" | "secondary / weekly" => Some("Weekly"),
+        "wk" | "7d" | "week" | "weekly" | "secondary" | "secondary / weekly" => Some("Weekly"),
         "mo" | "month" | "monthly" => Some("Monthly"),
         _ => None,
     }
@@ -35,7 +35,7 @@ fn format_antigravity_row(
     weekly_percent: Option<u32>,
 ) -> String {
     format!(
-        "{label}: 5HR - {} | WK - {}",
+        "{label}: 5H - {} | 7D - {}",
         format_percent(five_hour_percent),
         format_percent(weekly_percent)
     )
@@ -158,6 +158,7 @@ mod tests {
             online: true,
             source: None,
             accuracy: None,
+            premium_models: None,
         }
     }
 
@@ -171,7 +172,7 @@ mod tests {
                     percent: Some(87),
                 },
                 MonitoredTrayBar {
-                    label: "WK".to_string(),
+                    label: "7D".to_string(),
                     percent: Some(64),
                 },
                 MonitoredTrayBar {
@@ -240,7 +241,7 @@ mod tests {
 
         assert_eq!(
             format_tooltip_with_monitored(&empty_status(), Some(&info)),
-            "Antigravity\nGemini: 5HR - 100% | WK - 83%\nOthers: 5HR - 74% | WK - 61%"
+            "Antigravity\nGemini: 5H - 100% | 7D - 83%\nOthers: 5H - 74% | 7D - 61%"
         );
     }
 
@@ -253,7 +254,7 @@ mod tests {
             primary_percent: Some(80),
             primary_label: "5h".to_string(),
             secondary_percent: Some(60),
-            secondary_label: "wk".to_string(),
+            secondary_label: "7d".to_string(),
         });
 
         assert_eq!(

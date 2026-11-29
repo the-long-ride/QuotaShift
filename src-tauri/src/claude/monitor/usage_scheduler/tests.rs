@@ -1,4 +1,6 @@
+use super::stale_guard::ExternalSource;
 use super::*;
+use std::path::Path;
 
 fn window(used: f64, resets_at: i64) -> ClaudeRateLimitWindow {
     ClaudeRateLimitWindow {
@@ -148,4 +150,158 @@ fn a_failed_probe_is_retried_one_interval_after_it_was_requested() {
     state.request_profile(path, interval, false, t0 + interval);
 
     assert_eq!(state.queue.len(), 1);
+}
+
+const NOW: i64 = 1_000_000;
+
+fn ingest_from(
+    scheduler: &ClaudeUsageScheduler,
+    five: Option<ClaudeRateLimitWindow>,
+    seven: Option<ClaudeRateLimitWindow>,
+    fetched_at: i64,
+    source: ExternalSource,
+) -> bool {
+    scheduler.ingest_external_snapshot_at(
+        Path::new("C:/profiles/a"),
+        five,
+        seven,
+        fetched_at,
+        NOW,
+        source,
+    )
+}
+
+fn ingest(
+    scheduler: &ClaudeUsageScheduler,
+    five: Option<ClaudeRateLimitWindow>,
+    seven: Option<ClaudeRateLimitWindow>,
+    fetched_at: i64,
+) -> bool {
+    ingest_from(
+        scheduler,
+        five,
+        seven,
+        fetched_at,
+        ExternalSource::StatusLine,
+    )
+}
+
+fn stored_five(scheduler: &ClaudeUsageScheduler) -> Option<f64> {
+    scheduler
+        .snapshot_for(&PathBuf::from("C:/profiles/a"), u64::MAX / 2)
+        .0
+        .five_hour
+        .and_then(|w| w.used_percentage)
+}
+
+#[test]
+fn statusline_window_past_its_reset_time_is_stale_and_ignored() {
+    let scheduler = ClaudeUsageScheduler::default();
+    assert!(ingest(&scheduler, Some(window(2.0, NOW + 9_000)), None, 10));
+
+    // An older session still reports the previous window: higher usage, reset time already passed.
+    assert!(!ingest(&scheduler, Some(window(8.0, NOW - 60)), None, 20));
+    assert_eq!(stored_five(&scheduler), Some(2.0));
+}
+
+#[test]
+fn statusline_window_older_than_stored_window_is_ignored() {
+    let scheduler = ClaudeUsageScheduler::default();
+    assert!(ingest(
+        &scheduler,
+        Some(window(2.0, NOW + 18_000)),
+        None,
+        10
+    ));
+
+    assert!(!ingest(&scheduler, Some(window(40.0, NOW + 600)), None, 20));
+    assert_eq!(stored_five(&scheduler), Some(2.0));
+}
+
+#[test]
+fn usage_that_falls_inside_the_same_window_is_ignored_but_growth_is_kept() {
+    let scheduler = ClaudeUsageScheduler::default();
+    assert!(ingest(&scheduler, Some(window(8.0, NOW + 9_000)), None, 10));
+
+    assert!(!ingest(
+        &scheduler,
+        Some(window(2.0, NOW + 9_000)),
+        None,
+        20
+    ));
+    assert_eq!(stored_five(&scheduler), Some(8.0));
+
+    assert!(ingest(
+        &scheduler,
+        Some(window(11.0, NOW + 9_000)),
+        None,
+        30
+    ));
+    assert_eq!(stored_five(&scheduler), Some(11.0));
+}
+
+#[test]
+fn a_new_window_after_reset_replaces_the_old_one_even_with_lower_usage() {
+    let scheduler = ClaudeUsageScheduler::default();
+    assert!(ingest(&scheduler, Some(window(90.0, NOW + 100)), None, 10));
+
+    assert!(ingest(
+        &scheduler,
+        Some(window(2.0, NOW + 18_100)),
+        None,
+        20
+    ));
+    assert_eq!(stored_five(&scheduler), Some(2.0));
+}
+
+#[test]
+fn one_stale_window_does_not_block_the_other_fresh_window() {
+    let scheduler = ClaudeUsageScheduler::default();
+    assert!(ingest(
+        &scheduler,
+        Some(window(8.0, NOW - 5)),
+        Some(window(30.0, NOW + 400_000)),
+        10,
+    ));
+
+    let (snapshot, _) = scheduler.snapshot_for(&PathBuf::from("C:/profiles/a"), u64::MAX / 2);
+    assert!(snapshot.five_hour.is_none());
+    assert_eq!(snapshot.seven_day.unwrap().used_percentage, Some(30.0));
+}
+
+#[test]
+fn api_usage_may_fall_inside_a_window_after_a_reset_credit() {
+    let scheduler = ClaudeUsageScheduler::default();
+    assert!(ingest(
+        &scheduler,
+        Some(window(80.0, NOW + 9_000)),
+        None,
+        10
+    ));
+
+    // A statusLine report with lower usage in the same window is out of order...
+    assert!(!ingest(
+        &scheduler,
+        Some(window(5.0, NOW + 9_000)),
+        None,
+        20
+    ));
+    // ...but a live API response is trusted: a reset credit really lowered usage.
+    assert!(ingest_from(
+        &scheduler,
+        Some(window(5.0, NOW + 9_000)),
+        None,
+        30,
+        ExternalSource::Api,
+    ));
+    assert_eq!(stored_five(&scheduler), Some(5.0));
+
+    // An expired window is stale whatever the source.
+    assert!(!ingest_from(
+        &scheduler,
+        Some(window(60.0, NOW - 1)),
+        None,
+        40,
+        ExternalSource::Api,
+    ));
 }

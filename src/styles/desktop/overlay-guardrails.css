@@ -24,7 +24,7 @@
   z-index: 4;
 }
 
-/* Claude's 5H guardrail owns the top-right corner, so the reset count moves to top-left. */
+/* Claude's 5H guardrail owns the top-right corner, so its reset count sits slightly further left. */
 [data-provider="claude"] .overlay-reset-badge {
   right: auto;
   left: -6px;

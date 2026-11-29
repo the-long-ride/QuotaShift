@@ -80,7 +80,7 @@ test("circle orientation normalizes, loads, and persists with safe fallback", ()
   assert.equal(loadCircleOrientation(store), "horizontal");
 });
 
-test("buildCircleTelemetry builds top Argon + parallel 5H/WK arcs for Antigravity pools", () => {
+test("buildCircleTelemetry builds top Argon + parallel 5H/7D arcs for Antigravity pools", () => {
   const agData = {
     provider: "antigravity",
     quotaRows: [
@@ -175,7 +175,7 @@ test("buildCircleTelemetry supports Gemini-only Antigravity, Codex singleBars, m
       provider: "codex",
       singleBars: [
         { label: "5H", percent: 70 },
-        { label: "WK", percent: 45 },
+        { label: "7D", percent: 45 },
       ],
     },
     false,
@@ -250,7 +250,7 @@ test("buildCircleSvgArcs produces distinct arc paths for 1, 2, and 3 segments", 
       },
       {
         id: "weekly",
-        label: "WK",
+        label: "7D",
         remainingPercent: 100,
         displayPercent: 100,
         fillRatio: 1,
@@ -387,7 +387,7 @@ test("OverlayCircleNode and OverlayCircleStack render Antigravity 3-pool arcs, a
     },
     singleBars: [
       { label: "5H", percent: 75 },
-      { label: "WK", percent: 50 },
+      { label: "7D", percent: 50 },
     ],
   };
 
@@ -458,11 +458,7 @@ test("horizontal circle slot overrides overlay-card-slot full width and inset av
   assert.match(circleCss, /\.overlay-circle-tier-badge\s*\{[\s\S]*?position:\s*static;/);
   assert.match(
     circleCss,
-    /\.overlay-circle-reset-badge\s*\{[\s\S]*?top:\s*1px;[\s\S]*?right:\s*1px;/,
-  );
-  assert.match(
-    circleCss,
-    /\.overlay-circle-node\[data-provider="claude"\] \.overlay-circle-reset-badge\s*\{[\s\S]*?left:\s*1px;/,
+    /\.overlay-circle-reset-badge\s*\{[\s\S]*?top:\s*1px;[\s\S]*?left:\s*1px;[\s\S]*?right:\s*auto;/,
   );
   assert.match(
     circleCss,

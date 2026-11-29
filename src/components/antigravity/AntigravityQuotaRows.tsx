@@ -3,6 +3,7 @@ import { quotaPercentDisplay } from "../../utils/common/settings/quota-percent-m
 import {
   isArgonPoolModel,
   isGeminiOnlyPool,
+  isHiddenPoolModel,
 } from "../../utils/antigravity/quota/antigravity-quota";
 import React from "react";
 import type { QuotaData, AntigravityModelQuota } from "../../utils/common/types";
@@ -18,10 +19,13 @@ interface AntigravityQuotaRowsProps {
   imageQuota?: AntigravityModelQuota | null;
 }
 
-export const AntigravityQuotaRows: React.FC<AntigravityQuotaRowsProps> = ({ quotas, imageQuota }) => {
+export const AntigravityQuotaRows: React.FC<AntigravityQuotaRowsProps> = ({
+  quotas,
+  imageQuota,
+}) => {
   const showUsed = useQuotaPercentMode();
   const validQuotas = (quotas || []).filter((q): q is QuotaData =>
-    Boolean(q && typeof q === "object"),
+    Boolean(q && typeof q === "object" && !isHiddenPoolModel(q.model)),
   );
   const geminiOnly = isGeminiOnlyPool(validQuotas.map((q) => q.model));
   if (!validQuotas.length && !imageQuota) return null;
@@ -41,7 +45,8 @@ export const AntigravityQuotaRows: React.FC<AntigravityQuotaRowsProps> = ({ quot
           quota.weeklyReset,
           Boolean(quota.weeklyDisabled),
         );
-        const lanes = isArgon
+        const weeklyOnly = isArgon || quota.weeklyOnly === true;
+        const lanes = weeklyOnly
           ? [
               {
                 label: "Weekly",
@@ -72,7 +77,9 @@ export const AntigravityQuotaRows: React.FC<AntigravityQuotaRowsProps> = ({ quot
                 ? undefined
                 : isArgon
                   ? "antigravity-quota-group antigravity-quota-group--argon"
-                  : "antigravity-quota-group"
+                  : weeklyOnly
+                    ? "antigravity-quota-group antigravity-quota-group--weekly"
+                    : "antigravity-quota-group"
             }
           >
             {!geminiOnly && (
@@ -93,7 +100,11 @@ export const AntigravityQuotaRows: React.FC<AntigravityQuotaRowsProps> = ({ quot
               className="quota-limits-container"
               style={
                 geminiOnly
-                  ? { display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: "8px" }
+                  ? {
+                      display: "grid",
+                      gridTemplateColumns: `repeat(${lanes.length}, 1fr)`,
+                      gap: "8px",
+                    }
                   : undefined
               }
             >

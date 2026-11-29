@@ -80,7 +80,7 @@
 
 .account-tier-badge-label,
 .footer-tier-badge-label {
-  text-transform: uppercase;
+  text-transform: none;
 }
 
 .account-tier-badge-sep,
@@ -482,6 +482,7 @@
 }
 
 .antigravity-quota-group--argon .quota-limits-container,
+.antigravity-quota-group--weekly .quota-limits-container,
 .antigravity-quota-group--image .quota-limits-container {
   grid-template-columns: 1fr;
 }

@@ -4,33 +4,18 @@ import { readFileSync } from "node:fs";
 
 const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
 
-test("Claude and Codex cards put the shared reset count control before the tier badge", () => {
+test("Claude and Codex cards place the shared reset count right after the quota switch", () => {
   const claudeCard = read("src/components/claude/ClaudeAccountCards.tsx");
   const codexCard = read("src/components/codex/cards/CodexAccountCard.tsx");
 
-  // Claude's tier badge now leads the email row (like Codex), so the reset control stays in the actions.
-  assert.ok(claudeCard.indexOf("<AccountResetCount") > 0);
   assert.ok(
-    claudeCard.indexOf('className="account-card-plan-badge"') <
-      claudeCard.indexOf('className="claude-card-email"'),
+    claudeCard.indexOf("<AccountQuotaPollingSwitch") < claudeCard.indexOf("<AccountResetCount"),
   );
   assert.ok(
-    codexCard.indexOf("<AccountResetCount") <
-      codexCard.indexOf('className="codex-card-tier-badge"'),
+    codexCard.indexOf("<AccountQuotaPollingSwitch") < codexCard.indexOf("<AccountResetCount"),
   );
-});
-
-test("Codex reset count stays before the tier badge and aligns to the right", () => {
-  const codexCard = read("src/components/codex/cards/CodexAccountCard.tsx");
-  const compactMode = read("src/styles/codex/codex-cards.css");
-  const resetCount = codexCard.indexOf("<AccountResetCount");
-  const tierBadge = codexCard.indexOf('className="codex-card-tier-badge"');
-
-  assert.ok(resetCount < tierBadge);
-  assert.match(
-    compactMode,
-    /\.codex-card-title-wrap > \.account-reset-count\s*\{\s*margin-left:\s*auto;/,
-  );
+  assert.match(codexCard, /onOpenResets\(event, acc, cache\)/);
+  assert.match(claudeCard, /onOpenResets\(event, status\)/);
 });
 
 test("compact Codex account cards remove the empty info gutter beside quota bars", () => {
@@ -42,10 +27,13 @@ test("compact Codex account cards remove the empty info gutter beside quota bars
   );
 });
 
-test("reset-count links show the requested detail tooltip", () => {
+test("reset count is a pill button that opens the reset details", () => {
   const resetCount = read("src/components/common/accounts/AccountResetCount.tsx");
+  const css = read("src/styles/codex/codex-cards.css");
 
-  assert.match(resetCount, /data-tooltip="Click to see detail"/);
+  assert.match(resetCount, /Click to see detail/);
+  assert.match(css, /.account-reset-count--action:hover/);
+  assert.doesNotMatch(css, /account-reset-count--link/);
 });
 
 test("Claude reset details enumerate each returned grant and its expiry", () => {

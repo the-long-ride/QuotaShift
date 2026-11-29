@@ -16,7 +16,7 @@ test("tray payload strips account identity and keeps Claude usage bars", () => {
     provider: "claude",
     singleBars: [
       { label: "5H", percent: 81 },
-      { label: "WK", percent: 63 },
+      { label: "7D", percent: 63 },
     ],
     quotaRows: [],
   });

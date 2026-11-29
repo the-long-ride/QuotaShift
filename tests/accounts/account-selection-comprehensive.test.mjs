@@ -78,7 +78,12 @@ test("scoreAntigravityAccountUsage scores cloud and legacy quotas", () => {
   // Cloud quotas in cache
   const cloudCache = {
     cloudQuotas: [
-      { modelId: "gemini_pool", displayName: "Gemini Models", fiveHourPercent: 70, weeklyPercent: 80 },
+      {
+        modelId: "gemini_pool",
+        displayName: "Gemini Models",
+        fiveHourPercent: 70,
+        weeklyPercent: 80,
+      },
       { modelId: "claude", displayName: "Claude", fiveHourPercent: 50, weeklyPercent: 60 },
     ],
   };
@@ -88,16 +93,19 @@ test("scoreAntigravityAccountUsage scores cloud and legacy quotas", () => {
   // Disabled windows
   const disabledCache = {
     cloudQuotas: [
-      { modelId: "pool", displayName: "Gemini Models", fiveHourDisabled: true, weeklyDisabled: false, weeklyPercent: 75 },
+      {
+        modelId: "pool",
+        displayName: "Gemini Models",
+        fiveHourDisabled: true,
+        weeklyDisabled: false,
+        weeklyPercent: 75,
+      },
     ],
   };
   assert.equal(scoreAntigravityAccountUsage(disabledCache), 0);
 
   // Legacy quotas fallback
-  const legacyQuotas = [
-    { fiveHourPercent: 90, weeklyPercent: 80 },
-    { percent: 60 },
-  ];
+  const legacyQuotas = [{ fiveHourPercent: 90, weeklyPercent: 80 }, { percent: 60 }];
   const score = scoreAntigravityAccountUsage(null, undefined, legacyQuotas);
   assert.equal(score, 80);
 });

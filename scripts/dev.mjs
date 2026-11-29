@@ -33,23 +33,37 @@ console.log(`[dev] Using port ${port}`);
 const tmpConfig = join(tmpdir(), `tauri-dev-config-${process.pid}.json`).replaceAll("\\", "/");
 writeFileSync(tmpConfig, JSON.stringify({ build: { devUrl: `http://localhost:${port}` } }));
 
-const cleanup = () => { try { unlinkSync(tmpConfig); } catch { } };
+const cleanup = () => {
+  try {
+    unlinkSync(tmpConfig);
+  } catch {}
+};
 process.on("exit", cleanup);
-process.on("SIGINT", () => { cleanup(); process.exit(130); });
-process.on("SIGTERM", () => { cleanup(); process.exit(143); });
+process.on("SIGINT", () => {
+  cleanup();
+  process.exit(130);
+});
+process.on("SIGTERM", () => {
+  cleanup();
+  process.exit(143);
+});
 
 // On Windows + Node v24, spawning .cmd files requires going through cmd.exe.
 // Call node_modules/.bin/tauri.CMD directly to bypass pnpm's own arg-wrapping.
-const proc = process.platform === "win32"
-  ? spawn(
-      "cmd.exe",
-      ["/c", `node_modules\\.bin\\tauri.CMD dev --config ${tmpConfig}`],
-      { env: { ...process.env, VITE_PORT: String(port) }, stdio: "inherit", shell: false }
-    )
-  : spawn(
-      "node_modules/.bin/tauri",
-      ["dev", "--config", tmpConfig],
-      { env: { ...process.env, VITE_PORT: String(port) }, stdio: "inherit", shell: false }
-    );
+const proc =
+  process.platform === "win32"
+    ? spawn("cmd.exe", ["/c", `node_modules\\.bin\\tauri.CMD dev --config ${tmpConfig}`], {
+        env: { ...process.env, VITE_PORT: String(port) },
+        stdio: "inherit",
+        shell: false,
+      })
+    : spawn("node_modules/.bin/tauri", ["dev", "--config", tmpConfig], {
+        env: { ...process.env, VITE_PORT: String(port) },
+        stdio: "inherit",
+        shell: false,
+      });
 
-proc.on("close", (code) => { cleanup(); process.exit(code ?? 0); });
+proc.on("close", (code) => {
+  cleanup();
+  process.exit(code ?? 0);
+});

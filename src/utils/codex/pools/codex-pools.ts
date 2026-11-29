@@ -174,9 +174,9 @@ export interface CodexPoolMemberUsageRow {
 }
 
 const POOL_USAGE_LABELS: Partial<Record<CodexUsageWindowKind, string>> = {
-  "5h": "5HR",
+  "5h": "5H",
   daily: "DAY",
-  weekly: "WK",
+  weekly: "7D",
   monthly: "MO",
   annual: "YR",
 };

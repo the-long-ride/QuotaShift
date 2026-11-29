@@ -39,7 +39,7 @@ test("sortByOrder orders items based on specified order array", () => {
   const sorted = sortByOrder(items, order);
   assert.deepEqual(
     sorted.map((i) => i.id),
-    ["a", "b", "c", "d"]
+    ["a", "b", "c", "d"],
   );
 });
 
@@ -58,14 +58,14 @@ test("reorderItems moves element from source to target index", () => {
   const movedForward = reorderItems(items, "1", "3");
   assert.deepEqual(
     movedForward.map((i) => i.id),
-    ["2", "3", "1", "4"]
+    ["2", "3", "1", "4"],
   );
 
   // Move 4 to position of 2
   const movedBackward = reorderItems(items, "4", "2");
   assert.deepEqual(
     movedBackward.map((i) => i.id),
-    ["1", "4", "2", "3"]
+    ["1", "4", "2", "3"],
   );
 
   // Same source and target

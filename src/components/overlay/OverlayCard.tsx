@@ -1,4 +1,5 @@
 import { useQuotaPercentMode } from "../../hooks/desktop/useQuotaPercentMode";
+import { OverlayResetBadge } from "./OverlayResetBadge";
 import { quotaPercentDisplay } from "../../utils/common/settings/quota-percent-mode";
 import {
   isArgonPoolModel,
@@ -12,8 +13,9 @@ import { GeminiFourLogo } from "../common/icons/ModelLogos";
 import { accountInitial, showsClaudeMark } from "../../utils/common/accounts/account-initial";
 import { OverlayAccountData } from "./OverlayApp";
 import { classifyAntigravityTier } from "../../utils/antigravity/quota/antigravity-tier-summary";
-import { classifyClaudeTier } from "../../utils/claude/claude-tier-summary";
+import { resolveClaudeDisplayTier } from "../../utils/claude/claude-tier-summary";
 import { classifyCodexTier } from "../../utils/codex/codex-tier-summary";
+import { tierBadgeSlug } from "../../utils/common/accounts/tier-badge-slug";
 
 export function barColor(pct: number | null): string {
   if (pct === null) return "rgba(255,255,255,0.25)";
@@ -28,8 +30,8 @@ export function resolveTierBadgeText(
 ): string {
   if (provider === "codex") return classifyCodexTier(tier, true);
   if (provider === "claude") {
-    const normalized = classifyClaudeTier(tier);
-    return normalized === "OTHER" && !tier ? "PRO" : normalized;
+    const label = resolveClaudeDisplayTier(tier);
+    return label === "OTHER" ? "" : label;
   }
   return classifyAntigravityTier(tier);
 }
@@ -89,8 +91,8 @@ export const BarRow: React.FC<{
       ? "MO"
       : l.includes("5h")
         ? "5H"
-        : l.includes("week") || l === "wk"
-          ? "WK"
+        : l.includes("week") || l === "wk" || l === "7d"
+          ? "7D"
           : rowLabel;
   const showUsed = useQuotaPercentMode();
   const displayed = quotaPercentDisplay(pct, showUsed);
@@ -120,7 +122,8 @@ export const FamilyCol: React.FC<{
   weeklyPct: number | null;
   loading: boolean;
   hideFamily?: boolean;
-}> = ({ label, rowIndex, fivePct, weeklyPct, loading, hideFamily }) => {
+  weeklyOnly?: boolean;
+}> = ({ label, rowIndex, fivePct, weeklyPct, loading, hideFamily, weeklyOnly }) => {
   const isArgon = isArgonPoolModel(label);
   return (
     <div className={`overlay-family-col${isArgon ? " overlay-family-col--argon" : ""}`}>
@@ -141,11 +144,11 @@ export const FamilyCol: React.FC<{
           )}
         </div>
       )}
-      {!isArgon && (
+      {!isArgon && !weeklyOnly && (
         <BarRow rowLabel="5H" pct={fivePct} loading={loading} barKey={`row:${rowIndex}:five`} />
       )}
       <BarRow
-        rowLabel="WK"
+        rowLabel="7D"
         pct={weeklyPct}
         loading={loading}
         barKey={`row:${rowIndex}:weekly`}
@@ -188,16 +191,18 @@ export const OverlayCard: React.FC<OverlayCardProps> = ({
   return (
     <div className={cardClass} data-provider={data.provider}>
       <div className="overlay-avatar-wrap">
-        <span className="overlay-tier-badge">{tierText}</span>
+        {tierText && (
+          <span className="overlay-tier-badge" data-tier={tierBadgeSlug(tierText)}>
+            {tierText}
+          </span>
+        )}
         {data.provider === "claude" && data.claudeGuardrails?.fiveHourEnabled && (
           <span className="overlay-guardrail-badge overlay-guardrail-badge--five-hour">{`${data.claudeGuardrails.fiveHourThresholdPct}%`}</span>
         )}
         {data.provider === "claude" && data.claudeGuardrails?.weeklyEnabled && (
           <span className="overlay-guardrail-badge overlay-guardrail-badge--weekly">{`${data.claudeGuardrails.weeklyThresholdPct}%`}</span>
         )}
-        {typeof data.resetCount === "number" && data.resetCount > 0 && (
-          <span className="overlay-reset-badge">{data.resetCount}</span>
-        )}
+        <OverlayResetBadge count={data.resetCount} className="overlay-reset-badge" />
         {claudeMark ? (
           <div className="overlay-avatar-fallback overlay-avatar-fallback--claude">
             <ClaudeLogo size={22} className="overlay-claude-logo" />
@@ -244,6 +249,7 @@ export const OverlayCard: React.FC<OverlayCardProps> = ({
             {rows.map((row, i) => (
               <FamilyCol
                 hideFamily={geminiOnly}
+                weeklyOnly={row.weeklyOnly}
                 key={i}
                 rowIndex={i}
                 label={row.label}
@@ -270,7 +276,7 @@ export const OverlayCard: React.FC<OverlayCardProps> = ({
                 <>
                   <BarRow rowLabel="5H" pct={fivePct} loading={loading} barKey="five" />
                   {weeklyPct !== null && (
-                    <BarRow rowLabel="WK" pct={weeklyPct} loading={loading} barKey="weekly" />
+                    <BarRow rowLabel="7D" pct={weeklyPct} loading={loading} barKey="weekly" />
                   )}
                 </>
               )}

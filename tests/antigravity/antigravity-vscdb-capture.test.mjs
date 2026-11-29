@@ -6,7 +6,8 @@ import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 
 const python = process.platform === "win32" ? "python" : "python3";
-const script = (name) => readFileSync(new URL(`../../src-tauri/src/python/${name}`, import.meta.url), "utf8");
+const script = (name) =>
+  readFileSync(new URL(`../../src-tauri/src/python/${name}`, import.meta.url), "utf8");
 
 function run(scriptText, args, input) {
   const result = spawnSync(python, ["-c", scriptText, ...args], {

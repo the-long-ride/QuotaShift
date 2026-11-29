@@ -44,7 +44,7 @@ test("formatBarResetTooltip reuses the card bar sentence", () => {
     "5 hrs usage limit - reset at 14:30",
   );
   assert.equal(
-    formatBarResetTooltip("antigravity", "WK", at(9, 9, 0), false, "Gemini", now),
+    formatBarResetTooltip("antigravity", "7D", at(9, 9, 0), false, "Gemini", now),
     "Gemini Weekly usage limit - reset at Tomorrow 09:00",
   );
   assert.equal(
@@ -52,7 +52,7 @@ test("formatBarResetTooltip reuses the card bar sentence", () => {
     "5 hrs usage limit - ready now",
   );
   assert.equal(
-    formatBarResetTooltip("claude", "WK", null, false, null, now),
+    formatBarResetTooltip("claude", "7D", null, false, null, now),
     "Weekly usage limit - reset unavailable",
   );
   assert.equal(

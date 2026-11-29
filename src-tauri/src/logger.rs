@@ -111,12 +111,12 @@ pub fn write_log(level: &str, tag: &str, message: &str) {
     eprintln!("{}", line);
     push_session_log(line);
 
-    // quotashift.log file only logs warnings or errors, saved durably
+    // quotashift.log file only logs warnings or errors, saved durably (disabled during Rust unit tests)
     let is_warning_or_error = level.eq_ignore_ascii_case("WARN")
         || level.eq_ignore_ascii_case("WARNING")
         || level.eq_ignore_ascii_case("ERROR");
 
-    if is_warning_or_error {
+    if is_warning_or_error && !cfg!(test) {
         let _guard = LOG_MUTEX.lock().unwrap();
         if let Some(log_dir) = get_log_dir() {
             let _ = create_dir_all(&log_dir);
@@ -223,5 +223,15 @@ mod tests {
         assert!(logs
             .iter()
             .any(|l| l.contains("test_session_log_entry_unique_123")));
+    }
+
+    #[test]
+    fn unit_test_logs_stay_in_session_buffer_without_polluting_disk_log() {
+        let before = super::get_log_file_size();
+        super::write_log("WARN", "unit_test_tag", "unit_test_isolated_warning_entry");
+        assert!(super::get_session_logs()
+            .iter()
+            .any(|l| l.contains("unit_test_isolated_warning_entry")));
+        assert_eq!(super::get_log_file_size(), before);
     }
 }

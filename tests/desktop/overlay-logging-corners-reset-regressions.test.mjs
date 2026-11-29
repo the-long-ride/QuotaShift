@@ -94,6 +94,6 @@ test("Codex usage refresh restores reset credits without making normal usage fra
   assert.match(app, /resetCount:\s*cache\?\.rate_limit\?\.reset_credits\?\.available_count/);
   assert.match(
     overlay,
-    /typeof data\.resetCount === ["']number["']\s*&&\s*data\.resetCount\s*>\s*0/,
+    /<OverlayResetBadge\s+count=\{data\.resetCount\}/,
   );
 });

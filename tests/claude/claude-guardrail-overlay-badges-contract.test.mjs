@@ -94,8 +94,8 @@ test("Claude overlay keeps the logo for the local session and percentage-only ou
   assert.match(overlay, /`\$\{data\.claudeGuardrails\.fiveHourThresholdPct\}%`/);
   assert.match(overlay, /claudeGuardrails\?\.weeklyEnabled/);
   assert.match(overlay, /`\$\{data\.claudeGuardrails\.weeklyThresholdPct\}%`/);
-  assert.doesNotMatch(overlay, /`5HR \$\{data\.claudeGuardrails\.fiveHourThresholdPct\}%`/);
-  assert.doesNotMatch(overlay, /`WK \$\{data\.claudeGuardrails\.weeklyThresholdPct\}%`/);
+  assert.doesNotMatch(overlay, /`5H \$\{data\.claudeGuardrails\.fiveHourThresholdPct\}%`/);
+  assert.doesNotMatch(overlay, /`7D \$\{data\.claudeGuardrails\.weeklyThresholdPct\}%`/);
   assert.doesNotMatch(overlay, /M12 22\.943C3\.533 18\.32/);
   assert.match(overlay, /data\.provider\s*!==\s*"claude"[\s\S]{0,220}overlay-provider-badge/);
   assert.match(styles, /\.overlay-guardrail-badge\s*\{[\s\S]*border-radius:\s*4px/i);

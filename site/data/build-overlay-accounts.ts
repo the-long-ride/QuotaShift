@@ -51,7 +51,10 @@ export function buildDemoOverlayAccounts({
     const acc = antigravityAccounts.find((item) => item.id === id);
     if (!acc) continue;
     const cache = antigravityUsageCache[acc.id];
-    const quotaRows = buildAntigravityOverlayRows(cache?.cloudQuotas ?? acc.cloudQuotas ?? []);
+    const quotaRows = buildAntigravityOverlayRows(
+      cache?.cloudQuotas ?? acc.cloudQuotas ?? [],
+      cache?.planTier ?? acc.lastPlan,
+    );
     overlayCards.push(
       buildAntigravityOverlayPayload(
         acc,

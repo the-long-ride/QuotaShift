@@ -95,7 +95,7 @@ test("Appearance settings tab exposes Quota display toggle switch item", () => {
 
 test("App.tsx publishOverlayUpdate publishes multi-family Antigravity quotas and single-pool Codex quotas", () => {
   const code = read("src/App.tsx");
-  assert.match(code, /aggregateCloudQuotasIntoPools\(cloudQuotas\)/);
+  assert.match(code, /aggregateCloudQuotasIntoPools\(\s*cloudQuotas/);
   assert.match(code, /pool\.model === "Gemini Models" \? "Gemini" : "Claude & OpenAI"/);
   assert.match(
     code,
@@ -542,14 +542,14 @@ test("Dashboard monitored pulse icon strictly follows trackedProvider and tracke
   );
 });
 
-test('Overlay contracts map rate limit windows to compact labels ("5H", "WK", "MO") for compact singleBars and BarRow fallback', () => {
+test('Overlay contracts map rate limit windows to compact labels ("5H", "7D", "MO") for compact singleBars and BarRow fallback', () => {
   const app = read("src/App.tsx");
   const overlay = read("src/components/overlay/OverlayApp.tsx");
   assert.match(app, /"5H"/);
-  assert.match(app, /"WK"/);
+  assert.match(app, /"7D"/);
   assert.match(app, /"MO"/);
   assert.match(overlay, /"5H"/);
-  assert.match(overlay, /"WK"/);
+  assert.match(overlay, /"7D"/);
   assert.match(overlay, /"MO"/);
 });
 
@@ -558,18 +558,16 @@ test("Overlay moves Claude reset badge to the top-left while other providers kee
   const css = read("src/styles.css");
   const app = read("src/App.tsx");
   assert.match(overlay, /resetCount\?:\s*number\s*\|\s*null/);
-  assert.match(overlay, /typeof data\.resetCount === ["']number["']\s*&&\s*data\.resetCount > 0/);
-  assert.match(overlay, /className="overlay-reset-badge"/);
+  assert.match(
+    overlay,
+    /<OverlayResetBadge\s+count=\{data\.resetCount\}\s+className="overlay-reset-badge"/,
+  );
   assert.match(app, /resetCount/);
   assert.match(app, /available_count/);
   assert.match(css, /\.overlay-reset-badge\s*\{/);
   assert.match(css, /\.overlay-reset-badge\s*\{[\s\S]*?position:\s*absolute/);
   assert.match(css, /\.overlay-reset-badge\s*\{[\s\S]*?top:\s*-3px/);
-  assert.match(css, /\.overlay-reset-badge\s*\{[\s\S]*?right:\s*-4px/);
-  assert.match(
-    css,
-    /\[data-provider="claude"\]\s+\.overlay-reset-badge\s*\{[^}]*left:\s*-4px;[^}]*right:\s*auto;/s,
-  );
+  assert.match(css, /\.overlay-reset-badge\s*\{[\s\S]*?left:\s*-4px;\s*right:\s*auto/);
   assert.match(css, /\.overlay-reset-badge\s*\{[\s\S]*?backdrop-filter:\s*blur/);
 });
 

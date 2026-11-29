@@ -12,7 +12,10 @@ const oauth = fs.readFileSync("src-tauri/src/auth/oauth.rs", "utf8");
 test("App wires setAntigravityAccounts and freshly loads target in AddAntigravityAccountModal", () => {
   const modalStart = app.indexOf("<AddAntigravityAccountModal");
   const modalEnd = app.indexOf("/>", modalStart);
-  assert.ok(modalStart >= 0 && modalEnd > modalStart, "AddAntigravityAccountModal must be rendered in App.tsx");
+  assert.ok(
+    modalStart >= 0 && modalEnd > modalStart,
+    "AddAntigravityAccountModal must be rendered in App.tsx",
+  );
   const modalSlice = app.slice(modalStart, modalEnd);
 
   assert.match(
@@ -41,7 +44,8 @@ test("AddAntigravityAccountModal registers browser OAuth listener only while mod
 });
 
 test("decodeJwtProfile handles unpadded base64url tokens without throwing", () => {
-  const syntheticToken = "header.eyJlbWFpbCI6InRlc3RAZXhhbXBsZS5jb20iLCJwaWN0dXJlIjoiaHR0cHM6Ly9waWMudGVzdC9tZS5wbmcifQ.sig";
+  const syntheticToken =
+    "header.eyJlbWFpbCI6InRlc3RAZXhhbXBsZS5jb20iLCJwaWN0dXJlIjoiaHR0cHM6Ly9waWMudGVzdC9tZS5wbmcifQ.sig";
   const profile = decodeJwtProfile(syntheticToken);
   assert.equal(profile?.email, "test@example.com");
   assert.equal(profile?.picture, "https://pic.test/me.png");

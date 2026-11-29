@@ -16,7 +16,7 @@ const overlayCode =
 test("publishOverlayUpdate preserves the Codex plan for the overlay tier badge", () => {
   assert.match(
     overlayHelpersCode,
-    /const rawTier = cache\?\.planName \?\? acc\?\.lastPlan \?\? "Free"/,
+    /const rawTier = cache\?\.planName \?\? acc\?\.lastPlan;/,
     "overlay payload must prefer the same fresh cached plan used by the account card",
   );
   assert.match(
@@ -36,17 +36,17 @@ test("publishOverlayUpdate preserves the Codex plan for the overlay tier badge",
   );
 });
 
-test("publishOverlayUpdate maps rate limit windows to 5H, WK, and MO for singleBars", () => {
+test("publishOverlayUpdate maps rate limit windows to 5H, 7D, and MO for singleBars", () => {
   assert.match(appCode, /"5H"/, 'App.tsx singleBars must map 5h window to "5H"');
-  assert.match(appCode, /"WK"/, 'App.tsx singleBars must map weekly window to "WK"');
+  assert.match(appCode, /"7D"/, 'App.tsx singleBars must map weekly window to "7D"');
   assert.match(appCode, /"MO"/, 'App.tsx singleBars must map monthly window to "MO"');
 });
 
 test("OverlayApp BarRow component converts 5h, weekly, and monthly rowLabel to compact labels", () => {
   assert.match(
     overlayCode,
-    /label\s*=\s*l\.includes\("month"\)[\s\S]*?"MO"[\s\S]*?"5H"[\s\S]*?"WK"[\s\S]*?rowLabel/,
-    "OverlayApp BarRow must map labels to compact 5H, WK, MO to prevent text overflow",
+    /label\s*=\s*l\.includes\("month"\)[\s\S]*?"MO"[\s\S]*?"5H"[\s\S]*?"7D"[\s\S]*?rowLabel/,
+    "OverlayApp BarRow must map labels to compact 5H, 7D, MO to prevent text overflow",
   );
 });
 
@@ -54,7 +54,7 @@ test("Simulated label resolution matches expected behavior for various window ty
   const resolveOverlayLabel = (kind, label) => {
     const l = (label || "").toLowerCase();
     if (kind === "5h" || l.includes("5h")) return "5H";
-    if (kind === "weekly" || l.includes("week")) return "WK";
+    if (kind === "weekly" || l.includes("week")) return "7D";
     if (kind === "monthly" || l.includes("month")) return "MO";
     return label;
   };
@@ -66,35 +66,36 @@ test("Simulated label resolution matches expected behavior for various window ty
       : l.includes("5h")
         ? "5H"
         : l.includes("week") || l === "wk"
-          ? "WK"
+          ? "7D"
           : rowLabel;
   };
 
   assert.equal(resolveOverlayLabel("5h", "5H LIMIT"), "5H");
   assert.equal(resolveOverlayLabel("5h", "5h limit"), "5H");
-  assert.equal(resolveOverlayLabel("weekly", "Weekly limit"), "WK");
-  assert.equal(resolveOverlayLabel("weekly", "WEEKLY LIMIT"), "WK");
+  assert.equal(resolveOverlayLabel("weekly", "Weekly limit"), "7D");
+  assert.equal(resolveOverlayLabel("weekly", "WEEKLY LIMIT"), "7D");
   assert.equal(resolveOverlayLabel("monthly", "Monthly limit"), "MO");
   assert.equal(resolveOverlayLabel("monthly", "MONTHLY LIMIT"), "MO");
   assert.equal(resolveFallbackLabel("5H LIMIT"), "5H");
   assert.equal(resolveFallbackLabel("5h"), "5H");
-  assert.equal(resolveFallbackLabel("Weekly limit"), "WK");
-  assert.equal(resolveFallbackLabel("WEEKLY LIMIT"), "WK");
-  assert.equal(resolveFallbackLabel("Wk"), "WK");
+  assert.equal(resolveFallbackLabel("Weekly limit"), "7D");
+  assert.equal(resolveFallbackLabel("WEEKLY LIMIT"), "7D");
+  assert.equal(resolveFallbackLabel("Wk"), "7D");
   assert.equal(resolveFallbackLabel("Monthly limit"), "MO");
   assert.equal(resolveFallbackLabel("Ctx"), "Ctx");
 });
 
-test("Codex reset count uses the shared control before the tier badge", () => {
+test("Codex reset count uses the shared control right after the quota switch", () => {
   const codexCard = readFileSync("src/components/codex/cards/CodexAccountCard.tsx", "utf8");
   const resetCount = readFileSync("src/components/common/accounts/AccountResetCount.tsx", "utf8");
   assert.match(codexCard, /<AccountResetCount[\s\S]*?count=\{availableResets\}/);
   assert.ok(
-    codexCard.indexOf("<AccountResetCount") <
-      codexCard.indexOf('className="codex-card-tier-badge"'),
+    codexCard.indexOf("<AccountQuotaPollingSwitch") < codexCard.indexOf("<AccountResetCount"),
   );
   assert.match(resetCount, /count == null \|\| count <= 0\) return null/);
   assert.match(resetCount, /formatResetCount\(count\)/);
+  assert.match(resetCount, /<ResetGiftIcon/);
+  assert.match(resetCount, /<span>\{count\}<\/span>/);
 });
 
 test("codex-cards.css defines smaller 8px font size for meta and link with dotted underline", () => {
@@ -108,7 +109,10 @@ test("codex-cards.css defines smaller 8px font size for meta and link with dotte
 });
 
 test("CodexResetCreditsDialog is compact and only displays local time without UTC", () => {
-  const dialogCode = readFileSync("src/components/codex/modals/CodexResetCreditsDialog.tsx", "utf8");
+  const dialogCode = readFileSync(
+    "src/components/codex/modals/CodexResetCreditsDialog.tsx",
+    "utf8",
+  );
   const sharedDialog = readFileSync("src/components/common/dialogs/ResetCreditsDialog.tsx", "utf8");
   assert.match(sharedDialog, /width:\s*["']320px["']/);
   assert.match(dialogCode, /<ResetCreditsDialog/);
@@ -122,7 +126,10 @@ test("CodexResetCreditsDialog is compact and only displays local time without UT
 test("dialog-box codex-model-dialog padding is halved and plans are rendered uppercase", () => {
   const poolsCss = readFileSync("src/styles/codex/codex-pools.css", "utf8");
   const cardsCss = readFileSync("src/styles/codex/codex-cards.css", "utf8");
-  const dialogCode = readFileSync("src/components/codex/modals/CodexResetCreditsDialog.tsx", "utf8");
+  const dialogCode = readFileSync(
+    "src/components/codex/modals/CodexResetCreditsDialog.tsx",
+    "utf8",
+  );
   const sharedDialog = readFileSync("src/components/common/dialogs/ResetCreditsDialog.tsx", "utf8");
   const resetCss = readFileSync("src/styles/accounts/reset-credits-dialog.css", "utf8");
   const tabCode =
@@ -151,4 +158,29 @@ test("dialog-box codex-model-dialog padding is halved and plans are rendered upp
   assert.doesNotMatch(sharedDialog, /<span>Expires:<\/span>/);
   assert.match(resetCss, /justify-content:\s*space-between;/);
   assert.match(sharedDialog, /Expiry:/);
+});
+
+test("Codex tier badges attach data-tier and data-tooltip across all 3 card sites and CodexTab reuses resolved reset credits", () => {
+  const codexCard = readFileSync("src/components/codex/cards/CodexAccountCard.tsx", "utf8");
+  const codexPlan = readFileSync("src/components/codex/cards/CodexCardPlan.tsx", "utf8");
+  const codexTab = readFileSync("src/components/codex/CodexTab.tsx", "utf8");
+
+  assert.match(codexCard, /buildCodexTierTooltip\(planText\)/);
+  assert.match(
+    codexCard,
+    /className="codex-card-tier-badge"[\s\S]*?data-tier=\{tierSlug\}[\s\S]*?data-tooltip=\{tierTooltip\}/,
+  );
+  assert.match(
+    codexCard,
+    /className="account-card-plan-badge"[\s\S]*?data-tier=\{tierSlug\}[\s\S]*?data-tooltip=\{tierTooltip\}/,
+  );
+  assert.match(
+    codexCard,
+    /<CodexCardPlan planText=\{planText\} tierSlug=\{tierSlug\} tooltip=\{tierTooltip\} \/>/,
+  );
+  assert.match(
+    codexPlan,
+    /className="account-card-plan-badge"[\s\S]*?data-tier=\{tierSlug\}[\s\S]*?data-tooltip=\{tooltip\}/,
+  );
+  assert.match(codexTab, /!resolveCodexResetCredits\(acc, cache\)\.resetCredits/);
 });

@@ -185,12 +185,8 @@
 
 .overlay-circle-reset-badge {
   top: 1px;
-  right: 1px;
-}
-
-.overlay-circle-node[data-provider="claude"] .overlay-circle-reset-badge {
-  right: auto;
   left: 1px;
+  right: auto;
 }
 
 .overlay-circle-guardrail-badge--five-hour {
