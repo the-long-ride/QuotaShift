@@ -139,32 +139,6 @@ pub async fn unix_stop_antigravity_cli() -> Result<bool, String> {
 }
 
 #[cfg(any(target_os = "macos", target_os = "linux"))]
-pub async fn unix_quit_antigravity_ide() -> Result<(), String> {
-    #[cfg(target_os = "macos")]
-    {
-        let _ = Command::new("osascript")
-            .args(["-e", "tell application \"Antigravity IDE\" to quit"])
-            .output();
-        let _ = Command::new("osascript")
-            .args(["-e", "tell application \"Antigravity\" to quit"])
-            .output();
-        tokio::time::sleep(tokio::time::Duration::from_millis(500)).await;
-    }
-    #[cfg(target_os = "linux")]
-    {
-        for (pid, command, args) in unix_process_rows() {
-            if is_antigravity_ide_process(&command, &args) {
-                let _ = Command::new("kill")
-                    .args(["-TERM", &pid.to_string()])
-                    .output();
-            }
-        }
-        tokio::time::sleep(tokio::time::Duration::from_millis(500)).await;
-    }
-    Ok(())
-}
-
-#[cfg(any(target_os = "macos", target_os = "linux"))]
 pub fn unix_find_antigravity_executable() -> Result<std::path::PathBuf, String> {
     #[cfg(target_os = "macos")]
     {

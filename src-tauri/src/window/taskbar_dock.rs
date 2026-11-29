@@ -61,6 +61,7 @@ impl Edge {
         }
     }
 
+    #[cfg(any(target_os = "windows", test))]
     fn code(self) -> u8 {
         match self {
             Edge::Bottom => 0,
@@ -158,6 +159,7 @@ pub fn should_raise_strip(is_topmost: bool, is_above_taskbar: bool) -> bool {
 
 /// Revalidate the *actual* HWND bounds on every watcher pass. Explorer, DPI
 /// changes and taskbar re-layout can move a strip without changing the target.
+#[cfg(any(target_os = "windows", test))]
 fn should_reposition_strip(actual: Option<Rect>, desired: Rect) -> bool {
     actual != Some(desired)
 }

@@ -1,6 +1,7 @@
 use serde::Serialize;
 #[cfg(target_os = "windows")]
 use serde_json::Value;
+#[cfg(target_os = "windows")]
 use std::process::Command;
 
 pub mod store;
