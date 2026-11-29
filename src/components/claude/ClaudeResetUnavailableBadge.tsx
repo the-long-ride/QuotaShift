@@ -19,7 +19,7 @@ export const ClaudeResetUnavailableBadge: React.FC<{
   return (
     <button
       type="button"
-      className="account-reset-count account-reset-count--link"
+      className="account-reset-count"
       data-tooltip={tooltip}
       aria-label={tooltip}
       disabled={!onClick}

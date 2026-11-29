@@ -184,7 +184,8 @@
 .overlay-reset-badge {
   position: absolute;
   top: -3px;
-  right: -4px;
+  left: -4px;
+  right: auto;
   min-width: 13px;
   padding: 0 3px;
   display: flex;
@@ -209,11 +210,6 @@
   cursor: default;
   white-space: nowrap;
   z-index: 3;
-}
-
-[data-provider="claude"] .overlay-reset-badge {
-  left: -4px;
-  right: auto;
 }
 
 /* ── Metrics panel ── */

@@ -1,4 +1,5 @@
 import React from "react";
+import { OverlayResetBadge } from "./OverlayResetBadge";
 import { useQuotaPercentMode } from "../../hooks/desktop/useQuotaPercentMode";
 import { accountInitial, showsClaudeMark } from "../../utils/common/accounts/account-initial";
 import { buildCircleSvgArcs, buildCircleTelemetry } from "../../utils/common/overlay/circle-layout";
@@ -111,9 +112,10 @@ export const OverlayCircleNode: React.FC<OverlayCircleNodeProps> = ({
             {`${data.claudeGuardrails.fiveHourThresholdPct}%`}
           </span>
         )}
-        {typeof data.resetCount === "number" && data.resetCount > 0 && (
-          <span className="overlay-circle-badge overlay-circle-reset-badge">{data.resetCount}</span>
-        )}
+        <OverlayResetBadge
+          count={data.resetCount}
+          className="overlay-circle-badge overlay-circle-reset-badge"
+        />
         {(tierText || (isClaude && data.claudeGuardrails?.weeklyEnabled) || !isClaude) && (
           <div className="overlay-circle-bottom-badges">
             {tierText && (

@@ -558,18 +558,16 @@ test("Overlay moves Claude reset badge to the top-left while other providers kee
   const css = read("src/styles.css");
   const app = read("src/App.tsx");
   assert.match(overlay, /resetCount\?:\s*number\s*\|\s*null/);
-  assert.match(overlay, /typeof data\.resetCount === ["']number["']\s*&&\s*data\.resetCount > 0/);
-  assert.match(overlay, /className="overlay-reset-badge"/);
+  assert.match(
+    overlay,
+    /<OverlayResetBadge\s+count=\{data\.resetCount\}\s+className="overlay-reset-badge"/,
+  );
   assert.match(app, /resetCount/);
   assert.match(app, /available_count/);
   assert.match(css, /\.overlay-reset-badge\s*\{/);
   assert.match(css, /\.overlay-reset-badge\s*\{[\s\S]*?position:\s*absolute/);
   assert.match(css, /\.overlay-reset-badge\s*\{[\s\S]*?top:\s*-3px/);
-  assert.match(css, /\.overlay-reset-badge\s*\{[\s\S]*?right:\s*-4px/);
-  assert.match(
-    css,
-    /\[data-provider="claude"\]\s+\.overlay-reset-badge\s*\{[^}]*left:\s*-4px;[^}]*right:\s*auto;/s,
-  );
+  assert.match(css, /\.overlay-reset-badge\s*\{[\s\S]*?left:\s*-4px;\s*right:\s*auto/);
   assert.match(css, /\.overlay-reset-badge\s*\{[\s\S]*?backdrop-filter:\s*blur/);
 });
 

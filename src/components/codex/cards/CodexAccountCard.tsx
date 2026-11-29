@@ -94,10 +94,10 @@ export const CodexAccountCard: React.FC<CodexAccountCardProps> = ({
   onAuthorizeSiwc,
   onCopySiwcLink,
   onCancelSiwc,
+  onOpenResets,
   onShowModels,
   onApply,
   onDelete,
-  onOpenResets,
 }) => {
   const planText = classifyCodexTier(
     cache?.planName ?? acc.lastPlan,
@@ -107,7 +107,6 @@ export const CodexAccountCard: React.FC<CodexAccountCardProps> = ({
   const tierTooltip = buildCodexTierTooltip(planText);
   const lastUsedText = formatLastUsed(acc.lastUsedAt);
   const { resetCredits, availableResets } = resolveCodexResetCredits(acc, cache);
-  const canOpenResets = availableResets > 0;
   const avatarUrl = resolveCodexAvatarUrl(acc.profileUrl, acc.apiKey, decodeJwtProfile);
   const showReauthenticate =
     isAccountPollingSuspended("codex", acc.id) || isAccountReauthenticationError(cache?.error);
@@ -162,12 +161,6 @@ export const CodexAccountCard: React.FC<CodexAccountCardProps> = ({
               {acc.email}
             </span>
           )}
-          <AccountResetCount
-            count={availableResets}
-            stale={Boolean(resetCredits?.stale)}
-            retryAfterAt={resetCredits?.retry_after_at ?? null}
-            onClick={canOpenResets ? (event) => onOpenResets(event, acc, cache) : undefined}
-          />
           {planText && (
             <span className="codex-card-tier-badge" data-tier={tierSlug} data-tooltip={tierTooltip}>
               {planText}
@@ -176,6 +169,12 @@ export const CodexAccountCard: React.FC<CodexAccountCardProps> = ({
         </div>
         <div className="codex-card-header-actions">
           <AccountQuotaPollingSwitch provider="codex" accountId={acc.id} required={isMonitored} />
+          <AccountResetCount
+            count={availableResets}
+            stale={Boolean(resetCredits?.stale)}
+            retryAfterAt={resetCredits?.retry_after_at ?? null}
+            onClick={availableResets > 0 ? (event) => onOpenResets(event, acc, cache) : undefined}
+          />
           {showReauthenticate && (
             <ReauthenticateAccountButton onReauthenticate={onReauthenticate} />
           )}

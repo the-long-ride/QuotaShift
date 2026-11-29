@@ -1,7 +1,6 @@
 import React from "react";
 import {
   formatResetCount,
-  formatResetCountBadge,
   formatRetryAfterTime,
 } from "../../../utils/common/ui/format-reset-count";
 import { ResetGiftIcon } from "../icons/ResetGiftIcon";
@@ -14,6 +13,7 @@ interface AccountResetCountProps {
   onClick?: (event: React.MouseEvent<HTMLButtonElement>) => void;
 }
 
+/** Reset-credit pill shown beside the quota switch; clicking it opens the reset list. */
 export const AccountResetCount: React.FC<AccountResetCountProps> = ({
   count,
   stale = false,
@@ -27,17 +27,18 @@ export const AccountResetCount: React.FC<AccountResetCountProps> = ({
   const label = formatResetCount(count);
   const content = (
     <>
-      <ResetGiftIcon size={9} className="account-reset-count-icon" />
-      <span>{formatResetCountBadge(count)}</span>
+      <ResetGiftIcon size={14} className="account-reset-count-icon" />
+      <span>{count}</span>
     </>
   );
   const retryTime = formatRetryAfterTime(retryAfterAt);
+  const detailHint = onClick ? "\nClick to see detail" : "";
   const customTooltip =
     tooltip ??
     (stale
       ? retryTime
-        ? `Cached reset count (rate limited · retries after ${retryTime})\nClick to see detail`
-        : "Cached reset count (refresh rate limited)\nClick to see detail"
+        ? `Cached reset count (rate limited · retries after ${retryTime})${detailHint}`
+        : `Cached reset count (refresh rate limited)${detailHint}`
       : null);
   const staleClass = stale ? " account-reset-count--stale" : "";
 
@@ -53,32 +54,15 @@ export const AccountResetCount: React.FC<AccountResetCountProps> = ({
     );
   }
 
-  if (customTooltip) {
-    return (
-      <button
-        type="button"
-        className={`account-reset-count account-reset-count--link${staleClass}`}
-        onClick={(event) => {
-          event.stopPropagation();
-          onClick(event);
-        }}
-        data-tooltip={customTooltip}
-        aria-label={`View details for ${label}`}
-      >
-        {content}
-      </button>
-    );
-  }
-
   return (
     <button
       type="button"
-      className="account-reset-count account-reset-count--link"
+      className={`account-reset-count account-reset-count--action${staleClass}`}
       onClick={(event) => {
         event.stopPropagation();
         onClick(event);
       }}
-      data-tooltip="Click to see detail"
+      data-tooltip={customTooltip ?? "Click to see detail"}
       aria-label={`View details for ${label}`}
     >
       {content}

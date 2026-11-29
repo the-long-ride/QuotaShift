@@ -242,7 +242,8 @@ body.taskbar-window #app-root {
 
 .taskbar-reset-badge {
   top: -3px;
-  right: -4px;
+  left: -5px;
+  right: auto;
   min-width: 11px;
   height: 10px;
   padding: 0 2px;
@@ -261,11 +262,6 @@ body.taskbar-window #app-root {
 /* Claude follows the overlay: tier pulled further left, guardrails on the right edge. */
 .taskbar-avatar--claude .taskbar-tier-badge {
   left: -7px;
-}
-
-.taskbar-avatar--claude .taskbar-reset-badge {
-  right: auto;
-  left: -5px;
 }
 
 .taskbar-guardrail-badge {

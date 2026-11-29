@@ -458,11 +458,7 @@ test("horizontal circle slot overrides overlay-card-slot full width and inset av
   assert.match(circleCss, /\.overlay-circle-tier-badge\s*\{[\s\S]*?position:\s*static;/);
   assert.match(
     circleCss,
-    /\.overlay-circle-reset-badge\s*\{[\s\S]*?top:\s*1px;[\s\S]*?right:\s*1px;/,
-  );
-  assert.match(
-    circleCss,
-    /\.overlay-circle-node\[data-provider="claude"\] \.overlay-circle-reset-badge\s*\{[\s\S]*?left:\s*1px;/,
+    /\.overlay-circle-reset-badge\s*\{[\s\S]*?top:\s*1px;[\s\S]*?left:\s*1px;[\s\S]*?right:\s*auto;/,
   );
   assert.match(
     circleCss,

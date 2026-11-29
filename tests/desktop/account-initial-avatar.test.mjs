@@ -42,7 +42,10 @@ test("taskbar columns derive the letter from the alias", () => {
 
 test("Claude accounts show the Claude mark in background and alias letter in front on overlay, taskbar and dashboard card", () => {
   const stacked = read("src/components/claude/ClaudeStackedAvatar.tsx");
-  assert.match(stacked, /<ClaudeLogo[^>]*bgClassName[\s\S]*?<span[^>]*letterClassName[\s\S]*?\{initial\}/);
+  assert.match(
+    stacked,
+    /<ClaudeLogo[^>]*bgClassName[\s\S]*?<span[^>]*letterClassName[\s\S]*?\{initial\}/,
+  );
   const overlay = read("src/components/overlay/OverlayCard.tsx");
   assert.match(overlay, /claudeMark = showsClaudeMark\(data\.provider, data\.accountId\)/);
   assert.match(
@@ -84,10 +87,31 @@ test("Claude reset count moves to the top-left so the 5H guardrail cannot cover 
     /\[data-provider="claude"\] \.overlay-reset-badge \{\s*right: auto;\s*left: -6px;/,
   );
   const taskbarCss = read("src/styles/desktop/taskbar.css");
+  assert.match(taskbarCss, /\.taskbar-reset-badge \{\s*top: -3px;\s*left: -5px;\s*right: auto;/);
+});
+
+test("Reset count badges sit at the top-left for every provider and show only the number", () => {
+  const overlayCss = read("src/styles/desktop/overlay.css");
+  const circleCss = read("src/styles/desktop/overlay-circle.css");
+  const taskbarCss = read("src/styles/desktop/taskbar.css");
   assert.match(
-    taskbarCss,
-    /\.taskbar-avatar--claude \.taskbar-reset-badge \{\s*right: auto;\s*left: -5px;/,
+    overlayCss,
+    /\.overlay-reset-badge \{\s*position: absolute;\s*top: -3px;\s*left: -4px;\s*right: auto;/,
   );
+  assert.match(
+    circleCss,
+    /\.overlay-circle-reset-badge \{\s*top: 1px;\s*left: 1px;\s*right: auto;/,
+  );
+  // No provider-specific override is needed any more: Codex and Antigravity match Claude.
+  assert.doesNotMatch(circleCss, /data-provider="claude"\] \.overlay-circle-reset-badge/);
+  assert.doesNotMatch(taskbarCss, /taskbar-avatar--claude \.taskbar-reset-badge/);
+
+  const badge = read("src/components/overlay/OverlayResetBadge.tsx");
+  const column = read("src/components/taskbar/TaskbarColumn.tsx");
+  assert.match(badge, /<span className=\{className\}>\{count\}<\/span>/);
+  assert.doesNotMatch(badge, /ResetGiftIcon|formatResetCountBadge/);
+  assert.match(column, /<span className="taskbar-reset-badge">\{column\.resetCount\}<\/span>/);
+  assert.doesNotMatch(column, /ResetGiftIcon|formatResetCountBadge/);
 });
 
 test("Claude tier badge and email form a left-aligned row under the header like Codex", () => {

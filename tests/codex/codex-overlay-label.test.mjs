@@ -85,18 +85,17 @@ test("Simulated label resolution matches expected behavior for various window ty
   assert.equal(resolveFallbackLabel("Ctx"), "Ctx");
 });
 
-test("Codex reset count uses the shared control before the tier badge", () => {
+test("Codex reset count uses the shared control right after the quota switch", () => {
   const codexCard = readFileSync("src/components/codex/cards/CodexAccountCard.tsx", "utf8");
   const resetCount = readFileSync("src/components/common/accounts/AccountResetCount.tsx", "utf8");
   assert.match(codexCard, /<AccountResetCount[\s\S]*?count=\{availableResets\}/);
   assert.ok(
-    codexCard.indexOf("<AccountResetCount") <
-      codexCard.indexOf('className="codex-card-tier-badge"'),
+    codexCard.indexOf("<AccountQuotaPollingSwitch") < codexCard.indexOf("<AccountResetCount"),
   );
   assert.match(resetCount, /count == null \|\| count <= 0\) return null/);
   assert.match(resetCount, /formatResetCount\(count\)/);
   assert.match(resetCount, /<ResetGiftIcon/);
-  assert.match(resetCount, /formatResetCountBadge\(count\)/);
+  assert.match(resetCount, /<span>\{count\}<\/span>/);
 });
 
 test("codex-cards.css defines smaller 8px font size for meta and link with dotted underline", () => {

@@ -1,4 +1,5 @@
 import { useQuotaPercentMode } from "../../hooks/desktop/useQuotaPercentMode";
+import { OverlayResetBadge } from "./OverlayResetBadge";
 import { quotaPercentDisplay } from "../../utils/common/settings/quota-percent-mode";
 import {
   isArgonPoolModel,
@@ -201,9 +202,7 @@ export const OverlayCard: React.FC<OverlayCardProps> = ({
         {data.provider === "claude" && data.claudeGuardrails?.weeklyEnabled && (
           <span className="overlay-guardrail-badge overlay-guardrail-badge--weekly">{`${data.claudeGuardrails.weeklyThresholdPct}%`}</span>
         )}
-        {typeof data.resetCount === "number" && data.resetCount > 0 && (
-          <span className="overlay-reset-badge">{data.resetCount}</span>
-        )}
+        <OverlayResetBadge count={data.resetCount} className="overlay-reset-badge" />
         {claudeMark ? (
           <div className="overlay-avatar-fallback overlay-avatar-fallback--claude">
             <ClaudeLogo size={22} className="overlay-claude-logo" />
