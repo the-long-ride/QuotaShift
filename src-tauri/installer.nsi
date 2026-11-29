@@ -77,8 +77,8 @@ Var NoShortcutMode
 Var NoAutoStartMode
 Var WixMode
 Var OldMainBinaryName
-Var AutoStartCheckbox
-Var AutoStartCheckboxState
+Var DesktopShortcutCheckbox
+Var DesktopShortcutCheckboxState
 
 Name "${PRODUCTNAME}"
 BrandingText "${COPYRIGHT}"
@@ -410,11 +410,10 @@ Var AppStartMenuFolder
 ; Don't auto jump to finish page after installation page,
 ; because the installation page has useful info that can be used debug any issues with the installer.
 !define MUI_FINISHPAGE_NOAUTOCLOSE
-; Use show readme button in the finish page as a button create a desktop shortcut
+; Use show readme checkbox in the finish page to toggle autostart (above desktop shortcut)
 !define MUI_FINISHPAGE_SHOWREADME
-!define MUI_FINISHPAGE_SHOWREADME_NOTCHECKED
-!define MUI_FINISHPAGE_SHOWREADME_TEXT "$(createDesktop)"
-!define MUI_FINISHPAGE_SHOWREADME_FUNCTION CreateOrUpdateDesktopShortcut
+!define MUI_FINISHPAGE_SHOWREADME_TEXT "$(autoStartAtLogin)"
+!define MUI_FINISHPAGE_SHOWREADME_FUNCTION EnableAutoStart
 ; Show run app after installation.
 !define MUI_FINISHPAGE_RUN
 !define MUI_FINISHPAGE_RUN_FUNCTION RunMainBinary
@@ -428,32 +427,38 @@ Function RunMainBinary
 FunctionEnd
 
 Function FinishShow
-  ${NSD_CreateCheckbox} 120u 130u 195u 10u "Start ${PRODUCTNAME} when device starts up"
-  Pop $AutoStartCheckbox
-  SetCtlColors $AutoStartCheckbox "${MUI_TEXTCOLOR}" "${MUI_BGCOLOR}"
   ReadRegStr $0 SHCTX "Software\Microsoft\Windows\CurrentVersion\Run" "${PRODUCTNAME}"
   ${If} $0 != ""
-    SendMessage $AutoStartCheckbox ${BM_SETCHECK} ${BST_CHECKED} 0
+    SendMessage $mui.FinishPage.ShowReadme ${BM_SETCHECK} ${BST_CHECKED} 0
   ${ElseIf} $UpdateMode = 1
-    SendMessage $AutoStartCheckbox ${BM_SETCHECK} ${BST_UNCHECKED} 0
+    SendMessage $mui.FinishPage.ShowReadme ${BM_SETCHECK} ${BST_UNCHECKED} 0
   ${Else}
-    SendMessage $AutoStartCheckbox ${BM_SETCHECK} ${BST_CHECKED} 0
+    SendMessage $mui.FinishPage.ShowReadme ${BM_SETCHECK} ${BST_CHECKED} 0
   ${EndIf}
+
+  ${NSD_CreateCheckbox} 120u 130u 195u 10u "$(createDesktop)"
+  Pop $DesktopShortcutCheckbox
+  SetCtlColors $DesktopShortcutCheckbox "${MUI_TEXTCOLOR}" "${MUI_BGCOLOR}"
   !ifndef MUI_FORCECLASSICCONTROLS
   ${If} ${IsHighContrastModeActive}
   !endif
-    System::Call 'UXTHEME::SetWindowTheme(p$AutoStartCheckbox,w" ",w" ")'
+    System::Call 'UXTHEME::SetWindowTheme(p$DesktopShortcutCheckbox,w" ",w" ")'
   !ifndef MUI_FORCECLASSICCONTROLS
   ${EndIf}
   !endif
 FunctionEnd
 
 Function FinishLeave
-  ${NSD_GetState} $AutoStartCheckbox $AutoStartCheckboxState
-  ${If} $AutoStartCheckboxState == ${BST_CHECKED}
-    Call EnableAutoStart
-  ${Else}
+  ; EnableAutoStart runs once via MUI_FINISHPAGE_SHOWREADME_FUNCTION when the box is
+  ; checked; only the unchecked case needs handling here.
+  ${NSD_GetState} $mui.FinishPage.ShowReadme $0
+  ${If} $0 != ${BST_CHECKED}
     Call DisableAutoStart
+  ${EndIf}
+
+  ${NSD_GetState} $DesktopShortcutCheckbox $DesktopShortcutCheckboxState
+  ${If} $DesktopShortcutCheckboxState == ${BST_CHECKED}
+    Call CreateOrUpdateDesktopShortcut
   ${EndIf}
 FunctionEnd
 
@@ -531,6 +536,9 @@ FunctionEnd
 {{#each language_files}}
   !include "{{this}}"
 {{/each}}
+
+; Custom finish page label (the built-in strings come from the language files above).
+LangString autoStartAtLogin ${LANG_ENGLISH} "Start ${PRODUCTNAME} when device starts up"
 
 Function .onInit
   ${GetOptions} $CMDLINE "/P" $PassiveMode

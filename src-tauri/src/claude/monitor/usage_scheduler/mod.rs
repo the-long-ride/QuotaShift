@@ -10,6 +10,7 @@ use super::{probe_cli_usage_for_config, ClaudeRateLimitWindow};
 use crate::claude::accounts::normalize_config_dir_key;
 
 mod control;
+mod stale_guard;
 
 #[derive(Debug, Clone, Default)]
 pub struct ClaudeUsageSnapshot {

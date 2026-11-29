@@ -588,3 +588,22 @@ fn cli_usage_with_any_quota_line_is_success() {
     assert!(five_hour.is_none());
     assert_eq!(seven_day.and_then(|w| w.used_percentage), Some(4.0));
 }
+
+/// A previous statusLine saved as `powershell -Command "..."` must run, not be
+/// echoed back: cmd.exe does not understand `\"`, so the command line has to
+/// reach it unescaped.
+#[cfg(target_os = "windows")]
+#[test]
+fn run_shell_command_keeps_inner_quotes_of_powershell_command() {
+    let command = "powershell -NoProfile -NonInteractive -Command \"& { 'quotashift' + '-ok' } | Write-Output\"";
+    let output = run_shell_command(command, "{}").unwrap();
+    assert_eq!(output.trim(), "quotashift-ok");
+}
+
+#[cfg(target_os = "windows")]
+#[test]
+fn run_shell_command_forwards_stdin_to_quoted_command() {
+    let command = "powershell -NoProfile -NonInteractive -Command \"$input | Write-Output\"";
+    let output = run_shell_command(command, "{\"session_id\":\"s1\"}").unwrap();
+    assert_eq!(output.trim(), "{\"session_id\":\"s1\"}");
+}
