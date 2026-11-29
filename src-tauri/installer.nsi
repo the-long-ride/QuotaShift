@@ -36,6 +36,25 @@ ${UnStrLoc}
 !include "{{installer_hooks}}"
 {{/if}}
 
+; Force-closes every running copy of the app and waits until the process is gone, so the
+; installer never hits "Error opening file for writing" on a locked executable.
+!macro QuotaShiftStopApp
+  StrCpy $R8 0
+  ${Do}
+    nsExec::Exec 'taskkill /F /T /IM "${MAINBINARYNAME}.exe"'
+    Pop $R9
+    Sleep 500
+    nsExec::Exec 'cmd /c tasklist /FI "IMAGENAME eq ${MAINBINARYNAME}.exe" /NH | find /I "${MAINBINARYNAME}.exe"'
+    Pop $R9
+    ${If} $R9 != 0
+      ${Break}
+    ${EndIf}
+    IntOp $R8 $R8 + 1
+  ${LoopWhile} $R8 < 20
+  ; Give Windows a moment to release the file handle after the process exits.
+  Sleep 500
+!macroend
+
 !define WEBVIEW2APPGUID "{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}"
 
 !define MANUFACTURER "{{manufacturer}}"
@@ -721,6 +740,7 @@ Section Install
     !insertmacro NSIS_HOOK_PREINSTALL
   !endif
 
+  !insertmacro QuotaShiftStopApp
   !insertmacro CheckIfAppIsRunning "${MAINBINARYNAME}.exe" "${PRODUCTNAME}"
 
   ; Copy main executable
@@ -864,6 +884,7 @@ Section Uninstall
     !insertmacro NSIS_HOOK_PREUNINSTALL
   !endif
 
+  !insertmacro QuotaShiftStopApp
   !insertmacro CheckIfAppIsRunning "${MAINBINARYNAME}.exe" "${PRODUCTNAME}"
 
   ; Delete the app directory and its content from disk
