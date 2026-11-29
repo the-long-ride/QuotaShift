@@ -36,17 +36,32 @@ test("App exposes a shared busy state for current-session tracking", () => {
 });
 
 test("App preserves existing account data and avatar when tracking existing account", () => {
-  assert.match(app, /const match = findAntigravityAccountMatch\(antigravityAccounts, candidate\),\s*account:\s*AntigravityAccount\s*=\s*match\s*\|\|\s*\{\s*\.\.\.candidate/);
-  assert.match(app, /if\s*\(!match\)\s*\{\s*const updated = upsertAccountById\(antigravityAccounts/);
+  assert.match(
+    app,
+    /const match = findAntigravityAccountMatch\(antigravityAccounts, candidate\),\s*account:\s*AntigravityAccount\s*=\s*match\s*\|\|\s*\{\s*\.\.\.candidate/,
+  );
+  assert.match(
+    app,
+    /if\s*\(!match\)\s*\{\s*const updated = upsertAccountById\(antigravityAccounts/,
+  );
   assert.match(app, /if\s*\(!match\)\s*\{\s*const updated = upsertAccountById\(codexAccounts/);
 });
 
 test("tracking current account in multi-track mode appends to tracked list if not present, otherwise no-ops", () => {
   // Antigravity handler check
-  assert.match(app, /const isMultiTrack = loadMultiTrackEnabled\(\);[\s\S]*?const currentTracked = loadTrackedList\(\);[\s\S]*?isAlreadyTracked/);
+  assert.match(
+    app,
+    /const isMultiTrack = loadMultiTrackEnabled\(\);[\s\S]*?const currentTracked = loadTrackedList\(\);[\s\S]*?isAlreadyTracked/,
+  );
   assert.match(app, /if \(isMultiTrack\) \{[\s\S]*?!isAlreadyTracked[\s\S]*?saveTrackedList/);
 
   // Codex handler check
-  assert.match(app, /const isMultiTrack = loadMultiTrackEnabled\(\);[\s\S]*?const currentTracked = loadTrackedList\(\);[\s\S]*?isAlreadyTracked/);
-  assert.match(app, /if \(isMultiTrack\) \{[\s\S]*?!isAlreadyTracked[\s\S]*?saveTrackedList[\s\S]*?TRACKED_IDS_CHANGED_EVENT/);
+  assert.match(
+    app,
+    /const isMultiTrack = loadMultiTrackEnabled\(\);[\s\S]*?const currentTracked = loadTrackedList\(\);[\s\S]*?isAlreadyTracked/,
+  );
+  assert.match(
+    app,
+    /if \(isMultiTrack\) \{[\s\S]*?!isAlreadyTracked[\s\S]*?saveTrackedList[\s\S]*?TRACKED_IDS_CHANGED_EVENT/,
+  );
 });

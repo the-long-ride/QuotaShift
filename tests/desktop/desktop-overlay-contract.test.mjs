@@ -95,7 +95,7 @@ test("Appearance settings tab exposes Quota display toggle switch item", () => {
 
 test("App.tsx publishOverlayUpdate publishes multi-family Antigravity quotas and single-pool Codex quotas", () => {
   const code = read("src/App.tsx");
-  assert.match(code, /aggregateCloudQuotasIntoPools\(cloudQuotas\)/);
+  assert.match(code, /aggregateCloudQuotasIntoPools\(\s*cloudQuotas/);
   assert.match(code, /pool\.model === "Gemini Models" \? "Gemini" : "Claude & OpenAI"/);
   assert.match(
     code,
@@ -542,14 +542,14 @@ test("Dashboard monitored pulse icon strictly follows trackedProvider and tracke
   );
 });
 
-test('Overlay contracts map rate limit windows to compact labels ("5H", "WK", "MO") for compact singleBars and BarRow fallback', () => {
+test('Overlay contracts map rate limit windows to compact labels ("5H", "7D", "MO") for compact singleBars and BarRow fallback', () => {
   const app = read("src/App.tsx");
   const overlay = read("src/components/overlay/OverlayApp.tsx");
   assert.match(app, /"5H"/);
-  assert.match(app, /"WK"/);
+  assert.match(app, /"7D"/);
   assert.match(app, /"MO"/);
   assert.match(overlay, /"5H"/);
-  assert.match(overlay, /"WK"/);
+  assert.match(overlay, /"7D"/);
   assert.match(overlay, /"MO"/);
 });
 

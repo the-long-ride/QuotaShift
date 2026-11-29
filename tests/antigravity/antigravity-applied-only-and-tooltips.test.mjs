@@ -6,7 +6,9 @@ const read = (path) => fs.readFileSync(new URL(`../../${path}`, import.meta.url)
 
 test("only the device-applied Antigravity identity can launch an exact quota worker", () => {
   const source = read("src/utils/antigravity/quota/antigravity-exact-ops.ts");
-  const sessionRead = source.indexOf('invoke<Record<string, unknown> | null>("read_antigravity_session")');
+  const sessionRead = source.indexOf(
+    'invoke<Record<string, unknown> | null>("read_antigravity_session")',
+  );
   const match = source.indexOf("findAntigravityAccountMatch(accounts, current)");
   const selected = source.indexOf("const appliedAccounts = accounts.filter");
   const credentials = source.indexOf("buildExactRequest(account, deobfuscate)");

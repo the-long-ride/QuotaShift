@@ -34,8 +34,11 @@ const { buildTaskbarColumns } = load("src/utils/common/ui/taskbar-columns.ts");
 const { buildAntigravityOverlayRows } = load(
   "src/utils/common/overlay/app-overlay-quota-builders.ts",
 );
-const { aggregateCloudQuotasIntoPools, isGeminiOnlyPool } = load(
+const { aggregateCloudQuotasIntoPools, isGeminiOnlyPool, isHiddenPoolModel } = load(
   "src/utils/antigravity/quota/antigravity-quota.ts",
+);
+const { isWeeklyOnlyAntigravityPlan } = load(
+  "src/utils/antigravity/quota/antigravity-tier-summary.ts",
 );
 const { AntigravityQuotaRows } = load("src/components/antigravity/AntigravityQuotaRows.tsx");
 const { OverlayCard } = load("src/components/overlay/OverlayCard.tsx");
@@ -58,7 +61,7 @@ test("Gemini-only taskbar has two window lines without family icons or headings"
     column.lines.map((l) => [l.label, l.icon, l.values]),
     [
       ["5H", null, [80]],
-      ["WK", null, [40]],
+      ["7D", null, [40]],
     ],
   );
   assert.equal(column.details.sections[0].title, null);
@@ -192,7 +195,7 @@ test("saved cloud pools remain authoritative after restarting without an in-memo
   );
 });
 
-test("dynamic Argon pool: Pro emits 3rd Argon weekly pool while Ultra shared Argon merges into Gemini", () => {
+test("hidden Argon pool: Pro drops the Argon weekly pool and Ultra no longer merges it into Gemini", () => {
   const proPools = aggregateCloudQuotasIntoPools([
     gemini,
     {
@@ -215,7 +218,6 @@ test("dynamic Argon pool: Pro emits 3rd Argon weekly pool while Ultra shared Arg
     [
       ["Gemini Models", 80, 40],
       ["Claude & OpenAI Models", 60, 30],
-      ["Gemini 4 Argon", undefined, 75],
     ],
   );
 
@@ -231,30 +233,89 @@ test("dynamic Argon pool: Pro emits 3rd Argon weekly pool while Ultra shared Arg
       family: "argon",
       modelId: "gemini-4-argon",
       displayName: "Gemini 4 Argon",
-      remainingPercent: 85,
+      remainingPercent: 10,
       resetAt: "2026-10-25T15:00:00Z",
     },
   ]);
   assert.deepEqual(
-    ultraPools.map((p) => p.model),
-    ["Gemini Models"],
+    ultraPools.map((p) => [p.model, p.fiveHourPercent]),
+    [["Gemini Models", 85]],
   );
+  assert.equal(isHiddenPoolModel("Gemini 4 Argon"), true);
+  assert.equal(isHiddenPoolModel("Gemini Models"), false);
 });
 
-test("window account card labels Argon as text in compact mode with a single full-width Weekly bar", () => {
+test("window account card hides the Argon pool and shows Gemini alone without a family label", () => {
   const quotas = [
     { model: "Gemini Models", fiveHourPercent: 80, weeklyPercent: 40 },
-    { model: "Claude & OpenAI Models", fiveHourPercent: 60, weeklyPercent: 30 },
     { model: "Gemini 4 Argon", weeklyPercent: 75, weeklyReset: "2026-10-30T00:00:00Z" },
   ];
   const markup = renderToStaticMarkup(React.createElement(AntigravityQuotaRows, { quotas }));
-  assert.ok(markup.includes("antigravity-quota-group--argon"));
-  assert.ok(markup.includes('<span class="label-compact">Argon</span>'));
-  assert.ok(!markup.includes("model-argon-logo"));
-  assert.equal((markup.match(/class="quota-limit-col"/g) || []).length, 5);
+  assert.ok(!markup.includes("Argon"));
+  assert.ok(!markup.includes("quota-model-name"));
+  assert.equal((markup.match(/class="quota-limit-col"/g) || []).length, 2);
 });
 
-test("overlay with >2 pools renders 3 columns with progress bars for all pools including Argon", () => {
+test("free and plus plans show only the weekly lane on the account card, overlay and taskbar", () => {
+  const raw = [
+    {
+      family: "gemini",
+      modelId: "gemini_pool",
+      displayName: "Gemini Models",
+      fiveHourPercent: 90,
+      weeklyPercent: 40,
+      weeklyReset: "2026-12-06T00:00:00Z",
+    },
+  ];
+  const pools = aggregateCloudQuotasIntoPools(raw, Date.now(), { weeklyOnly: true });
+  assert.equal(pools[0].weeklyOnly, true);
+  assert.equal(pools[0].fiveHourPercent, undefined);
+  assert.equal(pools[0].weeklyPercent, 40);
+
+  const card = renderToStaticMarkup(React.createElement(AntigravityQuotaRows, { quotas: pools }));
+  assert.equal((card.match(/class="quota-limit-col"/g) || []).length, 1);
+  assert.ok(card.includes("repeat(1, 1fr)"));
+  assert.ok(!card.includes("5 hrs"));
+  assert.ok(card.includes("Weekly"));
+
+  const rows = buildAntigravityOverlayRows(raw, "Free");
+  assert.equal(rows[0].weeklyOnly, true);
+  assert.equal(rows[0].fiveHourPercent, null);
+  const overlay = renderToStaticMarkup(
+    React.createElement(OverlayCard, {
+      data: { provider: "antigravity", label: "Free", quotaRows: rows },
+      avatarError: false,
+      setAvatarError: () => {},
+      showTooltip: false,
+      tooltipText: null,
+    }),
+  );
+  assert.equal((overlay.match(/class="overlay-metric-label"/g) || []).length, 1);
+  assert.ok(overlay.includes(">7D<"));
+  assert.ok(!overlay.includes(">5H<"));
+
+  const [column] = buildTaskbarColumns({ provider: "antigravity", label: "Free", quotaRows: rows });
+  assert.deepEqual(
+    column.lines.map((line) => [line.label, line.values]),
+    [["7D", [40]]],
+  );
+  assert.equal(column.details.sections[0].title, null);
+
+  const proRows = buildAntigravityOverlayRows(raw, "Pro");
+  assert.equal(proRows[0].fiveHourPercent, 90);
+  assert.ok(!proRows[0].weeklyOnly);
+  assert.equal(isWeeklyOnlyAntigravityPlan("Google AI Plus"), true);
+  assert.equal(isWeeklyOnlyAntigravityPlan("Google AI Pro"), false);
+  assert.equal(isWeeklyOnlyAntigravityPlan(null), false);
+});
+
+const manualArgonRows = [
+  { label: "Gemini", fiveHourPercent: 80, weeklyPercent: 40 },
+  { label: "Claude & OpenAI", fiveHourPercent: 60, weeklyPercent: 30 },
+  { label: "Argon", fiveHourPercent: null, weeklyPercent: 75 },
+];
+
+test("overlay hides the Argon pool when building rows from cloud quotas", () => {
   const rows = buildAntigravityOverlayRows([
     gemini,
     {
@@ -264,13 +325,16 @@ test("overlay with >2 pools renders 3 columns with progress bars for all pools i
       fiveHourPercent: 60,
       weeklyPercent: 30,
     },
-    {
-      family: "argon",
-      modelId: "argon_pool",
-      displayName: "Gemini 4 Argon",
-      weeklyPercent: 75,
-    },
+    { family: "argon", modelId: "argon_pool", displayName: "Gemini 4 Argon", weeklyPercent: 75 },
   ]);
+  assert.deepEqual(
+    rows.map((row) => row.label),
+    ["Gemini", "Claude & OpenAI"],
+  );
+});
+
+test("overlay with >2 pools renders 3 columns with progress bars for all pools including Argon", () => {
+  const rows = manualArgonRows;
   assert.equal(rows.length, 3);
   assert.equal(rows[2].label, "Argon");
   assert.equal(rows[2].fiveHourPercent, null);
@@ -312,22 +376,7 @@ test("overlay with >2 pools renders 3 columns with progress bars for all pools i
 });
 
 test("taskbar with >2 pools shows Argon in a right-side column with divider, Gemini+4 logo, and weekly %", () => {
-  const rows = buildAntigravityOverlayRows([
-    gemini,
-    {
-      family: "claude",
-      modelId: "claude_gpt_pool",
-      displayName: "Claude & OpenAI Models",
-      fiveHourPercent: 60,
-      weeklyPercent: 30,
-    },
-    {
-      family: "argon",
-      modelId: "argon_pool",
-      displayName: "Gemini 4 Argon",
-      weeklyPercent: 75,
-    },
-  ]);
+  const rows = manualArgonRows;
   const [column] = buildTaskbarColumns({ provider: "antigravity", label: "Pro", quotaRows: rows });
   assert.deepEqual(
     column.lines.map((line) => line.icon),
@@ -351,19 +400,17 @@ test("taskbar with >2 pools shows Argon in a right-side column with divider, Gem
   assert.ok(markup.includes("25%"));
 });
 
-test("legacy saved Argon Models pools still render under the Gemini 4 Argon label", () => {
+test("legacy saved Argon Models pools are hidden too", () => {
   const pools = aggregateCloudQuotasIntoPools([
     gemini,
     { family: "argon", modelId: "argon_pool", displayName: "Argon Models", weeklyPercent: 75 },
   ]);
   assert.deepEqual(
     pools.map((p) => [p.model, p.weeklyPercent]),
-    [
-      ["Gemini Models", 40],
-      ["Gemini 4 Argon", 75],
-    ],
+    [["Gemini Models", 40]],
   );
   assert.equal(isGeminiOnlyPool(["Gemini 4 Argon"]), false);
+  assert.equal(isGeminiOnlyPool(pools.map((p) => p.model)), true);
 });
 
 test("raw Argon cloud record with a 5-hour reset is not promoted into Argon weekly", () => {
@@ -417,7 +464,7 @@ test("TaskbarColumn in vertical mode hides Antigravity pool icons and omits % on
     lines: [
       { key: "g", icon: "gemini", values: [97, 99], minValue: 97 },
       { key: "c", icon: "claude-openai", values: [100, null], minValue: 100 },
-      { key: "w", label: "WK", values: [13], minValue: 13 },
+      { key: "w", label: "7D", values: [13], minValue: 13 },
     ],
     details: { label: "Test", email: "test@example.com", sections: [] },
   };
@@ -445,4 +492,44 @@ test("TaskbarColumn in vertical mode hides Antigravity pool icons and omits % on
   assert.ok(textOnly.includes("0 / –"));
   assert.ok(verticalMarkup.includes(">0<"));
   assert.ok(verticalMarkup.includes(">87%<"));
+});
+
+test("weekly-only plans keep the Claude & OpenAI pool's 5-hour lane and only trim Gemini", () => {
+  const raw = [
+    {
+      family: "gemini",
+      modelId: "gemini_pool",
+      displayName: "Gemini Models",
+      fiveHourPercent: 90,
+      weeklyPercent: 40,
+    },
+    {
+      family: "claude",
+      modelId: "claude_gpt_pool",
+      displayName: "Claude & OpenAI Models",
+      fiveHourPercent: 60,
+      weeklyPercent: 30,
+    },
+  ];
+  const pools = aggregateCloudQuotasIntoPools(raw, Date.now(), { weeklyOnly: true });
+  assert.equal(pools[0].weeklyOnly, true);
+  assert.equal(pools[0].fiveHourPercent, undefined);
+  assert.ok(!pools[1].weeklyOnly);
+  assert.equal(pools[1].fiveHourPercent, 60);
+  assert.equal(isWeeklyOnlyAntigravityPlan("Google AI Free"), true);
+  assert.equal(isWeeklyOnlyAntigravityPlan("Standard"), false);
+});
+
+test("a weekly-only Gemini pool next to the Claude & OpenAI pool spans the full card width", () => {
+  const quotas = [
+    { model: "Gemini Models", weeklyPercent: 0, weeklyOnly: true },
+    { model: "Claude & OpenAI Models", fiveHourPercent: 100, weeklyPercent: 100 },
+  ];
+  const markup = renderToStaticMarkup(React.createElement(AntigravityQuotaRows, { quotas }));
+  assert.ok(markup.includes("antigravity-quota-group antigravity-quota-group--weekly"));
+  const css = readFileSync("src/styles/antigravity/antigravity.css", "utf8");
+  assert.match(
+    css,
+    /\.antigravity-quota-group--weekly \.quota-limits-container,[\s\S]*?\{\s*grid-template-columns:\s*1fr;/,
+  );
 });

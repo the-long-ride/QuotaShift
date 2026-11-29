@@ -68,7 +68,10 @@ test("missing exhausted Argon pool retains 0% until a known reset", () => {
   const stillDepleted = carryForwardQuotaLanes(previous, next, NOW);
   assert.equal(stillDepleted.length, 2);
   assert.equal(stillDepleted[1].weeklyPercent, 0);
-  assert.equal(carryForwardQuotaLanes(previous, next, Date.parse("2026-10-27T11:30:00Z")).length, 1);
+  assert.equal(
+    carryForwardQuotaLanes(previous, next, Date.parse("2026-10-27T11:30:00Z")).length,
+    1,
+  );
 });
 
 test("Argon fresh nonzero sample supersedes cached exhausted value", () => {

@@ -56,7 +56,10 @@ test("filterAccountsByQuery filters an array of accounts by name and email", () 
   // Search "work" should match Alice (label and email), Charlie (label), Dave (email)
   const workMatches = filterAccountsByQuery(accounts, "work");
   assert.equal(workMatches.length, 3);
-  assert.deepEqual(workMatches.map((a) => a.id), ["1", "3", "4"]);
+  assert.deepEqual(
+    workMatches.map((a) => a.id),
+    ["1", "3", "4"],
+  );
 
   // Search "BOB" case insensitive
   const bobMatches = filterAccountsByQuery(accounts, "BOB");
@@ -89,7 +92,10 @@ test("App contracts: searchQuery state is wired to Header and account tabs", asy
   const appSrc = fs.readFileSync(appPath, "utf-8");
 
   assert.match(appSrc, /const\s*\[searchQuery,\s*setSearchQuery\]\s*=\s*useState\(["']["']\)/);
-  assert.match(appSrc, /<Header[\s\S]*?searchQuery=\{searchQuery\}[\s\S]*?onSearchChange=\{setSearchQuery\}/);
+  assert.match(
+    appSrc,
+    /<Header[\s\S]*?searchQuery=\{searchQuery\}[\s\S]*?onSearchChange=\{setSearchQuery\}/,
+  );
   assert.match(appSrc, /<AntigravityTab[\s\S]*?searchQuery=\{searchQuery\}/);
   assert.match(appSrc, /<CodexTab[\s\S]*?searchQuery=\{searchQuery\}/);
 });
@@ -99,8 +105,14 @@ test("CSS contracts: header search input allows user text selection and track bu
   const path = await import("node:path");
   const baseCss = fs.readFileSync(path.resolve("src/styles/shared/base.css"), "utf-8");
   const agCss = fs.readFileSync(path.resolve("src/styles/antigravity/antigravity.css"), "utf-8");
-  const agTabSrc = fs.readFileSync(path.resolve("src/components/antigravity/AntigravityTab.tsx"), "utf-8");
-  const codexTabSrc = fs.readFileSync(path.resolve("src/components/codex/cards/CodexAccountBar.tsx"), "utf-8");
+  const agTabSrc = fs.readFileSync(
+    path.resolve("src/components/antigravity/AntigravityTab.tsx"),
+    "utf-8",
+  );
+  const codexTabSrc = fs.readFileSync(
+    path.resolve("src/components/codex/cards/CodexAccountBar.tsx"),
+    "utf-8",
+  );
 
   // Search input alignment & user-select
   assert.match(baseCss, /\.header-search\s*\{[^}]*margin:\s*0\s+6px\s+0\s+auto;/);
@@ -116,6 +128,12 @@ test("CSS contracts: header search input allows user text selection and track bu
   assert.match(agCss, /\.account-action-btn--icon-only\s*svg\s*\{[^}]*margin:\s*0\s*auto;/);
 
   // Buttons have no whitespace text nodes around TrackCurrentAccountIcon
-  assert.match(agTabSrc, /<button[^>]*account-action-btn--icon-only[^>]*>\s*<TrackCurrentAccountIcon\s*\/>\s*<\/button>/);
-  assert.match(codexTabSrc, /<button[^>]*account-action-btn--icon-only[^>]*>\s*<TrackCurrentAccountIcon\s*\/>\s*<\/button>/);
+  assert.match(
+    agTabSrc,
+    /<button[^>]*account-action-btn--icon-only[^>]*>\s*<TrackCurrentAccountIcon\s*\/>\s*<\/button>/,
+  );
+  assert.match(
+    codexTabSrc,
+    /<button[^>]*account-action-btn--icon-only[^>]*>\s*<TrackCurrentAccountIcon\s*\/>\s*<\/button>/,
+  );
 });

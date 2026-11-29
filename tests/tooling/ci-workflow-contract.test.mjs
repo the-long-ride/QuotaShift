@@ -33,3 +33,12 @@ test("macOS explicitly provisions Python for cross-platform writer security test
     /- name: Set up Python \(macOS\)[\s\S]*?if: matrix\.os-name == ['"]macos['"][\s\S]*?uses: actions\/setup-python@v6[\s\S]*?python-version: ['"]3\.x['"]/,
   );
 });
+
+test("CI enforces formatting, showcase build, and all-target Rust warning checks", () => {
+  assert.match(workflow, /run:\s*pnpm run format:check/);
+  assert.match(workflow, /run:\s*pnpm run build:site/);
+  assert.match(
+    workflow,
+    /run:\s*cargo check --manifest-path src-tauri\/Cargo\.toml --all-targets --verbose[\s\S]*?RUSTFLAGS:\s*["']-D warnings["']/,
+  );
+});

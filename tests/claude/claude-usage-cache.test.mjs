@@ -107,5 +107,5 @@ test("monitor merges the cache and the overlay bars fall back to the last values
     "utf8",
   );
   assert.match(helpers, /\{ label: "5H", percent: fiveHourPercent, resetAt: fiveHourResetAt \}/);
-  assert.match(helpers, /\{ label: "WK", percent: weeklyPercent, resetAt: weeklyResetAt \}/);
+  assert.match(helpers, /\{ label: "7D", percent: weeklyPercent, resetAt: weeklyResetAt \}/);
 });

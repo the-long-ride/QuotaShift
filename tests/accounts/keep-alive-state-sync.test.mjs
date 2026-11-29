@@ -55,9 +55,7 @@ test("codex keep-alive unsuspends account polling, suppresses self re-sync, and 
 
   const auth = await import("../../.test-build/auth/auth.js");
   const constants = await import("../../.test-build/common/backup/app-constants.js");
-  const suspension = await import(
-    "../../.test-build/account/capture/account-poll-suspension.js"
-  );
+  const suspension = await import("../../.test-build/account/capture/account-poll-suspension.js");
   const cxKeepAlive = await import("../../.test-build/codex/account/codex-keep-alive.js");
 
   assert.equal(typeof cxKeepAlive.CODEX_KEEP_ALIVE_UPDATED_EVENT, "string");
@@ -102,8 +100,7 @@ test("codex keep-alive unsuspends account polling, suppresses self re-sync, and 
   assert.ok(
     events.some(
       (e) =>
-        e.type === cxKeepAlive.CODEX_KEEP_ALIVE_UPDATED_EVENT &&
-        e.detail?.accountId === "cx-1",
+        e.type === cxKeepAlive.CODEX_KEEP_ALIVE_UPDATED_EVENT && e.detail?.accountId === "cx-1",
     ),
     "persistRefreshedCodexTokens must notify React listeners",
   );
@@ -114,12 +111,8 @@ test("antigravity keep-alive exports persistRefreshedTokens, unsuspends polling,
   const { events, invocations } = installBrowserMocks(storage);
 
   const auth = await import("../../.test-build/auth/auth.js");
-  const suspension = await import(
-    "../../.test-build/account/capture/account-poll-suspension.js"
-  );
-  const agKeepAlive = await import(
-    "../../.test-build/antigravity/antigravity-keep-alive.js"
-  );
+  const suspension = await import("../../.test-build/account/capture/account-poll-suspension.js");
+  const agKeepAlive = await import("../../.test-build/antigravity/antigravity-keep-alive.js");
 
   assert.equal(typeof agKeepAlive.persistRefreshedTokens, "function");
   assert.equal(typeof agKeepAlive.buildKeepAliveAccounts, "function");
@@ -178,9 +171,8 @@ test("antigravity keep-alive exports persistRefreshedTokens, unsuspends polling,
 });
 
 test("mergeCodexOAuthRefreshResponse merges refreshed tokens and preserves existing refresh token", async () => {
-  const { mergeCodexOAuthRefreshResponse } = await import(
-    "../../.test-build/codex/account/codex-oauth-refresh.js"
-  );
+  const { mergeCodexOAuthRefreshResponse } =
+    await import("../../.test-build/codex/account/codex-oauth-refresh.js");
 
   const merged = mergeCodexOAuthRefreshResponse(
     {

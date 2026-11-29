@@ -146,8 +146,8 @@ test("pool member usage rows mirror fetched account-tab windows by tier", () => 
       tier: "PLUS",
       state: "ready",
       limits: [
-        { kind: "5h", label: "5HR", remainingPercent: 61 },
-        { kind: "weekly", label: "WK", remainingPercent: 88 },
+        { kind: "5h", label: "5H", remainingPercent: 61 },
+        { kind: "weekly", label: "7D", remainingPercent: 88 },
       ],
     },
     {

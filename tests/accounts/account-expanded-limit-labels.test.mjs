@@ -17,7 +17,6 @@ test("expanded Codex and Antigravity usage rows omit the word limit", () => {
   assert.doesNotMatch(antigravity, /label:\s*"Weekly limit"/);
 });
 
-
 test("expanded account usage bars expose full reset text through app tooltips without native label titles", () => {
   const codex = read("src/components/codex/cards/CodexCardUsageLimits.tsx");
   const antigravity = read("src/components/antigravity/AntigravityQuotaRows.tsx");

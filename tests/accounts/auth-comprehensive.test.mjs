@@ -38,7 +38,7 @@ test("decodeJwtProfile parses claims, emails and avatars", () => {
       email: "user@example.com",
       picture: "https://example.com/pic.png",
       name: "Test User",
-    })
+    }),
   );
   const jwt1 = `${header}.${payload1}.signature`;
 
@@ -54,7 +54,7 @@ test("decodeJwtProfile parses claims, emails and avatars", () => {
   const payload2 = btoa(
     JSON.stringify({
       avatar_url: "https://example.com/avatar.jpg",
-    })
+    }),
   );
   const jwt2 = `${header}.${payload2}.sig`;
   assert.equal(decodeJwtProfile(jwt2).picture, "https://example.com/avatar.jpg");
@@ -114,6 +114,6 @@ test("fetchGoogleUserInfo handles successful and failed HTTP responses", async (
 test("escapeHtml escapes HTML entities correctly", () => {
   assert.equal(
     escapeHtml(`<script>alert("XSS" & 'test')</script>`),
-    "&lt;script&gt;alert(&quot;XSS&quot; &amp; &#039;test&#039;)&lt;/script&gt;"
+    "&lt;script&gt;alert(&quot;XSS&quot; &amp; &#039;test&#039;)&lt;/script&gt;",
   );
 });

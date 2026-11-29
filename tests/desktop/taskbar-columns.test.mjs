@@ -37,7 +37,7 @@ test("one column per tracked account, primary first", () => {
     columns[0].lines.map((line) => [line.label, line.icon, line.values]),
     [
       ["5H", null, [80]],
-      ["WK", null, [40]],
+      ["7D", null, [40]],
     ],
   );
   assert.equal(columns[1].lines[0].values[0], null);
@@ -79,7 +79,7 @@ test("antigravity families become logo lines; other accounts get one line per wi
     buildTaskbarLines(single).map((line) => [line.label, line.values]),
     [
       ["5H", [12]],
-      ["WK", [null]],
+      ["7D", [null]],
     ],
   );
   const monthly = buildTaskbarSections({
@@ -91,7 +91,7 @@ test("antigravity families become logo lines; other accounts get one line per wi
     buildTaskbarLines(monthly).map((line) => line.label),
     ["MO"],
   );
-  assert.equal(shortWindowLabel("Wk"), "WK");
+  assert.equal(shortWindowLabel("Wk"), "7D");
   assert.equal(shortWindowLabel("Daily"), "DAI");
   assert.equal(formatTaskbarValues([70, null]), "70%/–");
 });
@@ -115,10 +115,10 @@ test("percent and tooltip formatting", () => {
   assert.equal(column.details.loading, true);
   assert.equal(column.loading, true);
   assert.equal(column.key, "claude-0");
-  assert.equal(taskbarTooltipText(column), "home - home@example.test · 5H 10% · WK –");
+  assert.equal(taskbarTooltipText(column), "home - home@example.test · 5H 10% · 7D –");
   const [plain] = buildTaskbarColumns({ provider: "codex", label: "", email: "" });
   assert.equal(plain.label, "Account");
-  assert.equal(taskbarTooltipText(plain), "Account · 5H – · WK –");
+  assert.equal(taskbarTooltipText(plain), "Account · 5H – · 7D –");
 });
 
 test("taskbar window is configured, routed and reports its content size", () => {
@@ -222,7 +222,7 @@ test("taskbar tooltip card renders guardrail badges with shield icon when enable
   const css = read("src/styles/desktop/taskbar-tooltip.css");
   assert.match(card, /<GuardrailShieldIcon/);
   assert.match(card, /5H\s*\{details\.guardrails\.fiveHourThresholdPct\}%/);
-  assert.match(card, /WK\s*\{details\.guardrails\.weeklyThresholdPct\}%/);
+  assert.match(card, /7D\s*\{details\.guardrails\.weeklyThresholdPct\}%/);
   assert.match(card, /taskbar-tooltip-chip--guardrail/);
   assert.match(icon, /M20 6C20 6 19\.1843 6/);
   assert.match(css, /\.taskbar-tooltip-chip--guardrail/);
