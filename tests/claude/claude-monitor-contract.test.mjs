@@ -50,10 +50,10 @@ test("Claude monitor backend is registered and bridge mode runs before Tauri sta
   const main = read("src-tauri/src/main.rs");
 
   assert.match(backend, /pub\s+fn\s+run_claude_statusline_bridge\s*\(/);
-  assert.match(backend, /ensure_claude_statusline_bridge/);
+  assert.match(backend, /remove_claude_statusline_bridge/);
   assert.match(backend, /get_claude_monitor_status/);
   assert.match(lib, /claude_monitor/);
-  assert.match(lib, /claude_monitor::ensure_claude_statusline_bridge/);
+  assert.match(lib, /claude_monitor::remove_claude_statusline_bridge/);
   assert.match(lib, /claude_monitor::get_claude_monitor_status/);
   assert.match(main, /--claude-statusline-bridge/);
   assert.ok(
@@ -86,7 +86,7 @@ test("App keeps the existing Claude wiring while useClaudeMonitor enforces split
   assert.match(app, /onClaudePollIntervalChange=\{handleClaudePollIntervalChange\}/);
   assert.match(app, /onClaudeStopThresholdChange=\{handleClaudeStopThresholdChange\}/);
 
-  assert.match(hook, /ensure_claude_statusline_bridge/);
+  assert.match(hook, /remove_claude_statusline_bridge/);
   assert.doesNotMatch(hook, /get_claude_monitor_status/);
   assert.match(hook, /useClaudeAccountMonitor/);
   assert.doesNotMatch(hook, /window\.setInterval/);
@@ -486,13 +486,34 @@ test("Claude account cards expose Monitor and wire account-specific tracking to 
 
 test("Claude monitor spawns CLI usage and shell commands silently on Windows without flashing console windows", () => {
   const backend = read("src-tauri/src/claude/monitor.rs");
+  const shell = read("src-tauri/src/claude/monitor/shell.rs");
 
+  for (const source of [backend, shell]) {
+    assert.match(
+      source,
+      /#\[cfg\(target_os\s*=\s*"windows"\)\]\s*use\s+std::os::windows::process::CommandExt;/,
+    );
+  }
+  assert.match(shell, /pub\(crate\) const CREATE_NO_WINDOW: u32 = 0x0800_0000;/);
+  assert.match(shell, /fn spawn_shell[\s\S]*?creation_flags\(CREATE_NO_WINDOW\)/);
+  assert.match(shell, /fn kill_process_tree[\s\S]*?creation_flags\(CREATE_NO_WINDOW\)/);
+  assert.match(backend, /run_claude_cli_usage[\s\S]*?creation_flags\(shell::CREATE_NO_WINDOW\)/);
+});
+
+test("Claude statusLine bridge bounds the chained command and kills its process tree", () => {
+  const shell = read("src-tauri/src/claude/monitor/shell.rs");
+  const snapshots = read("src-tauri/src/claude/monitor/profile_snapshots.rs");
+
+  assert.match(shell, /PREVIOUS_COMMAND_TIMEOUT: Duration = Duration::from_secs\(5\)/);
+  assert.match(shell, /BRIDGE_MAX_RUNTIME: Duration = Duration::from_secs\(10\)/);
+  assert.match(shell, /"taskkill"[\s\S]*?"\/F", "\/T", "\/PID"/);
+  assert.match(shell, /\.process_group\(0\)/);
+  assert.match(shell, /recv_timeout\(drain\)/);
+  assert.doesNotMatch(shell, /wait_with_output/);
   assert.match(
-    backend,
-    /#\[cfg\(target_os\s*=\s*"windows"\)\]\s*use\s+std::os::windows::process::CommandExt;/,
+    snapshots,
+    /fn run_claude_statusline_bridge_impl\(\)[\s\S]*?start_bridge_watchdog\(\);[\s\S]*?read_to_string/,
   );
-  assert.match(backend, /run_shell_command[\s\S]*?creation_flags\(0x08000000\)/);
-  assert.match(backend, /run_claude_cli_usage[\s\S]*?creation_flags\(0x08000000\)/);
 });
 
 test("Claude metric cards use wrapping fit-content flow", () => {

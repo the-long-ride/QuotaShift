@@ -15,8 +15,8 @@ use std::collections::HashSet;
 use std::path::PathBuf;
 use tauri::Emitter;
 
-use super::monitor::bridge::ensure_claude_statusline_bridge_for_dir;
-use super::monitor::profile_snapshots::{is_default_config_dir, read_profile_snapshot};
+use super::monitor::bridge::remove_claude_statusline_bridge_for_dir;
+use super::monitor::profile_snapshots::is_default_config_dir;
 use super::monitor::ClaudeUsageScheduler;
 use super::process::process_profile_states_for_configs;
 
@@ -121,7 +121,7 @@ pub fn get_claude_account_statuses(
     let mut idle_profiles = Vec::new();
     let mut freshness_by_id = std::collections::HashMap::new();
     let now_secs = Utc::now().timestamp();
-    let bridge_enabled = scheduler.is_enabled();
+    let cleanup_enabled = scheduler.is_enabled();
 
     let manual_target = force && refresh_account_id.is_some();
     let force_all = force && refresh_account_id.is_none();
@@ -133,22 +133,17 @@ pub fn get_claude_account_statuses(
             freshness_by_id.insert(account.id.clone(), idle_poll_interval_secs);
             continue;
         }
-        if bridge_enabled
+        if cleanup_enabled
             && (is_default_config_dir(&config_dir, &home)
                 || discovery::is_managed_profile_dir_at(&config_dir, &home))
         {
-            if let Err(error) = ensure_claude_statusline_bridge_for_dir(&config_dir) {
-                crate::log_eprintln!("[claude_bridge] skipped profile={}: {}", profile_key, error);
+            if let Err(error) = remove_claude_statusline_bridge_for_dir(&config_dir) {
+                crate::log_eprintln!(
+                    "[claude_bridge] cleanup skipped profile={}: {}",
+                    profile_key,
+                    error
+                );
             }
-        }
-        if let Some(snapshot) = read_profile_snapshot(&config_dir) {
-            let fetched_at_secs = (snapshot.captured_at_ms / 1000) as i64;
-            scheduler.ingest_external_snapshot(
-                &config_dir,
-                snapshot.five_hour,
-                snapshot.seven_day,
-                fetched_at_secs,
-            );
         }
 
         let suspended = suspended_counts.contains_key(&profile_key);
@@ -181,7 +176,7 @@ pub fn get_claude_account_statuses(
             freshness_by_id.insert(account.id.clone(), interval_secs);
             if manual_target
                 || force_all
-                || scheduler.is_cli_probe_needed(&config_dir, idle_poll_interval_secs, now_secs)
+                || scheduler.is_cli_probe_needed(&config_dir, interval_secs, now_secs)
             {
                 if interval_secs == max_age_secs {
                     fast_profiles.push(config_dir);

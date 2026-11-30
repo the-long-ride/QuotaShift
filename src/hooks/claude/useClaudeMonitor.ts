@@ -149,7 +149,7 @@ export function useClaudeMonitor(
   useEffect(() => {
     if (!platformVisible) return;
     let cancelled = false;
-    invoke<ClaudeMonitorStatus>("ensure_claude_statusline_bridge")
+    invoke<ClaudeMonitorStatus>("remove_claude_statusline_bridge")
       .then((status) => {
         if (!cancelled) setClaudeMonitorStatus(status);
       })

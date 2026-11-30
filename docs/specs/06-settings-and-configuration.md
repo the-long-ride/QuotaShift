@@ -8,17 +8,17 @@ summary: "Six-section Settings UI, storage keys and defaults, poll cadences, glo
 tags: ["settings", "preferences", "shortcuts", "configuration", "ui"]
 source_paths: ["src-tauri/src/app/auto_backup.rs", "src/components/common/accounts/AccountCredentialsSection.tsx", "src/components/common/settings-controls/SettingsDataIcons.tsx", "src/components/common/settings-fields/AdjustmentRow.tsx", "src/components/common/settings-fields/AutoMonitorOnApplySetting.tsx", "src/components/common/settings-fields/CardViewSetting.tsx", "src/components/common/settings-fields/ClaudeResetCreditsSetting.tsx", "src/components/common/settings-fields/CodexModelRoutingSetting.tsx", "src/components/common/settings-fields/IdlePollField.tsx", "src/components/common/settings-fields/IdlePollInputs.tsx", "src/components/common/settings-fields/MaxMonitoredCardsRow.tsx", "src/components/common/settings-fields/MonitoringToggles.tsx", "src/components/common/settings-fields/MultiTrackSettings.tsx", "src/components/common/settings-fields/OverlayAdjustmentGroup.tsx", "src/components/common/settings-fields/QuotaPercentModeSetting.tsx", "src/components/common/settings/AppearanceSettingsSection.tsx", "src/components/common/settings/AutoBackupPasswordRow.tsx", "src/components/common/settings/AutoBackupSection.tsx", "src/components/common/settings/BehaviorSettingsSection.tsx", "src/components/common/settings/HelpSettingsSection.tsx", "src/components/common/settings/LogsSettingsSection.tsx", "src/components/common/settings/SettingsModal.tsx", "src/components/common/settings/settings-helpers.ts", "src/components/common/settings/settings-types.ts", "src/components/common/settings/useSettingsModalTab.ts", "src/components/common/settings/useSettingsPollState.ts", "src/components/common/support/SettingsSupportHeaderButtons.tsx", "src/hooks/app/useAutoBackup.ts", "src/styles/settings/auto-backup.css", "src/styles/settings/settings-platform.css", "src/utils/common/backup/auto-backup-schedule.ts", "src/utils/common/backup/auto-backup.ts", "src/utils/common/settings/auto-monitor-on-apply.ts", "src/utils/common/settings/claude-preference-types.ts", "src/utils/common/settings/claude-preferences.ts", "src/utils/common/settings/codex-model-routing.ts", "src/utils/common/settings/display-mode.ts", "src/utils/common/settings/max-monitored-cards.ts", "src/utils/common/settings/poll-interval.ts", "src/utils/common/settings/quota-percent-mode.ts", "src/utils/common/settings/restart-on-switch.ts", "src/utils/common/settings/shortcut-keys.ts", "src/utils/common/settings/shortcut-registration.ts", "src/utils/common/settings/shortcuts.ts", "src/utils/common/settings/use-global-shortcuts.ts"]
 related_specs: ["architecture.system-overview", "architecture.desktop-shell-overlay", "workflow.claude-guardrails-lifecycle", "workflow.backup-recovery", "feature.codex-routing-pools", "feature.agent-api-cli-failover"]
-last_doc_update_at: "2026-11-29T10:36:20Z"
+last_doc_update_at: "2026-11-29T18:23:55Z"
 last_verified_at: "2026-11-29T10:36:20Z"
 last_verified_code_commit: fc8a2bc76e942cf46dd705fe864fbfd10f8013dc
-last_source_change_commit: 50fc1bc4ced3f3dd3ce67b93b719ff25622d1b7c
-last_source_change_at: "2026-11-28T21:20:00Z"
-source_fingerprint: "sha256:cc3d8ec15ff4876fad4a8ae3dc238c8b9fa30514daa4b95f457bae400e78962a"
+last_source_change_commit: 67dacc4d9722adf1998eed9b1b20b5d80faf2f4d
+last_source_change_at: "2026-11-29T14:36:28+07:00"
+source_fingerprint: "sha256:8084a181cc2b1a331a434494c88152feb19e7a6a331cd35bbb029b83b37b1a30"
 ---
 
 # 06 — Settings and Configuration
 
-**Audience:** engineers & AI agents · **Updated for:** `1.3.3` · **Date:** 2026-11-28
+**Audience:** engineers & AI agents · **Updated for:** `1.3.4` · **Date:** 2026-11-29
 
 Settings (`SettingsModal`) uses a vertical six-section navigation: Monitoring, Appearance, Keyboard Shortcuts, Data, Logs, and Help (rendered at `624px` width, with `.settings-modal-box` height bounded to `min(560px, calc(100vh - 54px))` and shortcut row bottom dividers). Its header displays the app version link (`CHANGELOG.md`), `SettingsSupportHeaderButtons` (Star button with live GitHub star count + Donate button), theme toggle (with live shortcut keycaps), and close control. Pressing `Escape` closes Settings unless a nested Agent API modal (`.agent-api-overlay`) is open.
 

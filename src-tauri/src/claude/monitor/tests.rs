@@ -63,56 +63,6 @@ fn accepts_missing_optional_rate_limits() {
 }
 
 #[test]
-fn bridge_install_preserves_existing_status_line_options() {
-    let mut settings = serde_json::json!({
-        "permissions": { "allow": ["Bash(git status)"] },
-        "statusLine": {
-            "type": "command",
-            "command": "~/.claude/my-status.sh",
-            "padding": 2,
-            "refreshInterval": 7,
-            "hideVimModeIndicator": true
-        }
-    });
-    let previous = install_bridge_in_value(
-        &mut settings,
-        "\"C:/QuotaShift.exe\" --claude-statusline-bridge",
-    )
-    .unwrap();
-    assert_eq!(
-        previous
-            .as_ref()
-            .and_then(|v| v.get("command"))
-            .and_then(Value::as_str),
-        Some("~/.claude/my-status.sh")
-    );
-    assert_eq!(
-        settings
-            .pointer("/statusLine/padding")
-            .and_then(Value::as_i64),
-        Some(2)
-    );
-    assert_eq!(
-        settings
-            .pointer("/statusLine/refreshInterval")
-            .and_then(Value::as_i64),
-        Some(7)
-    );
-    assert_eq!(
-        settings
-            .pointer("/statusLine/hideVimModeIndicator")
-            .and_then(Value::as_bool),
-        Some(true)
-    );
-    assert_eq!(
-        settings
-            .pointer("/permissions/allow/0")
-            .and_then(Value::as_str),
-        Some("Bash(git status)")
-    );
-}
-
-#[test]
 fn recognizes_existing_bridge_as_idempotent() {
     assert!(is_bridge_command(
         "\"C:/old/QuotaShift.exe\" --claude-statusline-bridge"
@@ -126,23 +76,6 @@ fn compact_fallback_uses_model_and_context_without_conversation_content() {
         fallback_status_line(&documented_payload()),
         "Opus · 8% context"
     );
-}
-
-#[cfg(target_os = "windows")]
-#[test]
-fn windows_bridge_command_uses_powershell_for_quoted_executable_path() {
-    let command = quoted_bridge_command(Path::new(r"C:\Program Files\QuotaShift\quotashift.exe"));
-    assert_eq!(
-        command,
-        "powershell -NoProfile -Command \"& 'C:/Program Files/QuotaShift/quotashift.exe' --claude-statusline-bridge\""
-    );
-}
-
-#[cfg(target_os = "windows")]
-#[test]
-fn windows_bridge_command_escapes_single_quote_in_path() {
-    let command = quoted_bridge_command(Path::new(r"C:\Users\O'Brien\QuotaShift\quotashift.exe"));
-    assert!(command.contains("O''Brien"));
 }
 
 fn transcript_test_root(name: &str) -> PathBuf {
@@ -587,23 +520,4 @@ fn cli_usage_with_any_quota_line_is_success() {
         cli::parse_cli_usage_output("Current week (all models): 4% used", now).unwrap();
     assert!(five_hour.is_none());
     assert_eq!(seven_day.and_then(|w| w.used_percentage), Some(4.0));
-}
-
-/// A previous statusLine saved as `powershell -Command "..."` must run, not be
-/// echoed back: cmd.exe does not understand `\"`, so the command line has to
-/// reach it unescaped.
-#[cfg(target_os = "windows")]
-#[test]
-fn run_shell_command_keeps_inner_quotes_of_powershell_command() {
-    let command = "powershell -NoProfile -NonInteractive -Command \"& { 'quotashift' + '-ok' } | Write-Output\"";
-    let output = run_shell_command(command, "{}").unwrap();
-    assert_eq!(output.trim(), "quotashift-ok");
-}
-
-#[cfg(target_os = "windows")]
-#[test]
-fn run_shell_command_forwards_stdin_to_quoted_command() {
-    let command = "powershell -NoProfile -NonInteractive -Command \"$input | Write-Output\"";
-    let output = run_shell_command(command, "{\"session_id\":\"s1\"}").unwrap();
-    assert_eq!(output.trim(), "{\"session_id\":\"s1\"}");
 }

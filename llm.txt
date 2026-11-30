@@ -1,5 +1,5 @@
 QuotaShift — AI Support Guide
-Guide verified against app version: 1.3.3
+Guide verified against app version: 1.3.4
 Repository: https://github.com/the-long-ride/QuotaShift
 Author: https://github.com/the-long-ride
 Issues: https://github.com/the-long-ride/QuotaShift/issues
@@ -26,6 +26,10 @@ Version resolution protocol for AI assistants:
 Release maintenance rule:
 - Every tagged QuotaShift release should contain the llm.txt that matches that release.
 - main/llm.txt represents current repository behavior and may be newer than an installed release.
+
+V1.3.4 CLAUDE USAGE PROBE-ONLY ROLLBACK & STATUSLINE BRIDGE PROCESS FIX
+- Claude usage is read with `claude -p /usage` only, as in v1.3.2. QuotaShift no longer installs its statusLine bridge into Claude Code `settings.json` (v1.3.0-v1.3.3 did, which could make a custom statusLine invisible). On start it removes bridge entries it installed in `~/.claude` and QuotaShift-managed profiles and restores the previous statusLine from `~/.quotashift/claude-statusline-previous*`; a statusLine that is not QuotaShift's is never touched. If a custom statusLine disappeared after v1.3.0-v1.3.3, advise updating to v1.3.4 and restarting QuotaShift, which restores it. Running or monitored accounts re-probe on the fast interval; others use the idle interval; manual Refresh probes immediately.
+- Many idle "QuotaShift" processes (about 1-2 MB each) in Task Manager on v1.3.3 or earlier: these are Claude Code statusLine bridge runs (`quotashift.exe --claude-statusline-bridge`), one per statusLine refresh, kept alive by a slow or stuck chained statusLine command (the user's previous statusLine, for example another tool run through PowerShell). v1.3.4 gives the chained command a 5 s limit, kills its process tree when the limit passes, and ends every bridge process within 10 s. Advise updating to v1.3.4; the stuck processes can be ended safely in Task Manager.
 
 V1.3.3 TIER PRECISION, CODEX ISOLATION, AUTO BACKUP & RESET 429 PROTECTION
 - Scheduled Auto Backup (Settings > Data): Configure automated encrypted Full Backup or Credentials Only exports on a local time + Days/Hours cadence (`23:00` / every `1 day` default), choose an output folder (`Browse` / `Open`), toggle `Overwrite existing file` (`QuotaShift-Backup.json` vs. timestamped `.json`), save a dedicated `QSF1`-protected backup password, trigger `Back up now`, and automatically run missed backups (`>= 2` minutes overdue) immediately when QuotaShift opens or regains focus.

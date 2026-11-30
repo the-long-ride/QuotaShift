@@ -3,6 +3,7 @@ pub mod cli;
 pub mod login_notice;
 pub mod payload;
 pub mod profile_snapshots;
+mod shell;
 pub mod status;
 pub mod transcript;
 mod transcript_cache;
@@ -14,6 +15,7 @@ pub use bridge::*;
 pub use cli::*;
 pub use payload::*;
 pub use profile_snapshots::*;
+pub(crate) use shell::{run_previous_statusline_command, start_bridge_watchdog};
 pub use status::*;
 pub use transcript::*;
 pub use transcript_index::*;
@@ -25,7 +27,7 @@ use serde::Deserialize;
 use serde_json::Value;
 #[cfg(test)]
 use std::fs;
-use std::io::{self, Write};
+use std::io;
 #[cfg(target_os = "windows")]
 use std::os::windows::process::CommandExt;
 use std::path::{Path, PathBuf};
@@ -92,50 +94,6 @@ pub(crate) fn write_snapshot_to(
     })?;
     write_atomic(path, &bytes)?;
     Ok(snapshot)
-}
-
-pub(crate) fn run_shell_command(command: &str, input: &str) -> Result<String, String> {
-    // Hand the command line to cmd.exe verbatim. `.arg()` would escape inner
-    // quotes as `\"`, which cmd.exe passes through, so a saved
-    // `powershell -Command "..."` would print its script instead of running
-    // it. With `/S`, cmd.exe strips only the outer quote pair added here.
-    #[cfg(target_os = "windows")]
-    let mut child = Command::new("cmd")
-        .args(["/D", "/S", "/C"])
-        .raw_arg(format!("\"{command}\""))
-        .creation_flags(0x08000000) // CREATE_NO_WINDOW
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::null())
-        .spawn()
-        .map_err(|error| {
-            format!("Failed to start previous Claude Code statusLine command: {error}")
-        })?;
-
-    #[cfg(not(target_os = "windows"))]
-    let mut child = Command::new("sh")
-        .args(["-lc", command])
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::null())
-        .spawn()
-        .map_err(|error| {
-            format!("Failed to start previous Claude Code statusLine command: {error}")
-        })?;
-
-    if let Some(mut stdin) = child.stdin.take() {
-        stdin.write_all(input.as_bytes()).map_err(|error| {
-            format!("Failed to forward Claude Code statusLine payload: {error}")
-        })?;
-    }
-
-    let output = child.wait_with_output().map_err(|error| {
-        format!("Failed to wait for previous Claude Code statusLine command: {error}")
-    })?;
-    if !output.status.success() {
-        return Err("Previous Claude Code statusLine command exited unsuccessfully".to_string());
-    }
-    Ok(String::from_utf8_lossy(&output.stdout).to_string())
 }
 
 pub fn format_claude_model_name(raw: &str) -> String {
@@ -221,7 +179,7 @@ pub fn run_claude_cli_usage_for_config(config_dir: Option<&Path>) -> Result<Stri
         }
         #[cfg(target_os = "windows")]
         {
-            cmd.creation_flags(0x08000000); // CREATE_NO_WINDOW
+            cmd.creation_flags(shell::CREATE_NO_WINDOW);
         }
         cmd.output()
     };
@@ -255,8 +213,8 @@ pub fn run_claude_cli_usage_for_config(config_dir: Option<&Path>) -> Result<Stri
 }
 
 #[tauri::command]
-pub fn ensure_claude_statusline_bridge() -> Result<ClaudeMonitorStatus, String> {
-    bridge::ensure_claude_statusline_bridge_impl()
+pub fn remove_claude_statusline_bridge() -> Result<ClaudeMonitorStatus, String> {
+    bridge::remove_claude_statusline_bridge_impl()
 }
 
 #[tauri::command]
@@ -269,6 +227,10 @@ pub fn run_claude_statusline_bridge() -> Result<(), String> {
 }
 
 #[cfg(test)]
+mod bridge_removal_tests;
+#[cfg(test)]
 mod bridge_tests;
+#[cfg(test)]
+mod shell_tests;
 #[cfg(test)]
 mod tests;

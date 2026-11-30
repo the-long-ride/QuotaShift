@@ -160,7 +160,7 @@ pub fn run() {
             secure_storage::secure_storage_delete,
             secure_storage::secure_storage_clear,
             get_quota_status,
-            claude_monitor::ensure_claude_statusline_bridge,
+            claude_monitor::remove_claude_statusline_bridge,
             claude_monitor::get_claude_monitor_status,
             claude_monitor::get_claude_account_statuses,
             claude_monitor::get_claude_reset_credits,
