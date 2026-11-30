@@ -1,6 +1,6 @@
 # QuotaShift Software Specifications
 
-Engineering and AI-agent reference for the current source tree. Synchronized and verified for **v1.3.3** on **2026-11-28**. See [INDEX.md](INDEX.md) for the machine-indexed specification graph.
+Engineering and AI-agent reference for the current source tree. Synchronized and verified for **v1.3.4** on **2026-11-30**. See [INDEX.md](INDEX.md) for the machine-indexed specification graph.
 
 | # | File | Scope |
 | --- | --- | --- |
@@ -18,9 +18,13 @@ Engineering and AI-agent reference for the current source tree. Synchronized and
 
 - `docs/superpowers/specs/2026-09-21-v1-1-1-as-built-sync.md` (v1.1.1 As-Built Specification, retained locally if present)
 
-The nine specifications above reflect the complete **v1.3.3** source tree. When documentation and source disagree, the current source is authoritative.
+The nine specifications above reflect the complete **v1.3.4** source tree. When documentation and source disagree, the current source is authoritative.
 
 **Reading order:** [INDEX](INDEX.md) → 01 → 09. **User setup/manual:** `GUIDELINE.md`.
+
+## v1.3.4 implementation status
+
+v1.3.4 is a fix release on top of v1.3.3: Claude usage is read with `claude -p /usage` only (as in v1.3.2) and QuotaShift removes the statusLine bridge that v1.3.0–v1.3.3 installed into Claude Code settings, so a custom statusLine is no longer wrapped (see [05](05-claude-guardrails-and-process-lifecycle.md)). Sessions that still run the old bridge (`src-tauri/src/claude/monitor/shell.rs`) now bound the chained previous statusLine command with one 5 s deadline, kills its process tree when the deadline passes, and ends each bridge process after at most 10 s, so stuck chained commands no longer leave idle QuotaShift processes behind (see [05](05-claude-guardrails-and-process-lifecycle.md)). Non-Windows builds also drop Windows-only dead code that failed CI under `-D warnings`, with no behaviour change.
 
 ## v1.3.3 implementation status
 

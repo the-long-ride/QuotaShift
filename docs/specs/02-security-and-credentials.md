@@ -8,17 +8,17 @@ summary: "QSF1 AES-256-GCM encrypted vaults, OS keyring secrets, OAuth PKCE & sc
 tags: ["security", "credentials", "keyring", "oauth", "crypto"]
 source_paths: ["src-tauri/src/auth/credential_store.rs", "src-tauri/src/auth/credential_store/consumer.rs", "src-tauri/src/auth/mod.rs", "src-tauri/src/auth/oauth.rs", "src-tauri/src/auth/oauth/codex.rs", "src-tauri/src/auth/oauth/codex_client_id.rs", "src-tauri/src/auth/oauth/codex_profile.rs", "src-tauri/src/auth/oauth/codex_resets.rs", "src-tauri/src/auth/oauth/codex_resets_policy.rs", "src-tauri/src/auth/oauth/codex_resets_test.rs", "src-tauri/src/auth/oauth/utils.rs", "src-tauri/src/auth/secrets.rs", "src-tauri/src/storage/mod.rs", "src-tauri/src/storage/secure_storage.rs", "src-tauri/src/storage/secure_storage/claude_gateway.rs", "src-tauri/src/storage/secure_storage/ops.rs", "src-tauri/src/storage/secure_storage/siwc_native.rs", "src-tauri/src/storage/secure_storage/tests.rs", "src-tauri/src/system/cli_restore/command.rs", "src-tauri/src/system/cli_restore/continuation.rs", "src-tauri/src/system/cli_restore/conversation.rs", "src-tauri/src/system/cli_restore/inject_windows.rs", "src-tauri/src/system/cli_restore/mod.rs", "src-tauri/src/system/cli_restore/outcome.rs", "src-tauri/src/system/cli_restore/respawn.rs", "src-tauri/src/system/cli_restore/restore.rs", "src-tauri/src/system/cli_restore/snapshot.rs", "src-tauri/src/system/cli_restore/tests/command_tests.rs", "src-tauri/src/system/cli_restore/tests/conversation_tests.rs", "src-tauri/src/system/cli_restore/tests/outcome_tests.rs", "src-tauri/src/system/cli_restore/tests/snapshot_tests.rs", "src-tauri/src/system/http_client.rs", "src-tauri/src/system/keep_alive.rs", "src-tauri/src/system/keep_alive/codex.rs", "src-tauri/src/system/keep_alive/tests.rs", "src-tauri/src/system/retry_after.rs", "src-tauri/src/system/session.rs", "src-tauri/src/system/session/executable.rs", "src-tauri/src/system/session/restart.rs", "src-tauri/src/system/session/store.rs", "src-tauri/src/system/session/store/capture.rs", "src-tauri/src/system/session/store/source.rs", "src-tauri/src/system/session/switch_message.rs", "src-tauri/src/system/session/tests.rs", "src-tauri/src/system/session/unix.rs", "src/hooks/accounts/useAccountCardGridColumns.ts", "src/hooks/accounts/useAccountRename.ts", "src/hooks/accounts/usePointerCardReorder.ts", "src/utils/account/account-avatar.ts", "src/utils/account/account-last-used.ts", "src/utils/account/account-order.ts", "src/utils/account/account-search.ts", "src/utils/account/account-selection.ts", "src/utils/account/capture/account-auth-error.ts", "src/utils/account/capture/account-card-columns.ts", "src/utils/account/capture/account-poll-suspension.ts", "src/utils/account/capture/account-sort.ts", "src/utils/account/capture/account-usage-score.ts", "src/utils/account/capture/capture-completion.ts", "src/utils/account/capture/capture-label.ts", "src/utils/account/current-account.ts", "src/utils/account/current-session-last-used.ts", "src/utils/account/index.ts", "src/utils/account/pointer-reorder.ts", "src/utils/auth/auth.ts", "src/utils/auth/crypto.ts", "src/utils/auth/index.ts", "src/utils/auth/secure-storage-migration.ts", "src/utils/auth/secure-storage-types.ts", "src/utils/auth/secure-storage.ts"]
 related_specs: ["architecture.system-overview", "feature.provider-monitoring-switching", "workflow.claude-guardrails-lifecycle", "workflow.backup-recovery", "feature.codex-routing-pools", "feature.agent-api-cli-failover"]
-last_doc_update_at: "2026-11-28T21:18:00Z"
-last_verified_at: "2026-11-28T21:18:00Z"
-last_verified_code_commit: 50fc1bc4ced3f3dd3ce67b93b719ff25622d1b7c
-last_source_change_commit: 50fc1bc4ced3f3dd3ce67b93b719ff25622d1b7c
-last_source_change_at: "2026-11-28T21:18:00Z"
-source_fingerprint: "sha256:2ac385625f845e9960a54cfad482d1e08c454ca577dc02ccba1ebcf608b816ee"
+last_doc_update_at: "2026-11-29T18:23:55Z"
+last_verified_at: "2026-11-30T05:22:09Z"
+last_verified_code_commit: 80c5d4d050ce8fe9b052216377cf9523c8e344ca
+last_source_change_commit: 672b3296f2e1c61e1038e14e954587417621c8b6
+last_source_change_at: "2026-11-29T18:10:13+07:00"
+source_fingerprint: "sha256:a49ba97e06d70674e7c4e9eb9b145381f890c2d9a651de1c745d4688c41b50b2"
 ---
 
 # 02 — Security and Credentials
 
-**Audience:** engineers & AI agents · **Verified against:** `1.3.3` · **Date:** 2026-11-28
+**Audience:** engineers & AI agents · **Verified against:** `1.3.4` · **Date:** 2026-11-29
 
 ## 1. QuotaShift secure account storage
 

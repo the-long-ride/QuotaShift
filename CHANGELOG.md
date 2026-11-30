@@ -2,6 +2,24 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.3.4] - 2026-11-30
+
+### Fixed
+
+- **Claude statusLine bridge no longer piles up processes:** Claude Code starts one `quotashift.exe --claude-statusline-bridge` per statusLine refresh, and a slow or stuck chained statusLine command (for example another tool's statusLine run through PowerShell) used to keep every bridge alive, leaving dozens of idle QuotaShift processes in Task Manager.
+  - Writing the payload to the chained command, waiting for it and reading its output now share one 5 s deadline. Writing and reading run on their own threads, so a command that never reads its input or a background process that keeps its output open cannot stall the bridge.
+  - When the deadline passes, the whole process tree is killed (`taskkill /F /T` on Windows; the shell runs in its own process group and the group is killed on macOS and Linux), and nothing from that command is printed.
+  - Each bridge process exits after at most 10 s whatever it is waiting on, first killing a chained command that is still running.
+  - On Windows, a process that the chained command left behind after its shell had already exited cannot be found to kill; the bridge itself still exits on time.
+
+### Changed
+
+- **Claude usage comes from `claude -p /usage` only, as in v1.3.2:** QuotaShift no longer installs its `--claude-statusline-bridge` into Claude Code `settings.json`, so it no longer wraps or hides a custom statusLine, and accounts used mostly in Claude Desktop no longer depend on a terminal session reporting usage. `statusLine` snapshots are no longer ingested.
+  - Bridge entries installed by v1.3.0–v1.3.3 are removed from the default profile (`~/.claude`) and QuotaShift-managed profiles when Claude monitoring runs. The statusLine QuotaShift replaced is restored from its saved copy (`~/.quotashift/claude-statusline-previous*`), or the entry is dropped when nothing was replaced. A statusLine that is not QuotaShift's is never touched, and an unreadable `settings.json` is left unchanged.
+  - Running or monitored accounts now re-probe on the fast interval instead of the idle interval, so their cards follow Claude Desktop within about a minute. Other accounts keep the idle interval, and manual Refresh still probes immediately.
+  - The `--claude-statusline-bridge` command mode stays so a Claude Code session started before the cleanup keeps working with the new time limits.
+- **Statusline runner moved to its own module:** the chained-command runner is now `src-tauri/src/claude/monitor/shell.rs` (`run_previous_statusline_command`, previously `run_shell_command` in `monitor.rs`), with `CREATE_NO_WINDOW` as one shared constant and dedicated tests in `monitor/shell_tests.rs`.
+
 ## [1.3.3] - 2026-11-28
 
 ### Added
