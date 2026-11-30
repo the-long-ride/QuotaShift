@@ -391,10 +391,10 @@ test("Claude cards expose collapsed right-most Open Home Folder button, sub-tier
   assert.match(unauthBody, /account\.launcherCommand/);
   assert.doesNotMatch(cards + unauthBody, /login/i);
 
-  // ER-5: Official-first per-profile statusLine bridge & idlePollInterval CLI probe gating
-  assert.match(accountsRs, /ensure_claude_statusline_bridge_for_dir\(/);
-  assert.match(accountsRs, /read_profile_snapshot\(/);
-  assert.match(accountsRs, /scheduler\.ingest_external_snapshot\(/);
+  // ER-5: `claude -p /usage` probes only; the statusLine bridge is removed, never installed
+  assert.match(accountsRs, /remove_claude_statusline_bridge_for_dir\(/);
+  assert.doesNotMatch(accountsRs, /ensure_claude_statusline_bridge_for_dir|read_profile_snapshot/);
+  assert.doesNotMatch(accountsRs, /scheduler\.ingest_external_snapshot\(/);
   assert.match(accountsRs, /scheduler\.is_cli_probe_needed\(/);
   assert.match(accountsRs, /if !account\.authenticated/);
 });

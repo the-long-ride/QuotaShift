@@ -9,8 +9,8 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use super::bridge::previous_command_for_dir_at;
 use super::types::ClaudeSessionSnapshot;
 use super::{
-    fallback_status_line, home_dir, quotashift_dir, run_shell_command, write_atomic,
-    write_snapshot_to, SNAPSHOT_FILE,
+    fallback_status_line, home_dir, quotashift_dir, run_previous_statusline_command,
+    start_bridge_watchdog, write_atomic, write_snapshot_to, SNAPSHOT_FILE,
 };
 use crate::claude::accounts::normalize_config_dir_key;
 
@@ -114,6 +114,8 @@ pub(crate) fn process_statusline_payload_at(
 }
 
 pub fn run_claude_statusline_bridge_impl() -> Result<(), String> {
+    // Claude Code starts one bridge per statusLine refresh; never let one linger.
+    start_bridge_watchdog();
     let mut input = String::new();
     io::stdin()
         .read_to_string(&mut input)
@@ -133,7 +135,7 @@ pub fn run_claude_statusline_bridge_impl() -> Result<(), String> {
         process_statusline_payload_at(&input, &config_dir, &home, &qs_dir, captured_at_ms)?;
 
     if let Some(command) = previous {
-        if let Ok(output) = run_shell_command(&command, &input) {
+        if let Ok(output) = run_previous_statusline_command(&command, &input) {
             print!("{output}");
             let _ = io::stdout().flush();
         }

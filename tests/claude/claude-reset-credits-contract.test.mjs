@@ -201,7 +201,7 @@ test("Claude reset dialog supports stale 429 notice, manual Refresh, and backend
   assert.match(dialog, /handleManualRefresh/);
   assert.match(dialog, /Showing cached reset count/);
   assert.match(accounts, /reset_credits_outcome_for_config\(/);
-  assert.match(accounts, /scheduler\.ingest_external_snapshot\(/);
+  assert.match(accounts, /scheduler\.ingest_api_snapshot\(/);
   assert.match(resetCount, /account-reset-count--stale/);
   assert.match(badge, /formatRetryAfterTime/);
 });

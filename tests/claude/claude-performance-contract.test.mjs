@@ -42,9 +42,9 @@ test("Claude process-aware polling shares one process snapshot for suspension an
   assert.doesNotMatch(accounts, /suspended_process_count_for_config\(&config_dir\)/);
 });
 
-test("Claude status-line bridge installation returns lightweight state without a transcript scan", () => {
+test("Claude status-line bridge removal returns lightweight state without a transcript scan", () => {
   const bridge = read("src-tauri/src/claude/monitor/bridge.rs");
-  const start = bridge.indexOf("pub fn ensure_claude_statusline_bridge_impl");
+  const start = bridge.indexOf("pub fn remove_claude_statusline_bridge_impl");
   const end = bridge.indexOf("pub fn get_claude_monitor_status_impl");
   const body = bridge.slice(start, end);
 

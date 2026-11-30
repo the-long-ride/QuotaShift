@@ -1,12 +1,8 @@
 use std::ffi::OsString;
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use super::bridge::{
-    ensure_claude_statusline_bridge_for_dir_with, previous_command_for_dir_at,
-    previous_status_line_path_for_dir_at, quoted_bridge_command, PREVIOUS_STATUS_LINE_FILE,
-};
 use super::payload::normalize_payload_value;
 use super::profile_snapshots::{
     process_statusline_payload_at, read_profile_snapshot_at, resolve_active_config_dir_with,
@@ -51,106 +47,6 @@ fn window(used: f64, resets_at: i64) -> ClaudeRateLimitWindow {
         used_percentage: Some(used),
         resets_at: Some(resets_at),
     }
-}
-
-#[test]
-fn per_profile_bridge_install_preserves_existing_commands_and_is_idempotent() {
-    let root = temp_root("per-profile-install");
-    let home = root.join("home");
-    let qs_dir = home.join(".quotashift");
-    let profile_a = qs_dir.join("claude-profiles").join("work");
-    let profile_b = qs_dir.join("claude-profiles").join("personal");
-    let exe = Path::new("/opt/QuotaShift/quotashift");
-    fs::create_dir_all(&profile_a).unwrap();
-    fs::create_dir_all(&profile_b).unwrap();
-
-    fs::write(
-        profile_a.join("settings.json"),
-        r#"{"statusLine":{"type":"command","command":"work-status.sh","padding":1},"theme":"dark"}"#,
-    )
-    .unwrap();
-    fs::write(
-        profile_b.join("settings.json"),
-        r#"{"statusLine":{"type":"command","command":"personal-status.sh"}}"#,
-    )
-    .unwrap();
-
-    assert_eq!(
-        ensure_claude_statusline_bridge_for_dir_with(&profile_a, &home, &qs_dir, exe).unwrap(),
-        true
-    );
-    assert_eq!(
-        ensure_claude_statusline_bridge_for_dir_with(&profile_b, &home, &qs_dir, exe).unwrap(),
-        true
-    );
-    // Second run with the same executable is a no-op and keeps saved previous commands intact.
-    assert_eq!(
-        ensure_claude_statusline_bridge_for_dir_with(&profile_a, &home, &qs_dir, exe).unwrap(),
-        false
-    );
-
-    let saved_a: serde_json::Value =
-        serde_json::from_str(&fs::read_to_string(profile_a.join("settings.json")).unwrap())
-            .unwrap();
-    assert_eq!(
-        saved_a
-            .pointer("/statusLine/command")
-            .and_then(|v| v.as_str()),
-        Some(quoted_bridge_command(exe).as_str())
-    );
-    assert_eq!(
-        saved_a
-            .pointer("/statusLine/padding")
-            .and_then(|v| v.as_i64()),
-        Some(1)
-    );
-    assert_eq!(saved_a.get("theme").and_then(|v| v.as_str()), Some("dark"));
-    assert_eq!(
-        previous_command_for_dir_at(&qs_dir, &profile_a, &home).as_deref(),
-        Some("work-status.sh")
-    );
-    assert_eq!(
-        previous_command_for_dir_at(&qs_dir, &profile_b, &home).as_deref(),
-        Some("personal-status.sh")
-    );
-    assert!(previous_status_line_path_for_dir_at(&qs_dir, &profile_a).exists());
-    assert!(!qs_dir.join(PREVIOUS_STATUS_LINE_FILE).exists());
-
-    let _ = fs::remove_dir_all(&root);
-}
-
-#[test]
-fn default_profile_bridge_keeps_legacy_previous_file_compatibility() {
-    let root = temp_root("default-compat");
-    let home = root.join("home");
-    let qs_dir = home.join(".quotashift");
-    let default_dir = home.join(".claude");
-    let exe = Path::new("/opt/QuotaShift/quotashift");
-    fs::create_dir_all(&default_dir).unwrap();
-    fs::write(
-        default_dir.join("settings.json"),
-        r#"{"statusLine":{"type":"command","command":"legacy-status.sh"}}"#,
-    )
-    .unwrap();
-
-    assert_eq!(
-        ensure_claude_statusline_bridge_for_dir_with(&default_dir, &home, &qs_dir, exe).unwrap(),
-        true
-    );
-    assert!(qs_dir.join(PREVIOUS_STATUS_LINE_FILE).exists());
-    assert_eq!(
-        previous_command_for_dir_at(&qs_dir, &default_dir, &home).as_deref(),
-        Some("legacy-status.sh")
-    );
-
-    // Removing the per-profile previous file still falls back to legacy for ~/.claude.
-    fs::remove_file(previous_status_line_path_for_dir_at(&qs_dir, &default_dir)).unwrap();
-    assert_eq!(
-        previous_command_for_dir_at(&qs_dir, &default_dir, &home).as_deref(),
-        Some("legacy-status.sh")
-    );
-
-    let _ = fs::remove_dir_all(&root);
 }
 
 #[test]

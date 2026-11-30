@@ -28,60 +28,6 @@ pub fn is_bridge_command(command: &str) -> bool {
     command.contains(BRIDGE_ARG)
 }
 
-pub fn install_bridge_in_value(
-    settings: &mut Value,
-    bridge_command: &str,
-) -> Result<Option<Value>, String> {
-    let root = settings
-        .as_object_mut()
-        .ok_or_else(|| "Claude Code settings.json must contain a JSON object".to_string())?;
-
-    let existing = root.get("statusLine").cloned();
-    let previous = match existing.as_ref() {
-        Some(Value::Object(object)) => object
-            .get("command")
-            .and_then(Value::as_str)
-            .filter(|command| !is_bridge_command(command))
-            .map(|_| Value::Object(object.clone())),
-        Some(Value::Null) | None => None,
-        Some(_) => return Err(
-            "Claude Code statusLine setting is not a command object; QuotaShift will not overwrite it"
-                .to_string(),
-        ),
-    };
-
-    let mut next_status_line = match existing {
-        Some(Value::Object(object)) => object,
-        Some(Value::Null) | None => Map::new(),
-        Some(_) => unreachable!(),
-    };
-    next_status_line.insert("type".to_string(), Value::String("command".to_string()));
-    next_status_line.insert(
-        "command".to_string(),
-        Value::String(bridge_command.to_string()),
-    );
-    root.insert("statusLine".to_string(), Value::Object(next_status_line));
-
-    Ok(previous)
-}
-
-pub fn quoted_bridge_command(executable: &Path) -> String {
-    #[cfg(target_os = "windows")]
-    {
-        let path = executable
-            .to_string_lossy()
-            .replace('\\', "/")
-            .replace('\'', "''");
-        format!("powershell -NoProfile -Command \"& '{path}' {BRIDGE_ARG}\"")
-    }
-
-    #[cfg(not(target_os = "windows"))]
-    {
-        let path = executable.to_string_lossy().replace('"', "\\\"");
-        format!("\"{path}\" {BRIDGE_ARG}")
-    }
-}
-
 pub fn read_settings(path: &Path) -> Result<Value, String> {
     if !path.exists() {
         return Ok(Value::Object(Map::new()));
@@ -146,65 +92,80 @@ pub fn previous_command_for_dir(config_dir: &Path) -> Option<String> {
     previous_command_for_dir_at(&qs_dir, config_dir, &home)
 }
 
-fn persist_previous_status_line(path: &Path, previous: Option<&Value>) -> Result<(), String> {
+/// Restores the statusLine QuotaShift replaced (or drops ours) and reports whether it changed
+/// anything. Claude usage comes from `claude -p /usage`, so no profile needs the bridge.
+pub fn remove_bridge_in_value(settings: &mut Value, previous: Option<Value>) -> bool {
+    let Some(root) = settings.as_object_mut() else {
+        return false;
+    };
+    let is_bridge = root
+        .get("statusLine")
+        .and_then(|status_line| status_line.get("command"))
+        .and_then(Value::as_str)
+        .is_some_and(is_bridge_command);
+    if !is_bridge {
+        return false;
+    }
     match previous {
-        Some(value) => write_json(path, value),
+        Some(status_line) => {
+            root.insert("statusLine".to_string(), status_line);
+        }
         None => {
-            if path.exists() {
-                let _ = fs::remove_file(path);
-            }
-            Ok(())
+            root.remove("statusLine");
         }
     }
+    true
 }
 
-pub fn ensure_claude_statusline_bridge_for_dir_with(
+fn read_previous_status_line_from_path(path: &Path) -> Option<Value> {
+    let raw = fs::read_to_string(path).ok()?;
+    let value: Value = serde_json::from_str(&raw).ok()?;
+    read_previous_command_from_path(path)?;
+    Some(value)
+}
+
+pub fn remove_claude_statusline_bridge_for_dir_with(
     config_dir: &Path,
     home: &Path,
     qs_dir: &Path,
-    executable: &Path,
 ) -> Result<bool, String> {
     let settings_path = config_dir.join("settings.json");
-    let mut settings = read_settings(&settings_path)?;
-    let command = quoted_bridge_command(executable);
-    let current_command = settings
-        .pointer("/statusLine/command")
-        .and_then(Value::as_str);
-    let current_type = settings.pointer("/statusLine/type").and_then(Value::as_str);
-
-    if current_type == Some("command") && current_command == Some(command.as_str()) {
+    if !settings_path.exists() {
         return Ok(false);
     }
+    let mut settings = read_settings(&settings_path)?;
+    let per_profile_path = previous_status_line_path_for_dir_at(qs_dir, config_dir);
+    let legacy_path = qs_dir.join(PREVIOUS_STATUS_LINE_FILE);
+    let is_default = is_default_config_dir(config_dir, home);
+    let previous = read_previous_status_line_from_path(&per_profile_path).or_else(|| {
+        is_default
+            .then(|| read_previous_status_line_from_path(&legacy_path))
+            .flatten()
+    });
 
-    let was_bridge = current_command.is_some_and(is_bridge_command);
-    let previous = install_bridge_in_value(&mut settings, &command)?;
-
-    if !was_bridge {
-        let per_profile_path = previous_status_line_path_for_dir_at(qs_dir, config_dir);
-        persist_previous_status_line(&per_profile_path, previous.as_ref())?;
-        if is_default_config_dir(config_dir, home) {
-            let legacy_path = qs_dir.join(PREVIOUS_STATUS_LINE_FILE);
-            persist_previous_status_line(&legacy_path, previous.as_ref())?;
-        }
+    if !remove_bridge_in_value(&mut settings, previous) {
+        return Ok(false);
     }
-
     write_json(&settings_path, &settings)?;
+    let _ = fs::remove_file(&per_profile_path);
+    if is_default {
+        let _ = fs::remove_file(&legacy_path);
+    }
     Ok(true)
 }
 
-pub fn ensure_claude_statusline_bridge_for_dir(config_dir: &Path) -> Result<bool, String> {
+pub fn remove_claude_statusline_bridge_for_dir(config_dir: &Path) -> Result<bool, String> {
     let home = home_dir()?;
     let qs_dir = quotashift_dir()?;
-    let executable = std::env::current_exe()
-        .map_err(|error| format!("Failed to locate the QuotaShift executable: {error}"))?;
-    ensure_claude_statusline_bridge_for_dir_with(config_dir, &home, &qs_dir, &executable)
+    remove_claude_statusline_bridge_for_dir_with(config_dir, &home, &qs_dir)
 }
 
-pub fn ensure_claude_statusline_bridge_impl() -> Result<ClaudeMonitorStatus, String> {
+pub fn remove_claude_statusline_bridge_impl() -> Result<ClaudeMonitorStatus, String> {
     let default_dir = home_dir()?.join(".claude");
     let settings_path = default_dir.join("settings.json");
-    ensure_claude_statusline_bridge_for_dir(&default_dir)?;
+    remove_claude_statusline_bridge_for_dir(&default_dir)?;
     let session = read_snapshot().ok().flatten();
+    // `installed` doubles as "monitor ready" for the UI; `claude -p /usage` is always available.
     Ok(ClaudeMonitorStatus {
         installed: true,
         settings_path: Some(settings_path.to_string_lossy().to_string()),
