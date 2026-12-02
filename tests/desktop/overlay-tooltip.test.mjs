@@ -6,9 +6,48 @@ import {
   formatResetExpiry,
   resolveOverlayPlatformName,
   getOverlayTooltipText,
+  overlayBarTooltip,
   detectOverlayHoverZone,
   computeOverlayTooltipPlacement,
 } from "../../.test-build/common/overlay/overlay-tooltip.js";
+
+test("overlay tooltips discover bar hit targets and report disabled Claude guardrail zones correctly", () => {
+  const data = {
+    provider: "claude",
+    label: "",
+    email: "",
+    claudeGuardrails: {
+      fiveHourEnabled: true,
+      fiveHourThresholdPct: 95,
+      weeklyEnabled: true,
+      weeklyThresholdPct: 98,
+    },
+    singleBars: [{ label: "CTX" }],
+  };
+  const target = {
+    closest: (selector) =>
+      selector === "[data-bar-key]" ? { dataset: { barKey: "single:0" } } : null,
+  };
+  assert.equal(detectOverlayHoverZone(target), "bar:single:0");
+  assert.equal(getOverlayTooltipText("bar:single:0", data, ""), "Context window remaining");
+  assert.equal(
+    getOverlayTooltipText("guardrail_five_hour", data, ""),
+    "Auto-suspend at 95% (5-hour limit).",
+  );
+  assert.equal(
+    getOverlayTooltipText("guardrail_weekly", data, ""),
+    "Auto-suspend at 98% (weekly limit).",
+  );
+  assert.equal(
+    getOverlayTooltipText("guardrail_weekly", { ...data, claudeGuardrails: {} }, ""),
+    null,
+  );
+  assert.equal(getOverlayTooltipText("tier_platform", data, ""), "Claude Code");
+  assert.equal(getOverlayTooltipText("avatar", data, ""), "Account");
+  assert.equal(overlayBarTooltip(data, "missing"), null);
+  assert.equal(overlayBarTooltip(data, "five"), "5 hrs usage limit - reset unavailable");
+  assert.equal(overlayBarTooltip(data, "row:1:five"), null);
+});
 
 const overlayAppCode =
   readFileSync("src/components/overlay/OverlayApp.tsx", "utf8") +

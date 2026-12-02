@@ -4,6 +4,7 @@ use serde_json::Value;
 use crate::types::{AntigravityModelFamily, AntigravityModelQuota};
 
 mod available;
+pub(crate) use available::model_is_offered;
 mod image;
 mod premium;
 pub(crate) use premium::{

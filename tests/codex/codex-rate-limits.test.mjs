@@ -2,6 +2,46 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { normalizeCodexRateLimits } from '../../.test-build/codex-rate-limits.js';
 
+test('Codex rate limits accept root aliases and classify durations using period metadata', () => {
+  const payload = {
+    primary: { period: ' 300_m ', usedPercent: ' 41 ', resetAt: '1800000000' },
+    secondary: { period: '168h', window_minutes: 1440, usage_percent: '27' },
+    monthly_window: { period: '720h', usedPercent: '' },
+  };
+  const actual = normalizeCodexRateLimits(payload);
+  assert.equal(actual.raw, payload);
+  assert.equal(actual.primary?.used_percent, 41);
+  assert.equal(actual.primary?.reset_at, 1800000000);
+  assert.equal(actual.secondary?.used_percent, 27);
+  assert.equal(actual.monthly?.period, '720h');
+  assert.equal(actual.monthly?.used_percent, undefined);
+});
+
+test('Codex normalizes legacy window hints according to plan and keeps greater usage when merging', () => {
+  const input = {
+    rate_limit: {
+      primary: { period: '7d', used_percent: 71 },
+      weekly: { daily: 'unknown', usedPercent: 'n/a' },
+      monthly: { used_percent: 20, reset_at: 1800000000 },
+    },
+  };
+  const plus = normalizeCodexRateLimits(input, 'Plus');
+  assert.equal(plus.secondary?.used_percent, 71);
+  assert.equal(plus.secondary?.reset_at, 1800000000);
+  assert.equal(plus.monthly, null);
+  const free = normalizeCodexRateLimits(input);
+  assert.equal(free.secondary?.used_percent, 71);
+  assert.equal(free.monthly?.used_percent, 20);
+  for (const invalid of [null, [], 'bad']) {
+    assert.deepEqual(normalizeCodexRateLimits(invalid), {
+      primary: null,
+      secondary: null,
+      monthly: null,
+      raw: {},
+    });
+  }
+});
+
 const session = (used = 12) => ({
   used_percent: used,
   limit_window_seconds: 18_000,

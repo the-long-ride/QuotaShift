@@ -9,6 +9,45 @@ import {
   pickBestAntigravityAccount,
 } from "../../.test-build/account-selection.js";
 
+test("Codex scoring handles missing and clamped values in saved quota and billing snapshots", () => {
+  assert.equal(
+    scoreCodexAccountUsage({ isOAuth: true, primary: {}, secondary: { used_percent: 130 } }),
+    50,
+  );
+  assert.equal(scoreCodexAccountUsage({ snapshot: { softLimit: 20 } }), 100);
+  assert.equal(
+    scoreCodexAccountUsage({ snapshot: { softLimit: 20, models: [{}, { costUsd: 5 }] } }),
+    75,
+  );
+  assert.equal(scoreCodexAccountUsage({ fetchedAt: Date.now() }), null);
+});
+
+test("Antigravity scoring uses cached legacy values and ignores unusable cloud measurements", () => {
+  assert.equal(scoreAntigravityAccountUsage({ error: "offline", quotas: [{ percent: 65 }] }), 65);
+  assert.equal(
+    scoreAntigravityAccountUsage({ error: "offline", cloudQuotas: [{ remainingPercent: 45 }] }),
+    45,
+  );
+  assert.equal(
+    scoreAntigravityAccountUsage(undefined, [
+      { displayName: "Gemini Models", remainingPercent: 80 },
+    ]),
+    null,
+  );
+  assert.equal(
+    scoreAntigravityAccountUsage(undefined, [{ fiveHourDisabled: true, weeklyPercent: 80 }]),
+    0,
+  );
+  for (const quota of [
+    {},
+    { fiveHourDisabled: true, percent: 80 },
+    { weeklyDisabled: true, percent: 80 },
+  ]) {
+    assert.equal(scoreAntigravityAccountUsage(undefined, undefined, [quota]), 0);
+  }
+  assert.equal(scoreAntigravityAccountUsage(undefined, [], []), null);
+});
+
 test("isUsageCacheFresh checks TTL, loading, and error states", () => {
   const now = Date.now();
   assert.equal(isUsageCacheFresh(null), null);

@@ -154,7 +154,7 @@ export const ClaudeAccountCards: React.FC<ClaudeAccountCardsProps> = ({
                       <AccountQuotaPollingSwitch
                         provider="claude"
                         accountId={account.id}
-                        required={monitored || guardrailsActive}
+                        required={guardrailsActive}
                       />
                       <ClaudeResetUnavailableBadge
                         credits={resetCredits}

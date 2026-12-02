@@ -9,6 +9,42 @@ import {
 } from '../../.test-build/codex-models.js';
 
 const now = 2_000_000_000_000;
+test('catalog fallback records unverified scans and normalizes native field aliases', () => {
+  assert.deepEqual(normalizeCodexModelCatalog(null), []);
+  assert.deepEqual(normalizeCodexModelCatalog({ models: 'malformed' }), []);
+  const models = normalizeCodexModelCatalog([
+    { id: 'fixture', displayName: 'Fixture', supportedInApi: false },
+  ]);
+  assert.deepEqual(models, [
+    { id: 'fixture', displayName: 'Fixture', supportedInApi: false, visibility: null },
+  ]);
+  const accounts = [{ id: 'unknown' }, { id: 'legacy', lastPlan: ' ' }, { id: 'work' }];
+  const cache = {
+    work: { planName: 'ChatGPT Plus', fetchedAt: now, models },
+    legacy: { fetchedAt: Infinity, models },
+  };
+  const groups = buildCodexTierModelGroups(accounts, cache, now);
+  assert.deepEqual(
+    groups.map(({ tier, scannedCount, failedCount }) => [tier, scannedCount, failedCount]),
+    [
+      ['Plus', 1, 0],
+      ['Unknown', 0, 2],
+    ],
+  );
+  const validation = validateCodexPoolModel(
+    'fixture',
+    'discovered',
+    ['missing', 'unknown', 'legacy'],
+    accounts,
+    cache,
+    now,
+  );
+  assert.equal(validation.canSave, false);
+  assert.match(validation.reasons.missing, /Saved account is unavailable/);
+  assert.match(validation.reasons.unknown, /unavailable or unverified/);
+  assert.match(validation.reasons.legacy, /stale/);
+});
+
 const oauthAccounts = [
   { id: 'plus-a', label: 'Plus A', apiKey: 'x', lastPlan: 'ChatGPT Plus', email: 'a@example.com' },
   { id: 'plus-b', label: 'Plus B', apiKey: 'x', lastPlan: 'ChatGPT Plus', email: 'b@example.com' },

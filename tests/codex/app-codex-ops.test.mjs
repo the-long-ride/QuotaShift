@@ -8,6 +8,86 @@ import {
 } from "../../.test-build/codex/app-codex-ops.js";
 import { obfuscate } from "../../.test-build/auth/auth.js";
 
+test("Codex billing accepts older subscription fields and partial usage data", async (t) => {
+  const replies = [
+    { hard_limit: 40, soft_limit: 30, plan: { id: "legacy" } },
+    {
+      daily_costs: [
+        {},
+        {
+          line_items: [
+            { cost: 400 },
+            { name: "gpt-fixture" },
+            { name: "gpt-fixture", cost: 100 },
+            { name: "gpt-fixture", cost: 150 },
+          ],
+        },
+      ],
+    },
+    {},
+    {},
+  ];
+  t.mock.method(globalThis, "fetch", async () => ({ ok: true, json: async () => replies.shift() }));
+  const legacy = await fetchCodexUsageData("fixture");
+  assert.deepEqual(
+    [legacy.hardLimit, legacy.softLimit, legacy.creditBalance, legacy.planName],
+    [40, 30, 40, "legacy"],
+  );
+  assert.deepEqual(legacy.models, [
+    { model: "unknown", totalTokens: 0, costUsd: 4 },
+    { model: "gpt-fixture", totalTokens: 0, costUsd: 2.5 },
+  ]);
+  const empty = await fetchCodexUsageData("fixture");
+  assert.deepEqual(
+    [empty.hardLimit, empty.softLimit, empty.creditBalance, empty.planName],
+    [0, 0, 0, "Pay-as-you-go"],
+  );
+  assert.deepEqual(empty.models, []);
+});
+
+test("Codex tray falls back to monthly OAuth usage and default labels", async (t) => {
+  const sent = [];
+  const oldWindow = globalThis.window;
+  globalThis.window = { __TAURI_INTERNALS__: { invoke: async (_, { info }) => sent.push(info) } };
+  t.after(() => {
+    globalThis.window = oldWindow;
+  });
+  const apiKey = obfuscate(JSON.stringify({ accessToken: "fixture" }));
+  await updateMonitoredCodexTray(
+    { id: "month", apiKey, email: "test@example.test" },
+    { monthly: { used_percent: 80 } },
+  );
+  await updateMonitoredCodexTray({ id: "empty", apiKey }, {});
+  assert.deepEqual(sent, [
+    {
+      accountId: "month",
+      label: "test@example.test",
+      primaryPercent: 20,
+      primaryLabel: "5-hour",
+      secondaryPercent: null,
+      secondaryLabel: "Weekly",
+    },
+    {
+      accountId: "empty",
+      label: "Codex",
+      primaryPercent: null,
+      primaryLabel: "5-hour",
+      secondaryPercent: null,
+      secondaryLabel: "Weekly",
+    },
+  ]);
+  const failure = new Error("fixture IPC failure");
+  globalThis.window.__TAURI_INTERNALS__.invoke = async () => {
+    throw failure;
+  };
+  const logged = t.mock.method(console, "error", () => {});
+  await updateMonitoredCodexTray({ id: "empty", apiKey }, {});
+  assert.deepEqual(
+    logged.mock.calls.map(({ arguments: args }) => args),
+    [["Failed to update monitored Codex tray:", failure]],
+  );
+});
+
 test("fetchCodexUsageData fetches subscription and model usage data", async () => {
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async (url) => {
@@ -64,10 +144,7 @@ test("fetchCodexUsageData throws appropriate error on 401 or HTTP failure", asyn
   });
 
   try {
-    await assert.rejects(
-      async () => await fetchCodexUsageData("sk-invalid"),
-      /Invalid API key/,
-    );
+    await assert.rejects(async () => await fetchCodexUsageData("sk-invalid"), /Invalid API key/);
   } finally {
     globalThis.fetch = originalFetch;
   }

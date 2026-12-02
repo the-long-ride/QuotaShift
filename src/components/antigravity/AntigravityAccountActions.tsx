@@ -1,6 +1,5 @@
 import React from "react";
 import type { AntigravityAccount, AntigravityUsageCacheEntry } from "../../utils/common/types";
-import { isAccountReauthenticationError } from "../../utils/account/capture/account-auth-error";
 import { isAccountPollingSuspended } from "../../utils/account/capture/account-poll-suspension";
 import { ReauthenticateAccountButton } from "../common/accounts/ReauthenticateAccountButton";
 import { TrackCurrentAccountIcon } from "../common/dialogs/TrackCurrentAccountIcon";
@@ -29,9 +28,7 @@ export const AntigravityAccountActions: React.FC<AntigravityAccountActionsProps>
   onApply,
   onDelete,
 }) => {
-  const showReauthenticate =
-    isAccountPollingSuspended("antigravity", account.id) ||
-    isAccountReauthenticationError(cache?.error);
+  const showReauthenticate = isAccountPollingSuspended("antigravity", account.id);
 
   return (
     <div

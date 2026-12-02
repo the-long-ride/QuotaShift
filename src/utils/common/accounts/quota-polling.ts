@@ -28,6 +28,8 @@ export function isQuotaPollingEnabled(
   id: string,
   reader: Reader | null = storage(),
 ): boolean {
+  // Claude profiles can stay visible in monitoring while automatic probes are paused.
+  if (provider === "claude") return !loadDisabledQuotaPollingIds(provider, reader).includes(id);
   if (loadTrackedList(reader).some((entry) => entry.provider === provider && entry.id === id))
     return true;
   const primary = readPrimaryEntry(reader);

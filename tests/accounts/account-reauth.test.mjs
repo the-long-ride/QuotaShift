@@ -61,7 +61,7 @@ test("account cards use the shared icon-only re-authenticate action", () => {
   assert.match(button, /viewBox="0 0 24 24"/);
   assert.match(button, /M17\.1268 2\.15028/);
   assert.match(button, /fill="currentColor"/);
-  assert.match(antigravity, /isAccountReauthenticationError\(cache\?\.error\)/);
+  assert.match(antigravity, /isAccountPollingSuspended\("antigravity", account\.id\)/);
   assert.match(antigravity, /<ReauthenticateAccountButton/);
   assert.ok(
     antigravity.indexOf("<ReauthenticateAccountButton") <

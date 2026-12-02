@@ -39,7 +39,9 @@ export const AccountQuotaPollingSwitch: React.FC<{
       className="account-quota-polling-switch"
       tooltip={
         required
-          ? "Quota polling is required by monitoring or Claude guardrails"
+          ? provider === "claude"
+            ? "Quota polling is required while Claude guardrails are on"
+            : "Quota polling is required for monitored accounts"
           : enabled
             ? "Automatic quota polling on · click to disable (manual refresh and keep-alive remain available)"
             : "Automatic quota polling off · click to enable"

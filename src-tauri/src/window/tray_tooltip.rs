@@ -61,18 +61,19 @@ fn format_antigravity_rows(rows: &[MonitoredTrayQuotaRow]) -> Vec<String> {
     let gemini = find_antigravity_row(rows, "gemini");
     let third_party = find_antigravity_row(rows, "third_party");
 
-    vec![
-        format_antigravity_row(
-            "Gemini",
-            gemini.and_then(|row| row.five_hour_percent),
-            gemini.and_then(|row| row.weekly_percent),
-        ),
-        format_antigravity_row(
+    let mut lines = vec![format_antigravity_row(
+        "Gemini",
+        gemini.and_then(|row| row.five_hour_percent),
+        gemini.and_then(|row| row.weekly_percent),
+    )];
+    if let Some(row) = third_party {
+        lines.push(format_antigravity_row(
             "Others",
-            third_party.and_then(|row| row.five_hour_percent),
-            third_party.and_then(|row| row.weekly_percent),
-        ),
-    ]
+            row.five_hour_percent,
+            row.weekly_percent,
+        ));
+    }
+    lines
 }
 
 fn format_status_tooltip(status: &FullStatus) -> String {
@@ -99,20 +100,22 @@ fn format_status_tooltip(status: &FullStatus) -> String {
             || q.model.to_lowercase().contains("gpt")
     });
 
-    [
+    let mut lines = vec![
         "Antigravity".to_string(),
         format_antigravity_row(
             "Gemini",
             gemini.and_then(|q| q.five_hour_percent),
             gemini.and_then(|q| q.weekly_percent),
         ),
-        format_antigravity_row(
+    ];
+    if let Some(quota) = third_party {
+        lines.push(format_antigravity_row(
             "Others",
-            third_party.and_then(|q| q.five_hour_percent),
-            third_party.and_then(|q| q.weekly_percent),
-        ),
-    ]
-    .join("\n")
+            quota.five_hour_percent,
+            quota.weekly_percent,
+        ));
+    }
+    lines.join("\n")
 }
 
 fn format_monitored_tray(info: &MonitoredTrayInfo) -> String {
@@ -218,6 +221,24 @@ mod tests {
             format_tooltip_with_monitored(&empty_status(), Some(&info)),
             "Codex\n5 hours: 91%\nWeekly: 72%\nMonthly: 55%"
         );
+    }
+
+    #[test]
+    fn antigravity_tooltip_omits_the_absent_third_party_row() {
+        let info = MonitoredTrayInfo {
+            provider: "antigravity".to_string(),
+            single_bars: Vec::new(),
+            quota_rows: vec![MonitoredTrayQuotaRow {
+                label: "Gemini".to_string(),
+                five_hour_percent: None,
+                weekly_percent: Some(80),
+            }],
+        };
+        assert_eq!(
+            format_tooltip_with_monitored(&empty_status(), Some(&info)),
+            "Antigravity\nGemini: 5H - — | 7D - 80%"
+        );
+        assert!(!format_tooltip_with_monitored(&empty_status(), None).contains("Others"));
     }
 
     #[test]

@@ -60,6 +60,12 @@ pub(crate) fn parse_full_status(
         .map(|s| s.to_string());
 
     let groups = parse_groups_and_model_buckets(&quota_summary);
+    let third_party_models = models::offered_ide_models(&raw);
+    let third_party_offered = third_party_models.as_ref().is_none_or(|configs| {
+        configs
+            .iter()
+            .any(|config| models::is_ide_third_party_model(config))
+    });
 
     let mut gemini_pool = QuotaData {
         model: "Gemini Models".to_string(),
@@ -120,7 +126,7 @@ pub(crate) fn parse_full_status(
         } else if is_gemini {
             found_gemini = true;
             &mut gemini_pool
-        } else if is_claude_gpt {
+        } else if is_claude_gpt && third_party_offered {
             found_claude_gpt = true;
             &mut claude_gpt_pool
         } else {
@@ -195,7 +201,6 @@ pub(crate) fn parse_full_status(
                 };
                 let model_lower = label.to_lowercase();
                 let is_gemini = model_lower.contains("gemini") && !is_argon_text(&model_lower);
-                let is_claude_gpt = is_claude_gpt_text(&model_lower);
 
                 if is_gemini && !found_gemini {
                     if let Some(quota_info) = config.get("quotaInfo") {
@@ -212,24 +217,13 @@ pub(crate) fn parse_full_status(
                         }
                     }
                     found_gemini = true;
-                } else if is_claude_gpt && !found_claude_gpt {
-                    if let Some(quota_info) = config.get("quotaInfo") {
-                        if let Some(fraction) =
-                            quota_info.get("remainingFraction").and_then(|v| v.as_f64())
-                        {
-                            let pct = (fraction.clamp(0.0, 1.0) * 100.0).round() as u32;
-                            claude_gpt_pool.five_hour_percent = Some(pct);
-                        }
-                        if let Some(reset_time) =
-                            quota_info.get("resetTime").and_then(|v| v.as_str())
-                        {
-                            claude_gpt_pool.five_hour_reset = Some(reset_time.to_string());
-                        }
-                    }
-                    found_claude_gpt = true;
                 }
             }
         }
+    }
+
+    if !found_claude_gpt {
+        models::fill_ide_third_party_quota(third_party_models.as_deref(), &mut claude_gpt_pool);
     }
 
     gemini_pool.percent = gemini_pool.five_hour_percent.unwrap_or(100);
@@ -260,7 +254,10 @@ pub(crate) fn parse_full_status(
         claude_gpt_pool.five_hour_reset.clone().unwrap()
     };
 
-    let mut quotas = vec![gemini_pool, claude_gpt_pool];
+    let mut quotas = vec![gemini_pool];
+    if claude_gpt_pool.five_hour_percent.is_some() || claude_gpt_pool.weekly_percent.is_some() {
+        quotas.push(claude_gpt_pool);
+    }
     if found_argon && argon_pool.weekly_percent.is_some() {
         argon_pool.percent = argon_pool.weekly_percent.unwrap_or(100);
         argon_pool.refresh_time = argon_pool

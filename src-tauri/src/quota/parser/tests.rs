@@ -1,6 +1,31 @@
 use super::parse_full_status;
 use serde_json::json;
 
+#[test]
+fn local_catalog_excludes_third_party_quota_for_unselectable_models() {
+    let mut raw = user_status("user@example.com");
+    raw["userStatus"]["cascadeModelConfigData"] = json!({
+        "agentModelSorts": [{"groups": [{"modelIds": ["gemini-pro"]}]}],
+        "clientModelConfigs": [
+            {"label": "Gemini Pro", "modelOrAlias": {"model": "gemini-pro"}},
+            {"label": "Claude Sonnet", "modelOrAlias": {"model": "claude-sonnet"}}
+        ]
+    });
+    let summary = json!({"groups": [{
+        "displayName": "Claude and GPT Models",
+        "buckets": [{"bucketId": "3p-weekly", "window": "weekly", "remainingFraction": 1.0}]
+    }]});
+    let status = parse_full_status(raw, summary).unwrap();
+    assert_eq!(status.quotas.len(), 1);
+    assert_eq!(status.quotas[0].model, "Gemini Models");
+}
+
+#[test]
+fn local_status_omits_third_party_placeholder_without_quota_evidence() {
+    let status = parse_full_status(user_status("user@example.com"), json!({})).unwrap();
+    assert_eq!(status.quotas.len(), 1);
+}
+
 fn user_status(email: &str) -> serde_json::Value {
     json!({
         "userStatus": {

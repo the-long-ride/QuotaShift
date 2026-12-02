@@ -15,6 +15,8 @@ import {
   markSupportPromptShown,
   msUntilNextSupportPrompt,
   saveCachedStarCount,
+  SUPPORT_PROMPT_STORAGE_KEY,
+  STAR_COUNT_CACHE_KEY,
   setSupportPromptDontShowAgain,
   shouldShowSupportPrompt,
 } from "../../.test-build/common/support-prompt.js";
@@ -29,6 +31,61 @@ function createMemoryStorage() {
     removeItem: (key) => map.delete(key),
   };
 }
+
+test("support reminders recover from malformed preferences and keep the opt-out during updates", () => {
+  const now = 1700000000000;
+  const storage = createMemoryStorage();
+  storage.setItem(
+    SUPPORT_PROMPT_STORAGE_KEY,
+    JSON.stringify({ firstSeenAt: "bad", lastShownAt: 42, dontShowAgain: true }),
+  );
+  assert.deepEqual(loadSupportPromptState(storage, now), {
+    firstSeenAt: now,
+    lastShownAt: 42,
+    dontShowAgain: true,
+  });
+  assert.equal(markSupportPromptShown(now, undefined, storage).dontShowAgain, true);
+  assert.equal(
+    msUntilNextSupportPrompt(
+      { firstSeenAt: now, lastShownAt: now + 10, dontShowAgain: false },
+      now,
+    ),
+    REMIND_INTERVAL_MS + 10,
+  );
+});
+
+test("support preferences and star counts remain optional when storage is absent or blocked", (t) => {
+  const key = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+  t.after(() => {
+    if (key) Object.defineProperty(globalThis, "localStorage", key);
+    else delete globalThis.localStorage;
+  });
+  delete globalThis.localStorage;
+  assert.equal(loadCachedStarCount(), null);
+  assert.equal(loadSupportPromptState(undefined, 200).firstSeenAt, 200);
+  const blocked = {
+    getItem: () => {
+      throw new Error("read blocked");
+    },
+    setItem: () => {
+      throw new Error("write blocked");
+    },
+  };
+  assert.equal(loadSupportPromptState(blocked, 200).firstSeenAt, 200);
+  assert.equal(loadCachedStarCount(blocked), null);
+  assert.doesNotThrow(() => saveCachedStarCount(23, blocked));
+  const storage = createMemoryStorage();
+  for (const value of [
+    "{bad",
+    JSON.stringify({ count: -1, fetchedAt: 200 }),
+    JSON.stringify({ count: 1 }),
+  ]) {
+    storage.setItem(STAR_COUNT_CACHE_KEY, value);
+    assert.equal(loadCachedStarCount(storage, 200), null);
+  }
+  saveCachedStarCount(-1, storage, 200);
+  assert.equal(loadCachedStarCount(storage, 200), null);
+});
 
 test("support-prompt utility enforces 24h first-use delay, 7d repeat cadence, and dont-show-again", () => {
   assert.equal(FIRST_USE_DELAY_MS, 24 * 60 * 60 * 1000);
@@ -63,11 +120,7 @@ test("support-prompt utility enforces 24h first-use delay, 7d repeat cadence, an
     true,
   );
 
-  const dismissed = setSupportPromptDontShowAgain(
-    true,
-    t0 + FIRST_USE_DELAY_MS + 1000,
-    storage,
-  );
+  const dismissed = setSupportPromptDontShowAgain(true, t0 + FIRST_USE_DELAY_MS + 1000, storage);
   assert.equal(dismissed.dontShowAgain, true);
   assert.equal(
     shouldShowSupportPrompt(dismissed, t0 + FIRST_USE_DELAY_MS + 365 * 24 * 60 * 60 * 1000),
@@ -102,9 +155,7 @@ test("support-prompt utility enforces 24h first-use delay, 7d repeat cadence, an
 
 test("SettingsModal header renders yellow Star and pink Donate outline buttons to the right of version link", () => {
   const settingsCode = read("src/components/common/settings/SettingsModal.tsx");
-  const headerButtonsCode = read(
-    "src/components/common/support/SettingsSupportHeaderButtons.tsx",
-  );
+  const headerButtonsCode = read("src/components/common/support/SettingsSupportHeaderButtons.tsx");
   const supportCss = read("src/styles/shared/support-prompt-modal.css");
 
   const versionIdx = settingsCode.indexOf("settings-modal-version-link");

@@ -1,7 +1,4 @@
-import {
-  aggregateCloudQuotasIntoPools,
-  isArgonPoolModel,
-} from "../../antigravity/quota/antigravity-quota.js";
+import { aggregateCloudQuotasIntoPools } from "../../antigravity/quota/antigravity-quota.js";
 import type { AntigravityModelQuota, QuotaData } from "../types.js";
 import type { OverlayAccountData, OverlayQuotaRow } from "../overlay-types.js";
 import type { AntigravityAccount, CodexAccount, LocalAntigravitySession } from "../types.js";
@@ -24,7 +21,7 @@ export const buildAntigravityOverlayRows = (
   }).map((pool) => {
     const familyLabel = pool.model === "Gemini Models" ? "Gemini" : "Claude & OpenAI";
     return {
-      label: isArgonPoolModel(pool.model) ? "Argon" : familyLabel,
+      label: familyLabel,
       fiveHourPercent: pool.fiveHourPercent ?? null,
       weeklyPercent: pool.weeklyPercent ?? null,
       fiveHourResetAt: pool.fiveHourReset ?? null,

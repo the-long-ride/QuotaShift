@@ -17,6 +17,8 @@ globalThis.localStorage = {
 
 import {
   AUTO_BACKUP_PASSPHRASE_KEY,
+  AUTO_BACKUP_CONFIG_KEY,
+  AUTO_BACKUP_CHANGED_EVENT,
   buildAutoBackupFileName,
   clearAutoBackupPassphrase,
   computeNextAutoBackupRunAt,
@@ -28,6 +30,7 @@ import {
   loadAutoBackupConfig,
   loadAutoBackupPassphrase,
   normalizeAutoBackupConfig,
+  parseStartTime,
   resolveScheduledNextRunAt,
   saveAutoBackupConfig,
   saveAutoBackupPassphrase,
@@ -38,6 +41,113 @@ import { restoreCredentialsData } from "../../.test-build/common/backup/credenti
 import { isSensitiveStorageKey } from "../../.test-build/auth/secure-storage-types.js";
 import { loadCodexPools, saveCodexPools } from "../../.test-build/common/backup/app-storage.js";
 import { THEME_KEY } from "../../.test-build/common/backup/app-constants.js";
+
+test("backup schedule normalizes old and malformed settings while keeping saved run metadata", () => {
+  const defaults = defaultAutoBackupConfig();
+  for (const input of [null, "old", []])
+    assert.deepEqual(normalizeAutoBackupConfig(input), defaults);
+  for (const time of [undefined, "bad", "23:60", "24:00"]) {
+    assert.deepEqual(parseStartTime(time), { hour: 23, minute: 0 });
+  }
+  assert.deepEqual(
+    normalizeAutoBackupConfig({ repeatEvery: NaN, nextRunAt: Infinity, lastRunAt: NaN }),
+    defaults,
+  );
+  assert.deepEqual(
+    normalizeAutoBackupConfig({
+      enabled: true,
+      scope: "credentials",
+      startTime: " 7:30 ",
+      repeatEvery: 500,
+      repeatUnit: "hours",
+      directoryPath: " backups ",
+      overwriteExisting: false,
+      lastRunAt: 10,
+      nextRunAt: 20,
+      lastStatus: "error",
+      lastError: "disk unavailable",
+      lastOutputPath: "saved.json",
+    }),
+    {
+      enabled: true,
+      scope: "credentials",
+      startTime: "07:30",
+      repeatEvery: 168,
+      repeatUnit: "hours",
+      directoryPath: "backups",
+      overwriteExisting: false,
+      lastRunAt: 10,
+      nextRunAt: 20,
+      lastStatus: "error",
+      lastError: "disk unavailable",
+      lastOutputPath: "saved.json",
+    },
+  );
+});
+
+test("backup scheduling preserves a saved deadline and validates missing prerequisites", () => {
+  const cfg = defaultAutoBackupConfig();
+  const now = new Date(2026, 10, 28, 8, 30).getTime();
+  assert.equal(resolveScheduledNextRunAt(cfg, now), null);
+  assert.equal(
+    resolveScheduledNextRunAt({ ...cfg, enabled: true, nextRunAt: now - 1000 }, now),
+    now - 1000,
+  );
+  assert.equal(isAutoBackupDue({ ...cfg, enabled: true }, now), false);
+  assert.equal(
+    resolveScheduledNextRunAt({ ...cfg, enabled: true }, now),
+    new Date(2026, 10, 28, 23).getTime(),
+  );
+  assert.equal(
+    computeNextAutoBackupRunAt({ startTime: "12:00", repeatUnit: "hours", repeatEvery: 0 }, now),
+    new Date(2026, 10, 28, 9).getTime(),
+  );
+  assert.equal(
+    validateAutoBackupReady({ directoryPath: " " }, true),
+    "Select or enter a backup folder first.",
+  );
+  assert.equal(
+    validateAutoBackupReady({ directoryPath: "backups" }, false),
+    "Set a backup password before enabling Auto Backup.",
+  );
+  assert.equal(validateAutoBackupReady({ directoryPath: "backups" }, true), null);
+});
+
+test("backup preferences tolerate unavailable storage and notify listeners of normalized changes", (t) => {
+  const defaults = defaultAutoBackupConfig();
+  assert.deepEqual(loadAutoBackupConfig(null), defaults);
+  assert.deepEqual(loadAutoBackupConfig({ getItem: () => "invalid JSON" }), defaults);
+  assert.deepEqual(loadAutoBackupConfig({ getItem: () => null }), defaults);
+  assert.equal(loadAutoBackupPassphrase(null), null);
+  assert.throws(() => saveAutoBackupPassphrase("", null), /cannot be empty/);
+  const window = new EventTarget();
+  const oldWindow = globalThis.window;
+  globalThis.window = window;
+  t.after(() => {
+    globalThis.window = oldWindow;
+  });
+  const events = [];
+  window.addEventListener(AUTO_BACKUP_CHANGED_EVENT, (event) => events.push(event.detail));
+  const values = new Map();
+  const store = {
+    getItem: (key) => values.get(key),
+    setItem: (key, value) => values.set(key, value),
+  };
+  const saved = saveAutoBackupConfig({ ...defaults, directoryPath: " fixtures " }, store);
+  assert.deepEqual(JSON.parse(values.get(AUTO_BACKUP_CONFIG_KEY)), saved);
+  assert.deepEqual(loadAutoBackupConfig(store), saved);
+  assert.deepEqual(events, [saved]);
+  assert.equal(saved.directoryPath, "fixtures");
+});
+
+test("backup execution rejects invalid prerequisites before calling the writer", async () => {
+  const config = { ...defaultAutoBackupConfig(), directoryPath: " " };
+  const writeFile = () => assert.fail("Invalid configuration must not write a backup");
+  await assert.rejects(
+    executeAutoBackupRun({ config, passphrase: "fixture", writeFile }),
+    /backup folder/,
+  );
+});
 
 test("ER-1: computeNextAutoBackupRunAt handles daily, hourly, cross-midnight, and catch-up states", () => {
   const baseMorning = new Date(2026, 10, 28, 10, 15, 0, 0).getTime();

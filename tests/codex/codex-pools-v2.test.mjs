@@ -16,6 +16,47 @@ import {
   CODEX_ACTIVE_POOL_ID_KEY,
 } from "../../.test-build/app-constants.js";
 
+test("legacy model pools skip malformed and duplicate records while retaining empty pools for review", () => {
+  assert.deepEqual(migrateCodexPoolsV1({}, "valid", []), { pools: [], diagnostics: [] });
+  const base = {
+    id: " valid ",
+    name: " Work ",
+    model: " fixture-model ",
+    modelSelectionMode: "discovered",
+  };
+  const input = [
+    null,
+    "invalid",
+    { ...base, id: 42 },
+    { ...base, name: 4 },
+    { ...base, model: false },
+    base,
+    { ...base, name: "duplicate" },
+    {
+      id: "api",
+      name: " API ",
+      model: "fixture-model",
+      accountIds: [44, " ", " guest ", "key", "key"],
+    },
+  ];
+  const result = migrateCodexPoolsV1(input, " api ", [{ id: "key", authMode: "apiKey" }]);
+  assert.deepEqual(
+    result.pools.map((p) => [
+      p.id,
+      p.displayName,
+      p.enabled,
+      p.authMode,
+      p.modelSelectionMode,
+      p.memberAccountIds,
+    ]),
+    [
+      ["valid", "Work", false, "siwc", "discovered", []],
+      ["api", "API", true, "openai-api-key", "manual", ["guest", "key"]],
+    ],
+  );
+  assert.match(result.diagnostics[0], /Work.*separate SIWC authorization/);
+});
+
 const knownAccounts = [
   { id: "acc-oauth-1", authMode: "siwc" },
   { id: "acc-oauth-2", authMode: "siwc" },

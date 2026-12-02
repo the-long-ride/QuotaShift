@@ -27,7 +27,7 @@ fn oauth_requests_antigravity_cloud_scopes() {
 
 #[test]
 fn token_refresh_preserves_original_antigravity_scopes() {
-    let quota = repo_file("src/quota/quota.rs");
+    let quota = repo_file("src/quota/refresh.rs");
 
     assert!(
         !quota.contains("params.push((\"scope\""),

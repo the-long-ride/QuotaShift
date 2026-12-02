@@ -387,3 +387,49 @@ fn gemini_models_group_mentioning_argon_in_description_keeps_gemini_buckets_in_g
     assert_eq!(result.quotas[0].five_hour_percent, Some(75));
     assert_eq!(result.quotas[0].weekly_percent, Some(86));
 }
+
+#[test]
+fn stale_third_party_models_do_not_confirm_entitlement() {
+    let summary = serde_json::json!({"modelBuckets": [
+        {"modelId": "claude-sonnet", "remainingFraction": 1.0}
+    ]});
+    let catalog = serde_json::json!({
+        "agentModelSorts": [{"groups": [{"modelIds": ["gemini-pro", "claude-disabled", "gpt-deprecated", "claude-unavailable", "gpt-locked"]}]}],
+        "models": {
+            "gemini-pro": {"quotaInfo": {"remainingFraction": 0.8}},
+            "claude-legacy": {"quotaInfo": {"remainingFraction": 1.0}},
+            "claude-disabled": {"isDisabled": true, "quotaInfo": {"remainingFraction": 1.0}},
+            "gpt-deprecated": {"deprecated": true, "quotaInfo": {"remainingFraction": 1.0}},
+            "claude-unavailable": {"isAvailable": false, "quotaInfo": {"remainingFraction": 1.0}},
+            "gpt-locked": {}
+        }
+    });
+    let result = aggregate_antigravity_quotas(Some(&catalog), Some(&summary), observed_at());
+    assert_eq!(result.quotas.len(), 1);
+    assert_eq!(result.quotas[0].model_id, "gemini_pool");
+}
+
+#[test]
+fn entitled_third_party_pool_can_be_exhausted() {
+    let catalog = serde_json::json!({"models": {
+        "claude-sonnet": {"quotaInfo": {"remainingFraction": 0, "isDisabled": true}}
+    }});
+    let result = aggregate_antigravity_quotas(Some(&catalog), None, observed_at());
+    assert_eq!(result.quotas[0].model_id, "claude_gpt_pool");
+    assert_eq!(result.quotas[0].five_hour_percent, Some(0));
+    assert_eq!(result.quotas[0].five_hour_disabled, Some(true));
+}
+
+#[test]
+fn reset_only_catalog_quota_keeps_the_third_party_weekly_summary() {
+    let catalog = serde_json::json!({"models": {
+        "gemini-pro": {"quotaInfo": {"remainingFraction": 0.8}},
+        "claude-sonnet": {"quotaInfo": {"resetTime": "2026-01-06T00:00:00Z"}}
+    }});
+    let summary = serde_json::json!({"modelBuckets": [
+        {"modelId": "claude-sonnet", "remainingFraction": 0, "window": "weekly"}
+    ]});
+    let result = aggregate_antigravity_quotas(Some(&catalog), Some(&summary), observed_at());
+    assert_eq!(result.quotas[1].model_id, "claude_gpt_pool");
+    assert_eq!(result.quotas[1].weekly_percent, Some(0));
+}

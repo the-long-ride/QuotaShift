@@ -11,6 +11,7 @@ import {
   buildAntigravityOverlayRows,
   buildCodexOverlayPayload,
 } from "./app-overlay-helpers";
+import { selectDisplayedAntigravityQuotas } from "../../antigravity/quota/antigravity-image-quota.js";
 
 export interface BuildActiveOverlayDataParams {
   savedTrackedProvider: string | null;
@@ -72,15 +73,12 @@ export function buildActiveOverlayData({
         ? { provider: "antigravity" as const, accountId: acc.id }
         : undefined;
 
-    const cloudQuotas =
-      (acc && antigravityUsageCache[acc.id]?.cloudQuotas) ||
-      acc?.cloudQuotas ||
-      localAntigravitySession?.quotas ||
-      lastFullStatus?.quotas ||
-      [];
+    const quotas = acc
+      ? (selectDisplayedAntigravityQuotas(acc, antigravityUsageCache[acc.id]) ?? [])
+      : (localAntigravitySession?.quotas ?? lastFullStatus?.quotas ?? []);
     const plan = acc ? (antigravityUsageCache[acc.id]?.planTier ?? acc.lastPlan) : null;
     const quotaRows: OverlayQuotaRow[] = buildAntigravityOverlayRows(
-      cloudQuotas,
+      quotas,
       plan ?? localAntigravitySession?.planTier,
     );
     const payload = buildAntigravityOverlayPayload(

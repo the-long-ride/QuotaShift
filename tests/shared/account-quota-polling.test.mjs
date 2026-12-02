@@ -1,8 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import { createPollingHookHarness } from "../helpers/polling-hook-harness.mjs";
 import {
   isQuotaPollingEnabled,
+  QUOTA_POLLING_DISABLED_KEY,
   loadDisabledQuotaPollingIds,
   enableAllQuotaPolling,
   eligibleFallbackQuotaAccountId,
@@ -20,6 +22,72 @@ function makeStorage() {
   };
 }
 
+test("a tracked Claude account can pause and resume automatic polling after guardrails turn off", () => {
+  const store = makeStorage();
+  store.setItem(
+    "quotashift_overlay_tracked_v2",
+    JSON.stringify([{ provider: "claude", id: "work" }]),
+  );
+  const harness = createPollingHookHarness();
+  const jsx = (type, props) => ({ type, props });
+  const jsxRuntime = { jsx, jsxs: jsx };
+  const { AccountQuotaPollingSwitch } = harness.transpileAndLoadModule(
+    "src/components/common/accounts/AccountQuotaPollingSwitch.tsx",
+    {
+      react: { useSyncExternalStore: (_, snapshot) => snapshot() },
+      "react/jsx-runtime": jsxRuntime,
+      "../CommonSwitch": { CommonSwitch: "polling-control" },
+      "../../../utils/common/accounts/quota-polling": {
+        isQuotaPollingEnabled: (provider, id) => isQuotaPollingEnabled(provider, id, store),
+        setQuotaPollingEnabled: (provider, id, enabled) =>
+          setQuotaPollingEnabled(provider, id, enabled, store),
+      },
+    },
+  );
+  const { ClaudeAccountCards } = harness.transpileAndLoadModule(
+    "src/components/claude/ClaudeAccountCards.tsx",
+    {
+      react: { useState: (initial) => [initial, () => {}] },
+      "react/jsx-runtime": jsxRuntime,
+      "../../hooks/accounts/useAccountCardGridColumns": { useAccountCardGridColumns: () => ({}) },
+      "../../hooks/accounts/useAccountRename": { useAccountRename: () => ({}) },
+      "../../hooks/desktop/useQuotaPercentMode": { useQuotaPercentMode: () => false },
+      "../../utils/claude/claude-tier-summary": { resolveClaudeDisplayTier: () => "OTHER" },
+      "../../utils/claude/claude-tier-tooltip": { buildClaudeTierTooltip: () => "" },
+      "../../utils/claude/claude-extra-usage": { formatClaudeExtraUsage: () => "" },
+      "../../utils/common/accounts/account-initial": { accountInitial: () => "W" },
+      "../common/accounts/AccountQuotaPollingSwitch": { AccountQuotaPollingSwitch },
+    },
+  );
+  const findPollingSwitch = (element) => {
+    if (element?.type === AccountQuotaPollingSwitch) return element;
+    const children = element?.props?.children;
+    return (Array.isArray(children) ? children.flat(Infinity) : [children])
+      .filter((child) => child?.props)
+      .map(findPollingSwitch)
+      .find(Boolean);
+  };
+  const render = (guardrailsActive) => {
+    const cards = ClaudeAccountCards({
+      accounts: [{ account: { id: "work", configDir: "fixture" } }],
+      trackedAccountIds: ["work"],
+      guardrailsActive,
+    });
+    return AccountQuotaPollingSwitch(findPollingSwitch(cards).props).props;
+  };
+
+  assert.equal(render(true).disabled, true);
+  const unlocked = render(false);
+  assert.equal(unlocked.disabled, false);
+  assert.equal(unlocked.checked, true);
+  unlocked.onToggle();
+  const paused = render(false);
+  assert.equal(paused.checked, false);
+  assert.equal(paused.disabled, false);
+  paused.onToggle();
+  assert.equal(render(false).checked, true);
+});
+
 test("account quota polling defaults on and persists per provider + account independently", () => {
   const store = makeStorage();
   assert.equal(isQuotaPollingEnabled("antigravity", "one", store), true);
@@ -29,6 +97,30 @@ test("account quota polling defaults on and persists per provider + account inde
   assert.equal(isQuotaPollingEnabled("antigravity", "two", store), true);
   setQuotaPollingEnabled("antigravity", "one", true, store);
   assert.deepEqual(loadDisabledQuotaPollingIds("antigravity", store), []);
+});
+
+test("quota polling defaults on when preferences are corrupt or storage is unavailable", () => {
+  const store = makeStorage();
+  for (const payload of ["[1]", "{bad", "42", JSON.stringify({ claude: false })]) {
+    store.setItem(QUOTA_POLLING_DISABLED_KEY, payload);
+    assert.deepEqual(loadDisabledQuotaPollingIds("claude", store), []);
+    assert.equal(isQuotaPollingEnabled("claude", "a", store), true);
+  }
+  store.setItem(QUOTA_POLLING_DISABLED_KEY, JSON.stringify({ claude: ["", 12, "a", "a"] }));
+  assert.deepEqual(loadDisabledQuotaPollingIds("claude", store), ["a"]);
+  assert.equal(isQuotaPollingEnabled("claude", "a", store), false);
+  store.setItem(QUOTA_POLLING_DISABLED_KEY, "[]");
+  setQuotaPollingEnabled("claude", "a", false, store);
+  assert.deepEqual(loadDisabledQuotaPollingIds("claude", store), ["a"]);
+  assert.doesNotThrow(() => setQuotaPollingEnabled("claude", "a", true, null));
+  const blocked = {
+    ...store,
+    setItem: () => {
+      throw new Error("blocked");
+    },
+  };
+  assert.doesNotThrow(() => setQuotaPollingEnabled("claude", "a", true, blocked));
+  assert.equal(isQuotaPollingEnabled("claude", "a", store), false);
 });
 
 test("monitored entries override disabled preferences and unmonitor never disables polling", () => {
@@ -69,11 +161,11 @@ test("keep-alive never derives its enabled state from account quota-polling swit
   assert.match(read("src/utils/common/backup/app-constants.ts"), /loadKeepAlivePreference/);
 });
 
-test("Claude backend skips disabled profiles only for scheduled polling, not manual/guardrails/monitored", () => {
+test("Claude backend honors paused profiles during scheduled polling even while tracked", () => {
   const rust = read("src-tauri/src/claude/accounts.rs");
   assert.match(rust, /disabled_account_ids: Option<Vec<String>>/);
   assert.match(rust, /if !force\s*&& !guardrails_active.unwrap_or\(false\)/);
-  assert.match(rust, /!monitored_ids.contains\(&account.id\)/);
+  assert.doesNotMatch(rust, /!monitored_ids\.contains\(&account.id\)/);
   assert.match(rust, /disabled_ids.contains\(&account.id\)/);
   const claudeHook = read("src/hooks/claude/useClaudeAccountMonitor.ts");
   assert.match(

@@ -25,10 +25,8 @@ test("image meter remains independent of ordinary Gemini quota", () => {
 test("exact quota snapshots do not resurrect stale image limits", () => {
   const oldImage = quota({ remainingPercent: 15 });
   const account = { cloudQuotas: [oldImage] };
-  assert.equal(
-    findImageGenerationQuota(selectDisplayedCloudQuotas(account, { quotas: [] })),
-    oldImage,
-  );
+  assert.equal(findImageGenerationQuota(selectDisplayedCloudQuotas(account, {})), oldImage);
+  assert.equal(findImageGenerationQuota(selectDisplayedCloudQuotas(account, { quotas: [] })), null);
   assert.equal(
     findImageGenerationQuota(
       selectDisplayedCloudQuotas(account, {
@@ -44,7 +42,8 @@ test("exact quota snapshots do not resurrect stale image limits", () => {
 });
 
 test("image quota percentages remain compatible with the global Remaining/Used setting", async () => {
-  const { quotaPercentDisplay } = await import("../.test-build/common/settings/quota-percent-mode.js");
+  const { quotaPercentDisplay } =
+    await import("../.test-build/common/settings/quota-percent-mode.js");
   assert.equal(quotaPercentDisplay(25, false), 25);
   assert.equal(quotaPercentDisplay(25, true), 75);
 });

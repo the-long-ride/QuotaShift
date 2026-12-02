@@ -2,6 +2,22 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.3.5] - 2026-12-02
+
+### Fixed
+
+- **Antigravity quota availability and retry behavior:** Use the offered model catalog as the quota membership boundary while retaining disabled or exhausted quota entries, including reset-only `quotaInfo`, for models that remain offered. Preserve cached or saved quota according to source freshness when refresh data is incomplete, and let legacy Antigravity poll suspensions retry. A missing third-party quota row is omitted from the selected local/cloud payload, with grouped fallback when the model catalog is unavailable.
+- **Antigravity sign-in errors:** Require sign-in for a structured Google HTTP 400 `invalid_grant` or when refresh is needed without a usable refresh token. Transient refresh failures remain retryable; quota 403 access denial is reported separately and stays eligible for later polling.
+- **Claude quota polling:** Once both guardrails are off, monitored Claude accounts can pause or resume automatic quota polling directly from their cards. This keeps the account visible in monitoring and leaves manual refresh available.
+
+### Changed
+
+- **Frontend coverage in CI:** Require at least 95% coverage for lines, branches, and functions on Windows, Linux, and macOS.
+
+### Security
+
+- **Rust dependency update:** Update `cookie` to 0.18.3 to address [RUSTSEC-2026-0594](https://rustsec.org/advisories/RUSTSEC-2026-0594.html).
+
 ## [1.3.4] - 2026-11-30
 
 ### Fixed

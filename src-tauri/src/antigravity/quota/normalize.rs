@@ -102,6 +102,7 @@ pub fn family_for_entry(
         "bucket_id",
         "displayName",
         "display_name",
+        "label",
         "description",
         "desc",
     ] {
@@ -172,27 +173,13 @@ pub fn normalize_available_models(
     observed_at: &DateTime<Utc>,
     diagnostics: &mut Vec<String>,
 ) -> Vec<NormalizedQuotaBucket> {
-    let Some(models) = value
-        .get("models")
-        .or_else(|| value.pointer("/response/models"))
-        .and_then(Value::as_object)
-    else {
+    let Some(models) = super::available::quota_catalog_entries(value) else {
         diagnostics.push("fetchAvailableModels returned no models object".to_string());
         return Vec::new();
     };
 
     let mut buckets = Vec::new();
-    for (model_id, model) in models {
-        if super::image::is_image_model(value, model_id) {
-            continue;
-        }
-        if model
-            .get("isInternal")
-            .and_then(Value::as_bool)
-            .unwrap_or(false)
-        {
-            continue;
-        }
+    for (model_id, model, family) in models {
         let entry = model.get("quotaInfo").unwrap_or(model);
         let wrapped = serde_json::json!({
             "modelId": model_id,
@@ -204,7 +191,7 @@ pub fn normalize_available_models(
         match normalize_entry(
             &wrapped,
             Some(model_id),
-            family_from_text(model_id),
+            family,
             QuotaSource::AvailableModels,
             observed_at,
         ) {

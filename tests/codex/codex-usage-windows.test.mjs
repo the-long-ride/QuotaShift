@@ -3,6 +3,32 @@ import assert from 'node:assert/strict';
 
 const { normalizeCodexUsageWindows } = await import('../../.test-build/codex-usage-windows.js');
 
+test('Codex usage windows preserve unknown durations after known windows and deduplicate missing resets', () => {
+  for (const invalid of [null, 'invalid'])
+    assert.deepEqual(normalizeCodexUsageWindows(invalid), []);
+  const result = normalizeCodexUsageWindows({
+    primary_window: { used_percent: 101 },
+    secondary_window: { used_percent: -2, limit_window_seconds: 0 },
+    weekly_window: { window_minutes: 10100, used_percent: NaN },
+    monthly_window: { used_percent: 100 },
+    month_window: { window_minutes: 100, used_percent: 74 },
+  });
+  assert.deepEqual(
+    result.map(({ kind, durationMinutes, usedPercent, resetAt }) => [
+      kind,
+      durationMinutes,
+      usedPercent,
+      resetAt,
+    ]),
+    [
+      ['unknown', 100, 74, null],
+      ['weekly', 10100, 0, null],
+      ['unknown', null, 100, null],
+      ['unknown', null, 0, null],
+    ],
+  );
+});
+
 const window = (usedPercent, minutes, resetAt = 1_800_000_000) => ({
   used_percent: usedPercent,
   limit_window_seconds: minutes * 60,

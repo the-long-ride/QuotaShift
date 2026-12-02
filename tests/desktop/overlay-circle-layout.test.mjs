@@ -18,6 +18,70 @@ import {
 const require = createRequire(import.meta.url);
 const read = (rel) => readFileSync(path.resolve(rel), "utf8");
 
+test("circle telemetry keeps disabled model windows visible without treating them as exhausted", () => {
+  const data = {
+    provider: "antigravity",
+    quotaRows: [
+      { label: "Argon", weeklyPercent: 0, weeklyDisabled: true },
+      { label: "Claude & OpenAI", fiveHourPercent: 5, fiveHourDisabled: true, weeklyPercent: 34 },
+    ],
+  };
+  const telemetry = buildCircleTelemetry(data, true);
+  assert.equal(telemetry.summaryRemaining, 34);
+  assert.deepEqual(
+    telemetry.segments.map(({ id, displayPercent }) => [id, displayPercent]),
+    [
+      ["pool:argon:wk", null],
+      ["pool:right:5h", null],
+      ["pool:right:wk", 66],
+    ],
+  );
+  assert.deepEqual(
+    telemetry.badgeMetrics.map(({ id, remainingPercent }) => [id, remainingPercent]),
+    [["weekly", 34]],
+  );
+
+  const weeklyOnly = buildCircleTelemetry(
+    {
+      provider: "antigravity",
+      quotaRows: [
+        { label: "Gemini", weeklyOnly: true, weeklyDisabled: true, fiveHourDisabled: true },
+      ],
+    },
+    false,
+  );
+  assert.equal(weeklyOnly.summaryRemaining, null);
+  assert.equal(weeklyOnly.segments[0].id, "empty");
+  assert.equal(weeklyOnly.segments[0].fillRatio, 0);
+  assert.deepEqual(weeklyOnly.badgeMetrics, []);
+});
+
+test("circle telemetry recognizes legacy window labels and keeps missing bars blank", () => {
+  const telemetry = buildCircleTelemetry(
+    {
+      provider: "codex",
+      fiveHourPercent: 64,
+      singleBars: [
+        { label: "5 hour limit", percent: 0, disabled: true },
+        { label: "7D", percent: 119 },
+        { label: "MO", percent: NaN },
+      ],
+    },
+    false,
+  );
+  assert.deepEqual(
+    telemetry.segments.map(({ remainingPercent }) => remainingPercent),
+    [null, 100, null],
+  );
+  assert.deepEqual(
+    telemetry.badgeMetrics.map(({ id, remainingPercent }) => [id, remainingPercent]),
+    [
+      ["five", 64],
+      ["weekly", 100],
+    ],
+  );
+});
+
 function loadTsx(relPath) {
   const fullPath = path.resolve(relPath);
   const src = readFileSync(fullPath, "utf8");

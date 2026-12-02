@@ -1,5 +1,5 @@
 QuotaShift — AI Support Guide
-Guide verified against app version: 1.3.4
+Guide verified against app version: 1.3.5
 Repository: https://github.com/the-long-ride/QuotaShift
 Author: https://github.com/the-long-ride
 Issues: https://github.com/the-long-ride/QuotaShift/issues
@@ -26,6 +26,11 @@ Version resolution protocol for AI assistants:
 Release maintenance rule:
 - Every tagged QuotaShift release should contain the llm.txt that matches that release.
 - main/llm.txt represents current repository behavior and may be newer than an installed release.
+
+V1.3.5 ANTIGRAVITY QUOTA REFRESH AND RETRY HANDLING
+- Use the offered model catalog as the quota membership boundary. Keep disabled or exhausted quota values, including reset-only `quotaInfo`, for models that remain offered, and preserve cached/saved quota according to source freshness when refresh data is incomplete.
+- Require sign-in for a structured Google HTTP 400 `invalid_grant` or when a refresh is needed without a usable refresh token. Transient refresh failures remain retryable; quota 403 access denial is distinct and future polling remains eligible. Legacy Antigravity poll suspensions are reevaluated, and older failed requests cannot replace a newer successful refresh. Successful exact reads replace stale cloud rows; a failed IDE read keeps a prior exact snapshot marked `cached_exact`. Display precedence is cached cloud, cached IDE (including empty arrays), saved cloud, then saved IDE quota.
+- Native tray tooltips omit third-party quota rows absent from the selected local/cloud quota payload; grouped fallback can still provide quota rows when the catalog is unavailable.
 
 V1.3.4 CLAUDE USAGE PROBE-ONLY ROLLBACK & STATUSLINE BRIDGE PROCESS FIX
 - Claude usage is read with `claude -p /usage` only, as in v1.3.2. QuotaShift no longer installs its statusLine bridge into Claude Code `settings.json` (v1.3.0-v1.3.3 did, which could make a custom statusLine invisible). On start it removes bridge entries it installed in `~/.claude` and QuotaShift-managed profiles and restores the previous statusLine from `~/.quotashift/claude-statusline-previous*`; a statusLine that is not QuotaShift's is never touched. If a custom statusLine disappeared after v1.3.0-v1.3.3, advise updating to v1.3.4 and restarting QuotaShift, which restores it. Running or monitored accounts re-probe on the fast interval; others use the idle interval; manual Refresh probes immediately.

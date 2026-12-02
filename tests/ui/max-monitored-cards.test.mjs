@@ -5,6 +5,7 @@ import path from "node:path";
 
 import {
   MAX_MONITORED_CARDS_DEFAULT,
+  MAX_MONITORED_CARDS_EVENT,
   MAX_MONITORED_CARDS_KEY,
   MAX_MONITORED_CARDS_MAX,
   MAX_MONITORED_CARDS_MIN,
@@ -23,6 +24,34 @@ const memoryStorage = (init = {}) => {
     setItem: (k, v) => map.set(k, String(v)),
   };
 };
+
+test("monitored card preferences dispatch a normalized session value even if storage rejects writes", (t) => {
+  const prior = globalThis.window;
+  t.after(() => {
+    if (prior === undefined) delete globalThis.window;
+    else globalThis.window = prior;
+  });
+  globalThis.window = new EventTarget();
+  const details = [];
+  window.addEventListener(MAX_MONITORED_CARDS_EVENT, (event) => details.push(event.detail));
+  const blocked = {
+    getItem: () => {
+      throw new Error("blocked");
+    },
+    setItem: () => {
+      throw new Error("blocked");
+    },
+  };
+  assert.equal(loadMaxMonitoredCards(blocked), 3);
+  assert.equal(saveMaxMonitoredCards(80, blocked), 20);
+  assert.deepEqual(details, [20]);
+  globalThis.window = {
+    dispatchEvent: () => {
+      throw new Error("unavailable");
+    },
+  };
+  assert.equal(saveMaxMonitoredCards(1, null), 1);
+});
 
 test("max monitored cards normalizes, loads, clamps 1..20, and persists", () => {
   assert.equal(MAX_MONITORED_CARDS_DEFAULT, 3);
@@ -55,12 +84,12 @@ test("Appearance groups CardView + QuotaDisplay in General, followed by Platform
 
   assert.doesNotMatch(behavior, /QuotaPercentModeSetting|Quota Display/);
 
-  const generalIdx = appearance.indexOf('>General<');
-  const cardViewIdx = appearance.indexOf('<CardViewSetting');
-  const quotaIdx = appearance.indexOf('<QuotaPercentModeSetting');
-  const platformIdx = appearance.indexOf('>Platform<');
-  const monitoredIdx = appearance.indexOf('>Monitored Display<');
-  const maxRowIdx = appearance.indexOf('<MaxMonitoredCardsRow');
+  const generalIdx = appearance.indexOf(">General<");
+  const cardViewIdx = appearance.indexOf("<CardViewSetting");
+  const quotaIdx = appearance.indexOf("<QuotaPercentModeSetting");
+  const platformIdx = appearance.indexOf(">Platform<");
+  const monitoredIdx = appearance.indexOf(">Monitored Display<");
+  const maxRowIdx = appearance.indexOf("<MaxMonitoredCardsRow");
 
   assert.ok(generalIdx >= 0);
   assert.ok(generalIdx < cardViewIdx && cardViewIdx < quotaIdx);

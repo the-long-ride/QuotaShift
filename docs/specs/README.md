@@ -1,6 +1,6 @@
 # QuotaShift Software Specifications
 
-Engineering and AI-agent reference for the current source tree. Synchronized and verified for **v1.3.4** on **2026-11-30**. See [INDEX.md](INDEX.md) for the machine-indexed specification graph.
+Engineering and AI-agent reference for the current source tree. Incrementally synchronized for **v1.3.5** on **2026-12-02**. See [INDEX.md](INDEX.md) for the machine-indexed specification graph.
 
 | # | File | Scope |
 | --- | --- | --- |
@@ -18,9 +18,13 @@ Engineering and AI-agent reference for the current source tree. Synchronized and
 
 - `docs/superpowers/specs/2026-09-21-v1-1-1-as-built-sync.md` (v1.1.1 As-Built Specification, retained locally if present)
 
-The nine specifications above reflect the complete **v1.3.4** source tree. When documentation and source disagree, the current source is authoritative.
+The specification set was incrementally rechecked for the v1.3.5 Antigravity quota/auth/retry changes, tray reporting, and release-version alignment. The prior whole-repository inventory remains recorded separately in `.sync-state.json`; this scoped update does not advance its global baseline. When documentation and source disagree, the current source is authoritative.
 
 **Reading order:** [INDEX](INDEX.md) → 01 → 09. **User setup/manual:** `GUIDELINE.md`.
+
+## v1.3.5 implementation status
+
+Antigravity quota membership follows the offered model catalog, retaining disabled or exhausted values for offered models while preserving cache/source precedence on incomplete refreshes. Confirmed Google `invalid_grant` responses require reauthentication; transient refresh failures remain retryable. Legacy Antigravity poll suspensions no longer block retries, and tray tooltips omit absent third-party quota rows. Release version metadata is aligned at 1.3.5.
 
 ## v1.3.4 implementation status
 
