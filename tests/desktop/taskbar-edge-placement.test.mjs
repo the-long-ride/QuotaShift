@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import {
+  clampPanelToBounds,
   computeAnchoredPanelPosition,
   computeTaskbarPanelAnchor,
   isVerticalTaskbarEdge,
@@ -9,6 +10,22 @@ import {
   placementForTaskbarEdge,
 } from "../../.test-build/common/ui/taskbar-panel-placement.js";
 import { loadDisplayMode } from "../../.test-build/common/settings/display-mode.js";
+
+test("taskbar popup uses the scaled work area or fixed fallback when monitor bounds are absent", (t) => {
+  const prior = globalThis.window;
+  t.after(() => {
+    if (prior === undefined) delete globalThis.window;
+    else globalThis.window = prior;
+  });
+  delete globalThis.window;
+  assert.deepEqual(clampPanelToBounds(null, 2000, 2000, 100, 100, 1), { x: 1812, y: 972 });
+  globalThis.window = { screen: { availWidth: 800, availHeight: 600 } };
+  assert.deepEqual(clampPanelToBounds(null, 2000, 2000, 100, 100, 1.25), { x: 890, y: 640 });
+  assert.deepEqual(clampPanelToBounds(null, 40, 45, 400, 350, 1, { width: 200, height: 200 }), {
+    x: 40,
+    y: 45,
+  });
+});
 
 test("Monitored Display Visibility defaults to taskbar on first launch", () => {
   const emptyStorage = { getItem: () => null };

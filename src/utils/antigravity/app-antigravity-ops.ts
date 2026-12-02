@@ -12,7 +12,10 @@ import { isUsageCacheFresh } from "../account/account-selection";
 import { resolveAntigravityPlanName } from "../common/backup/app-constants";
 import { saveAntigravityAccounts } from "../common/backup/app-storage";
 import { resolveRefreshedAvatarUrl } from "../account/account-avatar";
-import { isAccountReauthenticationError } from "../account/capture/account-auth-error";
+import {
+  getSuccessfulAntigravityRefreshSince,
+  isAntigravityReauthenticationRequired,
+} from "./antigravity-auth-error.js";
 import {
   ACCOUNT_POLL_SUSPENDED_ERROR,
   isAccountPollingSuspended,
@@ -58,6 +61,8 @@ export const fetchAntigravityAccountQuota = async (
     return cacheRef.current[acc.id];
   }
 
+  const previousEntry = cacheRef?.current?.[acc.id];
+  const startedAt = Date.now();
   try {
     const rawToken = deobfuscate(acc.token);
     const rawRefreshToken = acc.refreshToken ? deobfuscate(acc.refreshToken) : undefined;
@@ -166,12 +171,14 @@ export const fetchAntigravityAccountQuota = async (
     setCache?.((prev) => ({ ...prev, [acc.id]: returnedEntry }));
     return returnedEntry;
   } catch (err: any) {
-    if (isAccountReauthenticationError(err)) suspendAccountPolling("antigravity", acc.id);
+    const prior = cacheRef?.current?.[acc.id];
+    const recovered = getSuccessfulAntigravityRefreshSince(previousEntry, prior, startedAt);
+    if (recovered) return recovered;
+    if (isAntigravityReauthenticationRequired(err)) suspendAccountPolling("antigravity", acc.id);
     const failedEntry: AntigravityUsageCacheEntry = {
       loading: false,
       error: err?.message ?? String(err),
     };
-    const prior = cacheRef?.current ? cacheRef.current[acc.id] : undefined;
     const returnedEntry: AntigravityUsageCacheEntry = asFallback
       ? markCloudFallback(prior, failedEntry)
       : { ...prior, ...failedEntry };

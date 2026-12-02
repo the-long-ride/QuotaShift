@@ -6,6 +6,8 @@ mod platform;
 use logging::{endpoint_name, format_http_failure_log};
 use platform::*;
 
+pub(crate) const QUOTA_UNAUTHORIZED: &str = "ANTIGRAVITY_USAGE_UNAUTHORIZED";
+
 fn mask_email(email: Option<&str>) -> String {
     platform::mask_email(email)
 }
@@ -88,20 +90,18 @@ impl AntigravityRemoteClient {
         &self,
         access_token: &str,
         project_id: Option<&str>,
-    ) -> Result<Option<serde_json::Value>, AntigravityUsageCommandError> {
+    ) -> Option<serde_json::Value> {
         let body = match project_id {
             Some(pid) if !pid.trim().is_empty() => serde_json::json!({ "project": pid.trim() }),
             _ => serde_json::json!({}),
         };
         for base_url in [&self.config.quota_base_url, &self.config.project_base_url] {
             let url = format!("{}/v1internal:retrieveUserQuotaSummary", base_url);
-            match self.send_post(&url, access_token, body.clone(), true).await {
-                Ok(value) => return Ok(Some(value)),
-                Err(error) if error.code == "ANTIGRAVITY_REAUTH_REQUIRED" => return Err(error),
-                Err(_) => {}
+            if let Ok(value) = self.send_post(&url, access_token, body.clone(), true).await {
+                return Some(value);
             }
         }
-        Ok(None)
+        None
     }
     pub(crate) async fn fetch_available_models(
         &self,
@@ -175,7 +175,7 @@ impl AntigravityRemoteClient {
         let txt = res.text().await.unwrap_or_default();
         if status == reqwest::StatusCode::UNAUTHORIZED {
             return Err(AntigravityUsageCommandError {
-                code: "ANTIGRAVITY_REAUTH_REQUIRED".to_string(),
+                code: QUOTA_UNAUTHORIZED.to_string(),
                 message: "Unauthorized (401)".to_string(),
                 retryable: false,
             });
@@ -183,7 +183,8 @@ impl AntigravityRemoteClient {
         if status == reqwest::StatusCode::FORBIDDEN {
             return Err(AntigravityUsageCommandError {
                 code: "ANTIGRAVITY_USAGE_FORBIDDEN".to_string(),
-                message: "Forbidden (403)".to_string(),
+                message: "Antigravity did not grant access to quota data for this account."
+                    .to_string(),
                 retryable: false,
             });
         }

@@ -10,6 +10,24 @@ import {
   CARD_LAYOUT_MODE_KEY,
 } from "../../.test-build/card-layout-mode.js";
 
+test("compact card labels distinguish daily and legacy subscription categories", () => {
+  const limits = [
+    [null, ""],
+    ["Daily request limit", "DAY"],
+    ["30-day credit", "MO"],
+  ];
+  for (const [input, output] of limits) assert.equal(formatCompactLimitLabel(input), output);
+  const tiers = [
+    ["Standard", "PAID"],
+    ["Legacy subscription", "LEGACY"],
+    ["Enterprise", "ENT"],
+    ["Ent preview", "ENT"],
+    ["Google AI Pro", "PRO"],
+    ["Future plan", "FUTURE PLAN"],
+  ];
+  for (const [input, output] of tiers) assert.equal(formatCompactTierName(input), output);
+});
+
 test("loadCardLayoutModePreference returns default expanded when storage empty", () => {
   const mockStorage = {
     getItem: () => null,

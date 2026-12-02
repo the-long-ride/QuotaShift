@@ -1,7 +1,17 @@
 use super::shell::{run_previous_statusline_command, run_previous_statusline_command_with_timeout};
 use std::path::PathBuf;
 use std::process::Command;
+#[cfg(target_os = "windows")]
+use std::sync::Mutex;
 use std::time::{Duration, Instant};
+
+// PowerShell startup can dominate short test deadlines on shared Windows runners.
+// Serialize these fixtures and give startup time only where the command must
+// execute its script before the test can check the result.
+#[cfg(target_os = "windows")]
+static POWERSHELL_FIXTURE: Mutex<()> = Mutex::new(());
+#[cfg(target_os = "windows")]
+const POWERSHELL_FIXTURE_TIMEOUT: Duration = Duration::from_secs(15);
 
 fn pid_file(name: &str) -> PathBuf {
     let path = std::env::temp_dir().join(format!(
@@ -56,16 +66,25 @@ fn wait_until_gone(pid: u32) -> bool {
 #[cfg(target_os = "windows")]
 #[test]
 fn keeps_inner_quotes_of_powershell_command() {
+    let _fixture = POWERSHELL_FIXTURE.lock().unwrap_or_else(|e| e.into_inner());
     let command = "powershell -NoProfile -NonInteractive -Command \"& { 'quotashift' + '-ok' } | Write-Output\"";
-    let output = run_previous_statusline_command(command, "{}").unwrap();
+    let output =
+        run_previous_statusline_command_with_timeout(command, "{}", POWERSHELL_FIXTURE_TIMEOUT)
+            .unwrap();
     assert_eq!(output.trim(), "quotashift-ok");
 }
 
 #[cfg(target_os = "windows")]
 #[test]
 fn forwards_stdin_to_quoted_command() {
+    let _fixture = POWERSHELL_FIXTURE.lock().unwrap_or_else(|e| e.into_inner());
     let command = "powershell -NoProfile -NonInteractive -Command \"$input | Write-Output\"";
-    let output = run_previous_statusline_command(command, "{\"session_id\":\"s1\"}").unwrap();
+    let output = run_previous_statusline_command_with_timeout(
+        command,
+        "{\"session_id\":\"s1\"}",
+        POWERSHELL_FIXTURE_TIMEOUT,
+    )
+    .unwrap();
     assert_eq!(output.trim(), "{\"session_id\":\"s1\"}");
 }
 
@@ -85,20 +104,27 @@ fn non_zero_exit_yields_no_output() {
 /// what it started must be killed: Claude Code starts a new bridge on every refresh.
 #[test]
 fn kills_the_process_tree_of_a_command_that_hangs() {
+    #[cfg(target_os = "windows")]
+    let _fixture = POWERSHELL_FIXTURE.lock().unwrap_or_else(|e| e.into_inner());
+    #[cfg(target_os = "windows")]
+    let timeout = POWERSHELL_FIXTURE_TIMEOUT;
+    #[cfg(not(target_os = "windows"))]
+    let timeout = Duration::from_secs(3);
     let file = pid_file("hang");
     #[cfg(target_os = "windows")]
     let command = format!(
-        "powershell -NoProfile -NonInteractive -Command \"$PID | Set-Content -Path '{}'; Start-Sleep -Seconds 30\"",
-        file.display()
+        "powershell -NoProfile -NonInteractive -Command \"[IO.File]::WriteAllText('{}', [string]$PID); Start-Sleep -Seconds 60\"",
+        file.to_string_lossy().replace('\'', "''")
     );
     #[cfg(not(target_os = "windows"))]
     let command = format!("sleep 30 & echo $! > '{}'; wait", file.display());
 
     let started = Instant::now();
-    let result =
-        run_previous_statusline_command_with_timeout(&command, "{}", Duration::from_secs(3));
-    assert!(result.unwrap_err().contains("did not finish within 3s"));
-    assert!(started.elapsed() < Duration::from_secs(8));
+    let result = run_previous_statusline_command_with_timeout(&command, "{}", timeout);
+    assert!(result
+        .unwrap_err()
+        .contains(&format!("did not finish within {}s", timeout.as_secs())));
+    assert!(started.elapsed() < timeout + Duration::from_secs(5));
     assert!(
         wait_until_gone(read_pid(&file)),
         "chained process was left running"
@@ -109,6 +135,8 @@ fn kills_the_process_tree_of_a_command_that_hangs() {
 /// reading stdout must stay inside the deadline.
 #[test]
 fn stdout_held_by_a_background_process_stays_within_the_deadline() {
+    #[cfg(target_os = "windows")]
+    let _fixture = POWERSHELL_FIXTURE.lock().unwrap_or_else(|e| e.into_inner());
     #[cfg(target_os = "windows")]
     let command = "start /b powershell -NoProfile -NonInteractive -Command Start-Sleep -Seconds 8";
     #[cfg(not(target_os = "windows"))]
@@ -124,6 +152,8 @@ fn stdout_held_by_a_background_process_stays_within_the_deadline() {
 /// A command that never reads stdin must not block the bridge on a large payload.
 #[test]
 fn large_payload_to_a_command_that_ignores_stdin_stays_within_the_deadline() {
+    #[cfg(target_os = "windows")]
+    let _fixture = POWERSHELL_FIXTURE.lock().unwrap_or_else(|e| e.into_inner());
     let payload = format!("{{\"pad\":\"{}\"}}", "x".repeat(1 << 20));
     #[cfg(target_os = "windows")]
     let command = "powershell -NoProfile -NonInteractive -Command \"Start-Sleep -Seconds 30\"";

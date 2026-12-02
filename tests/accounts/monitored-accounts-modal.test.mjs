@@ -170,6 +170,74 @@ test("sortMonitoredAccountItems sorts by platform, alias, email, and tier in bot
   );
 });
 
+test("monitored accounts fall back to cached, legacy, and provider labels", async () => {
+  const { resolveMonitoredAccountItems } =
+    await import("../../.test-build/common/accounts/monitored-accounts-modal.js");
+  const entries = [
+    ["antigravity", "saved-ag"],
+    ["antigravity", "cached-ag"],
+    ["codex", "saved-cx"],
+    ["codex", "missing-cx"],
+    ["claude", "email"],
+    ["claude", "org"],
+    ["claude", "dir"],
+    ["claude", "none"],
+    ["claude", "missing-cl"],
+  ].map(([provider, id]) => ({ provider, id }));
+  const items = resolveMonitoredAccountItems(entries, {
+    antigravityAccounts: [{ id: "saved-ag", email: "ag@example.test", lastPlan: "ai-ultra" }],
+    antigravityUsageCache: { "cached-ag": { email: "cached@example.test", planTier: "ai-ultra" } },
+    codexAccounts: [{ id: "saved-cx", email: "cx@example.test", apiKey: "fixture" }],
+    codexUsageCache: {},
+    claudeAccountStatuses: [
+      { account: { id: "email", email: "cl@example.test" } },
+      { account: { id: "org", organizationName: "Work organization" } },
+      { account: { id: "dir", configDir: "fixture-profile" } },
+      { account: { id: "none" } },
+    ],
+  });
+  assert.deepEqual(
+    items.map(({ alias, email }) => [alias, email]),
+    [
+      ["ag@example.test", "ag@example.test"],
+      ["cached-ag", "cached@example.test"],
+      ["cx@example.test", "cx@example.test"],
+      ["missing-cx", "ChatGPT"],
+      ["cl@example.test", "cl@example.test"],
+      ["org", "Work organization"],
+      ["dir", "fixture-profile"],
+      ["none", "Claude Code"],
+      ["missing-cl", "Claude Code"],
+    ],
+  );
+  assert.equal(items[0].tier, "ULTRA");
+  assert.equal(items[3].tier, "FREE");
+  assert.equal(items[8].tier, "OTHER");
+});
+
+test("monitored account sorting uses alias and email ties, including unknown tiers", async () => {
+  const { sortMonitoredAccountItems } =
+    await import("../../.test-build/common/accounts/monitored-accounts-modal.js");
+  const items = [
+    { id: 1, platform: "codex", alias: "team", email: "b@example.test", tier: "Z plan" },
+    { id: 2, platform: "codex", alias: "Team", email: "a@example.test", tier: "Z plan" },
+    { id: 3, platform: "codex", alias: "alpha", email: "c@example.test", tier: "A plan" },
+    { id: 4, platform: "claude", alias: "home", email: "h@example.test", tier: "FREE" },
+  ];
+  assert.deepEqual(
+    sortMonitoredAccountItems(items, "platform").map(({ id }) => id),
+    [3, 2, 1, 4],
+  );
+  assert.deepEqual(
+    sortMonitoredAccountItems(items, "tier").map(({ id }) => id),
+    [4, 3, 2, 1],
+  );
+  assert.deepEqual(
+    sortMonitoredAccountItems(items, "alias", "desc").map(({ id }) => id),
+    [1, 2, 4, 3],
+  );
+});
+
 test("AppModals mounts MonitoredAccountsModal and overlay publication reacts to primary reorder", () => {
   const appModals = fs.readFileSync("src/components/app/AppModals.tsx", "utf8");
   const usageOverlay = fs.readFileSync("src/hooks/app/tracking/useAppUsageAndOverlay.ts", "utf8");

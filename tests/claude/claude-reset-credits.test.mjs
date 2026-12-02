@@ -2,10 +2,44 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   CLAUDE_RESET_CREDITS_ENABLED_KEY,
+  CLAUDE_RESET_CREDITS_CHANGED_EVENT,
+  buildClaudeResetCountTooltip,
   loadClaudeResetCreditsEnabled,
   saveClaudeResetCreditsEnabled,
   resetCreditsToOverlayFields,
 } from "../../.test-build/claude/claude-reset-credits.js";
+
+test("reset credit tooltip shows cached state and a local retry time only when present", () => {
+  const date = new Date(2026, 11, 2, 13, 45);
+  const retry = date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  assert.equal(buildClaudeResetCountTooltip(), "Click to see detail");
+  assert.match(buildClaudeResetCountTooltip({ stale: true }), /temporarily rate limited/);
+  assert.ok(
+    buildClaudeResetCountTooltip({ stale: true, retryAfterAt: date.getTime() / 1000 }).includes(
+      retry,
+    ),
+  );
+  assert.deepEqual(resetCreditsToOverlayFields({ status: "available", count: null }), {
+    resetCount: null,
+    resetNearestExpiresAt: null,
+  });
+});
+
+test("reset credit setting broadcasts its session value when persistence is unavailable", (t) => {
+  const prior = globalThis.window;
+  t.after(() => {
+    if (prior === undefined) delete globalThis.window;
+    else globalThis.window = prior;
+  });
+  globalThis.window = new EventTarget();
+  const changes = [];
+  window.addEventListener(CLAUDE_RESET_CREDITS_CHANGED_EVENT, (event) =>
+    changes.push(event.detail),
+  );
+  saveClaudeResetCreditsEnabled(true, null);
+  saveClaudeResetCreditsEnabled(false, null);
+  assert.deepEqual(changes, [true, false]);
+});
 
 const memoryStorage = () => {
   const store = new Map();

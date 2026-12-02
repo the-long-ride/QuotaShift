@@ -1,11 +1,73 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-
+import {
+  CLI_ROTATION_CONFIGURATION_CHANGED_EVENT,
+  loadCliRotationBindings,
+  loadCliRotationPools,
+  saveCliRotationBindings,
+  saveCliRotationPools,
+} from "../../.test-build/common/backup/app-storage.js";
+import {
+  CLI_ROTATION_POOLS_KEY,
+  CLI_ROTATION_BINDINGS_KEY,
+} from "../../.test-build/common/backup/app-constants.js";
 import {
   normalizeCliRotationPools,
   validateCliPoolBinding,
   reconcileCliRotationPools,
 } from "../../.test-build/cli-pools/normalize.js";
+
+test("rotation pool storage signals configuration changes and drops broken or stale bindings", (t) => {
+  const globals = ["window", "localStorage"].map((key) => [
+    key,
+    Object.getOwnPropertyDescriptor(globalThis, key),
+  ]);
+  t.after(() => {
+    for (const [key, descriptor] of globals) {
+      if (descriptor) Object.defineProperty(globalThis, key, descriptor);
+      else delete globalThis[key];
+    }
+  });
+  const entries = new Map();
+  globalThis.localStorage = {
+    getItem: (key) => entries.get(key) ?? null,
+    setItem: (key, value) => entries.set(key, value),
+  };
+  globalThis.window = new EventTarget();
+  let notices = 0;
+  window.addEventListener(CLI_ROTATION_CONFIGURATION_CHANGED_EVENT, () => {
+    notices++;
+  });
+  const pool = {
+    id: "codex-pool",
+    name: "Work",
+    provider: "codex",
+    enabled: true,
+    accountIds: ["a", "b"],
+  };
+  const bindings = { agyActivePoolId: "codex-pool", codexActivePoolId: "codex-pool" };
+  saveCliRotationPools([pool]);
+  saveCliRotationBindings(bindings);
+  assert.equal(notices, 2);
+  assert.deepEqual(
+    loadCliRotationPools().map(({ id }) => id),
+    ["codex-pool"],
+  );
+  assert.deepEqual(loadCliRotationBindings([pool]), {
+    agyActivePoolId: null,
+    codexActivePoolId: "codex-pool",
+  });
+  assert.deepEqual(loadCliRotationBindings(), { agyActivePoolId: null, codexActivePoolId: null });
+  entries.set(CLI_ROTATION_BINDINGS_KEY, "{broken");
+  entries.set(CLI_ROTATION_POOLS_KEY, "{broken");
+  assert.deepEqual(loadCliRotationPools(), []);
+  assert.deepEqual(loadCliRotationBindings([pool]), {
+    agyActivePoolId: null,
+    codexActivePoolId: null,
+  });
+  globalThis.window = {};
+  assert.doesNotThrow(() => saveCliRotationBindings(bindings));
+});
 
 const mockAccounts = [
   { id: "ag-1", provider: "antigravity", email: "ag1@example.com" },

@@ -2,6 +2,71 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { aggregateCloudQuotasIntoPools } from "../../.test-build/antigravity-quota.js";
 
+test("Antigravity uses the earliest reset on tied pool quota and ignores unusable values", () => {
+  const rows = [
+    { modelId: "gemini-a", fiveHourPercent: 61, fiveHourDisabled: true, weeklyPercent: Infinity },
+    { modelId: "gemini-b", fiveHourPercent: 61, fiveHourReset: "2026-12-02T04:00:00Z" },
+    { modelId: "gemini-c", fiveHourPercent: 61, fiveHourReset: "2026-12-02T03:00:00Z" },
+    { modelId: "gemini-d", fiveHourPercent: 61 },
+    { modelId: "gemini-e", fiveHourPercent: 61, fiveHourReset: "unknown" },
+    { modelId: "gemini-f", fiveHourPercent: 62, fiveHourReset: "2026-12-02T00:00:00Z" },
+  ];
+  const [pool] = aggregateCloudQuotasIntoPools(rows);
+  assert.equal(pool.fiveHourPercent, 61);
+  assert.equal(pool.fiveHourReset, "2026-12-02T03:00:00Z");
+  assert.equal(pool.fiveHourDisabled, false);
+  assert.equal(pool.weeklyPercent, undefined);
+});
+
+test("weekly-only legacy Gemini quotas use the sole reported window and omit retired Argon", () => {
+  const resetAt = "2026-12-09T00:00:00Z";
+  const pools = aggregateCloudQuotasIntoPools(
+    [
+      { family: "argon", remainingPercent: 0, resetAt },
+      { modelId: "imagen-legacy", remainingPercent: 70, resetAt },
+      { modelId: "unknown-model", family: "open_ai", remainingPercent: 25 },
+    ],
+    Date.parse("2026-12-02T00:00:00Z"),
+    { weeklyOnly: true },
+  );
+  assert.deepEqual(
+    pools.map(({ model, fiveHourPercent, weeklyPercent, weeklyReset, weeklyOnly }) => ({
+      model,
+      fiveHourPercent,
+      weeklyPercent,
+      weeklyReset,
+      weeklyOnly,
+    })),
+    [
+      {
+        model: "Gemini Models",
+        fiveHourPercent: undefined,
+        weeklyPercent: 70,
+        weeklyReset: resetAt,
+        weeklyOnly: true,
+      },
+      {
+        model: "Claude & OpenAI Models",
+        fiveHourPercent: 25,
+        weeklyPercent: undefined,
+        weeklyReset: undefined,
+        weeklyOnly: undefined,
+      },
+    ],
+  );
+  assert.equal(pools[0].percent, 70);
+  assert.equal(pools[1].refreshTime, "Ready");
+});
+
+test("Antigravity preserves a reported pool with missing windows as unavailable", () => {
+  const [pool] = aggregateCloudQuotasIntoPools([{ model: "Gemini Models" }]);
+  assert.equal(pool.percent, 0);
+  assert.equal(pool.fiveHourPercent, undefined);
+  assert.equal(pool.weeklyPercent, undefined);
+  assert.equal(pool.fiveHourDisabled, undefined);
+  assert.equal(pool.weeklyDisabled, undefined);
+});
+
 test("aggregateCloudQuotasIntoPools groups quotas into Gemini and Claude/OpenAI pools", () => {
   const quotas = [
     {

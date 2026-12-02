@@ -50,12 +50,10 @@ test("coverage scope includes every compiled production utility and excludes onl
     ".test-build/claude/index.js",
     ".test-build/codex/index.js",
     ".test-build/common/index.js",
-    ".test-build/auth/secure-storage-types.js",
     ".test-build/claude/claude-account-types.js",
     ".test-build/cli-pools/types.js",
     ".test-build/codex/pools/codex-pools-v2-types.js",
     ".test-build/codex/pools/siwc-types.js",
-    ".test-build/common/settings/claude-preference-types.js",
     ".test-build/codex/pools/codex-router-types.js",
     ".test-build/common/overlay-types.js",
     ".test-build/common/types.js",
@@ -79,7 +77,7 @@ test("coverage scope includes every compiled production utility and excludes onl
 
   assert.deepEqual(DEFAULT_COVERAGE_THRESHOLDS, {
     lines: 95,
-    branches: 85,
+    branches: 95,
     functions: 95,
   });
 });

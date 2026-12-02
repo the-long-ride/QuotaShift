@@ -2,46 +2,68 @@ use std::collections::BTreeSet;
 
 use serde_json::Value;
 
-pub(crate) fn extract_ide_premium_models(raw: &Value) -> Option<Vec<String>> {
+pub(super) fn offered_ide_models(raw: &Value) -> Option<Vec<&Value>> {
     let cascade_data = raw.pointer("/userStatus/cascadeModelConfigData")?;
     let configs = cascade_data.get("clientModelConfigs")?.as_array()?;
     let selectable = crate::antigravity_quota::selectable_agent_model_ids(cascade_data);
     let catalog_has_quota_info = configs.iter().any(|config| {
-        !config
-            .get("isInternal")
-            .and_then(Value::as_bool)
-            .unwrap_or(false)
+        crate::antigravity_quota::model_is_offered(config)
             && crate::antigravity_quota::has_populated_quota_info(config)
     });
-    let mut labels = BTreeSet::new();
-    for config in configs {
-        if config
-            .get("isInternal")
-            .and_then(Value::as_bool)
-            .unwrap_or(false)
-            || crate::antigravity_quota::disabled_from(config)
-        {
-            continue;
-        }
-        if let Some(allowed) = selectable.as_ref() {
-            let in_sorts = ["modelId", "model_id", "id"]
+    Some(
+        configs
+            .iter()
+            .filter(|config| {
+                crate::antigravity_quota::model_is_offered(config)
+                    && (!catalog_has_quota_info
+                        || crate::antigravity_quota::has_populated_quota_info(config))
+                    && selectable.as_ref().map_or_else(
+                        || config.get("recommended").and_then(Value::as_bool) != Some(false),
+                        |allowed| config_model_ids(config).any(|id| allowed.contains(id.trim())),
+                    )
+            })
+            .collect(),
+    )
+}
+
+fn config_model_ids(config: &Value) -> impl Iterator<Item = &str> {
+    ["modelId", "model_id", "id"]
+        .iter()
+        .filter_map(|key| config.get(*key).and_then(Value::as_str))
+        .chain(
+            ["/modelOrAlias/model", "/modelOrAlias/alias"]
                 .iter()
-                .filter_map(|key| config.get(*key).and_then(Value::as_str))
-                .chain(
-                    ["/modelOrAlias/model", "/modelOrAlias/alias"]
-                        .iter()
-                        .filter_map(|pointer| config.pointer(pointer).and_then(Value::as_str)),
-                )
-                .any(|id| allowed.contains(id.trim()));
-            if !in_sorts {
-                continue;
-            }
-        }
-        if catalog_has_quota_info && !crate::antigravity_quota::has_populated_quota_info(config) {
-            continue;
-        }
-        if selectable.is_none() && config.get("recommended").and_then(Value::as_bool) == Some(false)
-        {
+                .filter_map(|pointer| config.pointer(pointer).and_then(Value::as_str)),
+        )
+}
+
+pub(super) fn is_ide_third_party_model(config: &Value) -> bool {
+    use crate::antigravity_quota::{family_for_entry, family_from_text, QuotaFamily};
+    family_for_entry(config, None, None) == Some(QuotaFamily::ClaudeGpt)
+        || config_model_ids(config).any(|id| family_from_text(id) == Some(QuotaFamily::ClaudeGpt))
+}
+
+pub(super) fn fill_ide_third_party_quota(
+    configs: Option<&[&Value]>,
+    quota: &mut crate::types::QuotaData,
+) {
+    use crate::antigravity_quota::{disabled_from, fraction_from, reset_from};
+    if let Some((config, fraction)) = configs
+        .into_iter()
+        .flatten()
+        .filter(|config| is_ide_third_party_model(config))
+        .find_map(|config| fraction_from(config).map(|fraction| (config, fraction)))
+    {
+        quota.five_hour_percent = Some((fraction * 100.0).round() as u32);
+        quota.five_hour_reset = reset_from(config);
+        quota.five_hour_disabled = Some(disabled_from(config));
+    }
+}
+
+pub(crate) fn extract_ide_premium_models(raw: &Value) -> Option<Vec<String>> {
+    let mut labels = BTreeSet::new();
+    for config in offered_ide_models(raw)? {
+        if crate::antigravity_quota::disabled_from(config) {
             continue;
         }
         let mut search_text = String::new();

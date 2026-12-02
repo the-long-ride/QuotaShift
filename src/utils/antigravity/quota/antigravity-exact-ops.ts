@@ -44,6 +44,7 @@ export const applyExactResultToAccount = (
             )
           : account.lastBalance,
         quotas: status.quotas,
+        cloudQuotas: undefined,
         lastQuotaFetchedAt: fetchedAt,
       };
     });

@@ -13,7 +13,7 @@ last_verified_at: "2026-11-30T05:22:09Z"
 last_verified_code_commit: 80c5d4d050ce8fe9b052216377cf9523c8e344ca
 last_source_change_commit: 36255405db6f1220ff7bdfc04494efc91306639c
 last_source_change_at: "2026-11-29T17:49:54+07:00"
-source_fingerprint: "sha256:8c41a966d87211560adf5ea01cc24ff27a8d9255e910378d318039786e69aace"
+source_fingerprint: "sha256:17114e96484b0e64c3da7411c4dbbea1b3e2b1693433561312ae4ed8e02d11ce"
 ---
 
 # 05 — Claude Guardrails and Process Lifecycle
@@ -46,13 +46,13 @@ Claude Code remains credential monitor-only while QuotaShift discovers local pro
 
 1. Hidden Claude: no Claude polling (`set_claude_features_enabled(false)` clears scheduler queue).
 2. Visible and either guardrail enabled: with **Only watch running Claude accounts** on, profiles mapped to a running Claude process use the dedicated Claude cadence (`pollIntervalSecs`); inactive profiles use the **Other idle accounts** cadence (`idlePollIntervalSecs`), even when tracked. With the setting off, active and explicitly tracked profiles use the dedicated Claude cadence when eligible.
-3. Visible, guardrails off, explicitly tracked profiles: global tracked-account cadence (`pollIntervalSecs`). When multiple Claude accounts are tracked, all monitored account IDs (`monitored_account_ids`) are passed to `get_claude_account_statuses`, ensuring every tracked account receives the monitored cadence. (`useClaudeMonitor` also syncs `set_poll_interval` when `platformVisible && trackedProvider === "claude" && guardrailsActive`.)
+3. Visible, guardrails off, tracked profiles with polling enabled: global tracked-account cadence (`pollIntervalSecs`). When multiple Claude accounts are tracked, all monitored account IDs (`monitored_account_ids`) are passed to `get_claude_account_statuses`, so each tracked account with polling enabled receives the monitored cadence. (`useClaudeMonitor` also syncs `set_poll_interval` when `platformVisible && trackedProvider === "claude" && guardrailsActive`.)
 4. Other visible profiles, including inactive, untracked, or process-suspended profiles: **Other idle accounts** cadence (`idlePollIntervalSecs`).
 
 Scheduler & timing rules:
 
 - `ClaudeUsageScheduler` (`src-tauri/src/claude/monitor/usage_scheduler/mod.rs`) runs a single `VecDeque` worker that coalesces duplicate profile requests, anchors `next_due_at = requested_at + interval` so long-running probes do not cause skipped ticks, preserves the last-good snapshot on error, and emits `claude-account-usage-updated`.
-- `get_claude_account_statuses` clamps `max_age_secs` (default `60`) and `idle_poll_interval_secs` to `1..1200`; `useClaudeAccountMonitor` passes `maxAgeSecs = pollIntervalSecs` and `disabled_account_ids` (`guardrailsActive ? [] : loadDisabledQuotaPollingIds("claude")` from `quotashift_quota_polling_disabled_v1`). Authenticated Claude cards render `<AccountQuotaPollingSwitch required={monitored || guardrailsActive} />`; idle/scheduled probes skip disabled accounts unless forced, targeted manually, monitored, or `guardrailsActive` (`useClaudeMonitor` calls `enableAllQuotaPolling("claude", ...)` when Guardrails enable, and `useQuotaPollingRefreshOnToggle` reacts to `QUOTA_POLLING_CHANGED_EVENT`).
+- `get_claude_account_statuses` clamps `max_age_secs` (default `60`) and `idle_poll_interval_secs` to `1..1200`; `useClaudeAccountMonitor` passes `maxAgeSecs = pollIntervalSecs` and `disabled_account_ids` (`guardrailsActive ? [] : loadDisabledQuotaPollingIds("claude")` from `quotashift_quota_polling_disabled_v1`). Authenticated Claude cards render `<AccountQuotaPollingSwitch required={guardrailsActive} />`; scheduled probes skip paused accounts, including tracked profiles. Forced and targeted manual refreshes bypass the switch, as do active guardrails (`useClaudeMonitor` calls `enableAllQuotaPolling("claude", ...)` when Guardrails enable, and `useQuotaPollingRefreshOnToggle` reacts to `QUOTA_POLLING_CHANGED_EVENT`).
 - **Adaptive polling & low-usage resource saver (`src/utils/claude/guardrails/claude-polling.ts`)**: when `guardrailsActive || reduceLowUsageFrequency` (except when `!guardrailsActive && monitoredAccountIds.length > 0`), `claudeAdaptivePollIntervalSecs` backs off by `0.15` per `10%` step outside the eager margins (`10%` below 5-hour threshold, `3%` below weekly threshold, capped at `1200s`). When **Reduce frequency refresh claude code usage** (`quotashift_claude_reduce_low_usage_frequency`, OFF by default) is enabled and accounts are safely outside the eager zone with usage below `10%`, the interval is multiplied by at least `5x` and clamped to `300s–1200s`.
 
 Defaults and bounds:

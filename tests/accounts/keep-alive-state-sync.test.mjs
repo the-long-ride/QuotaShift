@@ -200,6 +200,56 @@ test("mergeCodexOAuthRefreshResponse merges refreshed tokens and preserves exist
   assert.throws(() => mergeCodexOAuthRefreshResponse({}, {}), /access_token/);
 });
 
+test("Antigravity keep-alive listens once and resumes polling after its token update event", async () => {
+  const storage = createStorage();
+  const { invocations } = installBrowserMocks(storage);
+  const auth = await import("../../.test-build/auth/auth.js");
+  const constants = await import("../../.test-build/common/backup/app-constants.js");
+  const suspension = await import("../../.test-build/account/capture/account-poll-suspension.js");
+  const bridge = await import("../../.test-build/antigravity/antigravity-keep-alive.js");
+
+  storage.setItem(
+    constants.ANTIGRAVITY_ACCOUNTS_KEY,
+    JSON.stringify([
+      { id: "ag-bridge", token: auth.obfuscate("synthetic-old-token") },
+      { id: "no-credentials" },
+      { token: auth.obfuscate("unassociated-token") },
+    ]),
+  );
+  storage.setItem(constants.KEEP_ALIVE_KEY, "true");
+  let onTokenUpdate;
+  window.__TAURI_INTERNALS__.transformCallback = (callback) => {
+    onTokenUpdate = callback;
+    return 1;
+  };
+
+  await bridge.initializeAntigravityKeepAliveBridge();
+  await bridge.initializeAntigravityKeepAliveBridge();
+  assert.deepEqual(
+    invocations.map(({ cmd }) => cmd),
+    ["plugin:event|listen", "sync_antigravity_keep_alive_accounts", "start_keep_alive"],
+  );
+  assert.deepEqual(
+    invocations[1].args.accounts.map(({ accountId }) => accountId),
+    ["ag-bridge"],
+  );
+  suspension.suspendAccountPolling("antigravity", "ag-bridge");
+  onTokenUpdate({ payload: { accountId: "ag-bridge", accessToken: "synthetic-new-token" } });
+  assert.equal(suspension.isAccountPollingSuspended("antigravity", "ag-bridge"), false);
+  assert.equal(
+    auth.deobfuscate(JSON.parse(storage.getItem(constants.ANTIGRAVITY_ACCOUNTS_KEY))[0].token),
+    "synthetic-new-token",
+  );
+
+  bridge.notifyAntigravityKeepAliveStorageChange(constants.ANTIGRAVITY_ACCOUNTS_KEY);
+  bridge.notifyAntigravityKeepAliveStorageChange(constants.ANTIGRAVITY_ACCOUNTS_KEY);
+  await new Promise((resolve) => queueMicrotask(resolve));
+  assert.equal(
+    invocations.filter(({ cmd }) => cmd === "sync_antigravity_keep_alive_accounts").length,
+    2,
+  );
+});
+
 test("React keep-alive sync, Codex 401 refresh retry, and taskbar set-focus capability are wired", () => {
   const coordinator = fs.readFileSync("src/hooks/app/useAppCoordinator.ts", "utf8");
   const syncHook = fs.readFileSync("src/hooks/app/useKeepAliveStateSync.ts", "utf8");

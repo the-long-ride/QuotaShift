@@ -23,7 +23,7 @@ export function resolveAntigravityCardDisplay(
     ? aggregateCloudQuotasIntoPools(cloudQuotas, Date.now(), {
         weeklyOnly: isWeeklyOnlyAntigravityPlan(planForLayout),
       })
-    : ((cache?.quotas?.length ? cache.quotas : acc.quotas) ?? []);
+    : (cache?.quotas ?? acc.quotas ?? []);
   const imageQuota = findImageGenerationQuota(cloudQuotas);
   const displayPlan = resolveAntigravityPlanName(cache?.planTier) || acc.lastPlan || "—";
   const premiumModels = cache?.premiumModels ?? acc.premiumModels ?? null;

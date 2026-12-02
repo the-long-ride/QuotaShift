@@ -38,6 +38,80 @@ const pool = {
   switchWhenIdleOnly: false,
 };
 
+test("Antigravity failover reads legacy weekly quota and refuses unavailable pools", () => {
+  const fresh = { accuracy: "exact_grouped", fetchedAt: now };
+  const resetAt = now + 60_000;
+  const quota = { weeklyPercent: 65, weeklyReset: new Date(resetAt).toISOString() };
+  assert.deepEqual(
+    observePoolQuota("agy", { ...fresh, quotas: [quota, { weeklyPercent: 0 }] }, "weekly", now),
+    { remaining: 65, resetAt, fetchedAt: now },
+  );
+  assert.deepEqual(
+    observePoolQuota(
+      "agy",
+      { ...fresh, quotas: [{ ...quota, weeklyReset: resetAt }] },
+      "weekly",
+      now,
+    ),
+    { remaining: 65, resetAt, fetchedAt: now },
+  );
+  for (const entry of [
+    fresh,
+    { ...fresh, quotas: [{ weeklyPercent: NaN }] },
+    { ...fresh, quotas: [{ ...quota, weeklyDisabled: true }] },
+  ]) {
+    assert.equal(observePoolQuota("agy", entry, "weekly", now), null);
+  }
+  assert.deepEqual(
+    observePoolQuota(
+      "agy",
+      { ...fresh, quotas: [{ ...quota, weeklyReset: "invalid" }] },
+      "weekly",
+      now,
+    ),
+    { remaining: 65, resetAt: null, fetchedAt: now },
+  );
+});
+
+test("Codex failover validates provider window duration and OAuth readings", () => {
+  const entry = {
+    isOAuth: true,
+    fetchedAt: now,
+    primary: { window_duration_mins: 300, used_percent: 0 },
+    monthly: { limit_window_seconds: 43200 * 60, used_percent: 100, reset_at: " " },
+    secondary: { duration_minutes: 10080, used_percent: 101 },
+  };
+  assert.equal(observePoolQuota("codex", entry, "5h", now)?.remaining, 100);
+  assert.deepEqual(observePoolQuota("codex", entry, "monthly", now), {
+    remaining: 0,
+    resetAt: null,
+    fetchedAt: now,
+  });
+  assert.equal(observePoolQuota("codex", entry, "weekly", now), null);
+  assert.equal(observePoolQuota("codex", { ...entry, isOAuth: false }, "monthly", now), null);
+  for (const monthly of [undefined, 100, { ...entry.monthly, window_minutes: 50000 }]) {
+    assert.equal(observePoolQuota("codex", { ...entry, monthly }, "monthly", now), null);
+  }
+});
+
+test("failover discards expired evidence and picks the next fresh Antigravity account", () => {
+  const history = new Map();
+  const reading = { remaining: 0, resetAt: now + 600_000, fetchedAt: now };
+  assert.equal(recordQuotaEvidence(history, "ag", reading, now), false);
+  assert.equal(recordQuotaEvidence(history, "ag", null, now + 300_001), false);
+  assert.equal(history.has("ag"), false);
+  assert.equal(recordQuotaEvidence(history, "ag", reading, now), false);
+  assert.equal(recordQuotaEvidence(history, "ag", { ...reading, resetAt: now }, now), false);
+  assert.equal(history.has("ag"), false);
+
+  const agPool = { ...pool, provider: "agy" };
+  const accounts = [
+    { id: "b", provider: "codex", remainingPercent: 90, updatedAt: now },
+    { id: "c", provider: "antigravity", remainingPercent: 20, updatedAt: now },
+  ];
+  assert.equal(nextEligibleCandidate(agPool, "a", accounts, now), "c");
+});
+
 test("Antigravity requires exact, fresh, uncarried quota and all model groups exhausted", () => {
   assert.equal(observePoolQuota("agy", ag(0), "5h", now)?.remaining, 0);
   assert.equal(observePoolQuota("agy", ag(0, now, true), "5h", now), null);

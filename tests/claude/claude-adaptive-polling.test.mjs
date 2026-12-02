@@ -4,6 +4,7 @@ import {
   claudeAccountMonitorPollIntervalSecs,
   claudeAdaptivePollIntervalSecs,
   claudeAdaptivePollMultiplier,
+  isClaudeLowUsage,
 } from "../../.test-build/claude/guardrails/claude-polling.js";
 
 const preferences = {
@@ -37,6 +38,21 @@ const status = (five, weekly) => ({
   suspended: false,
   suspendedProcessCount: 0,
   error: null,
+});
+
+test("Claude polling uses only enabled windows and treats uncertain usage conservatively", () => {
+  const weeklyOnly = { ...preferences, fiveHour: { ...preferences.fiveHour, enabled: false } };
+  const fiveHourOnly = { ...preferences, weekly: { ...preferences.weekly, enabled: false } };
+  assert.ok(claudeAdaptivePollMultiplier([status(100, 20)], weeklyOnly) > 1);
+  assert.ok(claudeAdaptivePollMultiplier([status(20, 100)], fiveHourOnly) > 1);
+  assert.equal(claudeAdaptivePollMultiplier([status(NaN, 20)], fiveHourOnly), 1);
+  assert.equal(
+    claudeAdaptivePollMultiplier([{ ...status(20, 20), error: "offline" }], preferences),
+    1,
+  );
+  assert.equal(isClaudeLowUsage([{ ...status(null, null), error: "offline" }]), false);
+  assert.equal(isClaudeLowUsage([status(null, null)]), true);
+  assert.equal(isClaudeLowUsage([status(10, 0)]), false);
 });
 
 test("Claude adaptive polling keeps the configured rate inside eager guardrail margins", () => {

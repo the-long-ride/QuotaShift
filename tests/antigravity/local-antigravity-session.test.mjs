@@ -6,7 +6,73 @@ import {
   mergeDiskAntigravitySession,
   mergeLocalAntigravityStatus,
   normalizeLocalSessionQuotas,
+  loadLocalAntigravitySession,
+  saveLocalAntigravitySession,
+  LOCAL_ANTIGRAVITY_SESSION_KEY,
 } from "../../.test-build/local-antigravity-session.js";
+
+test("partial disk refresh preserves a matching session's metadata and fills its missing refresh fixture", () => {
+  const previous = {
+    ...createEmptyLocalAntigravitySession(),
+    email: "user@example.test",
+    planTier: "Pro",
+    premiumModels: ["Fixture"],
+    capturedAccount: { token: "current", profileUrl: "saved-avatar", authMethod: "consumer" },
+  };
+  const refreshed = mergeDiskAntigravitySession(previous, {
+    email: "user@example.test",
+    token: "old",
+    refreshToken: "disk-refresh",
+  });
+  assert.equal(refreshed.planTier, "Pro");
+  assert.deepEqual(refreshed.premiumModels, ["Fixture"]);
+  assert.deepEqual(refreshed.capturedAccount, {
+    token: "current",
+    refreshToken: "disk-refresh",
+    profileUrl: "saved-avatar",
+    email: "user@example.test",
+    authMethod: "consumer",
+  });
+  const anonymous = mergeDiskAntigravitySession(createEmptyLocalAntigravitySession(), {});
+  assert.equal(anonymous.email, null);
+  assert.equal(anonymous.capturedAccount.email, undefined);
+});
+
+test("partial IDE snapshots preserve quota and offline snapshots tolerate older or absent storage", (t) => {
+  const saved = {
+    ...createEmptyLocalAntigravitySession(),
+    credits: 4,
+    source: "ide",
+    accuracy: "exact_grouped",
+    quotas: [{ model: "Gemini", percent: 40 }],
+  };
+  assert.equal(mergeLocalAntigravityStatus(saved, null).online, false);
+  const result = mergeLocalAntigravityStatus(saved, {}, 42);
+  assert.equal(result.credits, 4);
+  assert.equal(result.source, "ide");
+  assert.equal(result.accuracy, "exact_grouped");
+  assert.deepEqual(result.quotas, saved.quotas);
+  assert.deepEqual(
+    normalizeLocalSessionQuotas([null, 42, { model: " " }, ...saved.quotas]),
+    saved.quotas,
+  );
+  assert.deepEqual(normalizeLocalSessionQuotas(null), []);
+  const prior = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+  t.after(() => {
+    if (prior) Object.defineProperty(globalThis, "localStorage", prior);
+    else delete globalThis.localStorage;
+  });
+  delete globalThis.localStorage;
+  assert.deepEqual(loadLocalAntigravitySession(), createEmptyLocalAntigravitySession());
+  assert.doesNotThrow(() => saveLocalAntigravitySession(saved));
+  globalThis.localStorage = {
+    getItem: (key) =>
+      key === LOCAL_ANTIGRAVITY_SESSION_KEY
+        ? JSON.stringify({ email: saved.email, quotas: {} })
+        : null,
+  };
+  assert.deepEqual(loadLocalAntigravitySession().quotas, []);
+});
 
 test("offline refresh retains the last captured identity and quota", () => {
   const previous = {

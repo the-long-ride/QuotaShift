@@ -17,6 +17,28 @@ import {
 
 const PRIMARY_MODIFIER_LABEL = process.platform === "darwin" ? "Cmd" : "Ctrl";
 
+test("shortcuts accept keyboard events without physical codes and require the right modifiers", () => {
+  const event = { ctrlKey: false, metaKey: false, altKey: false, shiftKey: false };
+  assert.equal(
+    buildShortcutFromKeyEvent({ ...event, metaKey: true, key: "a" }),
+    "CommandOrControl+A",
+  );
+  assert.equal(
+    buildShortcutFromKeyEvent({ ...event, ctrlKey: true, key: "=" }),
+    "CommandOrControl+=",
+  );
+  assert.equal(buildShortcutFromKeyEvent({ ...event, ctrlKey: true, key: "ArrowLeft" }), null);
+  assert.equal(matchesShortcutEvent({ ...event, metaKey: true, key: "a" }, "CmdOrCtrl+A"), true);
+  assert.equal(matchesShortcutEvent({ ...event, key: "a" }, "Control+A"), false);
+  assert.equal(matchesShortcutEvent({ ...event, ctrlKey: true, key: "a" }, "Command+A"), false);
+  assert.equal(matchesShortcutEvent({ ...event, metaKey: true, key: "a" }, "Alt+A"), false);
+  assert.equal(matchesShortcutEvent({ ...event, ctrlKey: true, key: "a" }, "Control"), false);
+  assert.equal(
+    matchesShortcutEvent({ ...event, ctrlKey: true, key: "ArrowLeft" }, "Control+A"),
+    false,
+  );
+});
+
 class MockStorage {
   constructor() {
     this.store = new Map();
@@ -83,7 +105,10 @@ test("saveShortcutPreferences persists individual fields", () => {
 });
 
 test("formatShortcutDisplay formats CommandOrControl to readable Ctrl/Cmd", () => {
-  assert.equal(formatShortcutDisplay("CommandOrControl+Alt+D"), `${PRIMARY_MODIFIER_LABEL} + Alt + D`);
+  assert.equal(
+    formatShortcutDisplay("CommandOrControl+Alt+D"),
+    `${PRIMARY_MODIFIER_LABEL} + Alt + D`,
+  );
   assert.equal(formatShortcutDisplay("Alt+Shift+R"), "Alt + Shift + R");
   assert.equal(formatShortcutDisplay("Command+Option+T"), "Cmd + Option + T");
 });
@@ -154,7 +179,6 @@ test("buildShortcutFromKeyEvent builds valid shortcut and rejects invalid ones",
     "CommandOrControl+F5",
   );
 });
-
 
 test("in-app shortcut parser supports Ctrl+Comma and exact shortcut matching", () => {
   const commaEvent = {

@@ -1,8 +1,8 @@
 // QUOTASHIFT_QUOTA_OAUTH_MAINTENANCE_V1
 
 use crate::antigravity_quota::aggregate_antigravity_quotas;
-use crate::antigravity_remote::AntigravityRemoteClient;
-use crate::antigravity_token::{ensure_access_token, AccessTokenInput};
+use crate::antigravity_remote::{AntigravityRemoteClient, QUOTA_UNAUTHORIZED};
+use crate::antigravity_token::{ensure_access_token, quota_auth_unavailable, AccessTokenInput};
 use crate::types::{
     AntigravityAccountUsage, AntigravityModelQuota, AntigravityQuotaAccuracy,
     AntigravityUsageCommandError, AntigravityUsageSource, AntigravityUsageWarning,
@@ -143,7 +143,7 @@ async fn fetch_usage_with_token(
 
     if let Some(raw_summary) = remote
         .retrieve_user_quota_summary(access_token, project_id.as_deref())
-        .await?
+        .await
     {
         if let Some(summary) = sanitize_authoritative_quota_summary(&raw_summary) {
             // Quota summaries can retain buckets for models no longer offered.
@@ -245,18 +245,22 @@ pub(crate) async fn fetch_account_usage(
     remote: &AntigravityRemoteClient,
     token_input: AccessTokenInput,
 ) -> Result<AntigravityAccountUsage, AntigravityUsageCommandError> {
-    let (mut active_token, mut refreshed_tokens) = ensure_access_token(&token_input, false).await?;
-
-    let payload = match fetch_usage_with_token(remote, &active_token).await {
-        Ok(result) => result,
-        Err(error) if error.code == "ANTIGRAVITY_REAUTH_REQUIRED" => {
-            let (new_token, new_refreshed_tokens) = ensure_access_token(&token_input, true).await?;
-            active_token = new_token;
-            refreshed_tokens = new_refreshed_tokens;
-            fetch_usage_with_token(remote, &active_token).await?
+    let (active_token, mut refreshed_tokens) = ensure_access_token(&token_input, false).await?;
+    let mut payload = fetch_usage_with_token(remote, &active_token).await;
+    if matches!(&payload, Err(error) if error.code == QUOTA_UNAUTHORIZED)
+        && refreshed_tokens.is_none()
+    {
+        let (new_token, new_tokens) = ensure_access_token(&token_input, true).await?;
+        refreshed_tokens = new_tokens;
+        payload = fetch_usage_with_token(remote, &new_token).await;
+    }
+    let payload = payload.map_err(|error| {
+        if error.code == QUOTA_UNAUTHORIZED {
+            quota_auth_unavailable()
+        } else {
+            error
         }
-        Err(error) => return Err(error),
-    };
+    })?;
 
     Ok(AntigravityAccountUsage {
         plan_tier: payload.plan_tier,

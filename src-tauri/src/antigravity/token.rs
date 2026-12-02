@@ -1,5 +1,22 @@
+use crate::quota::refresh::RefreshFailureKind;
 use crate::quota::{do_refresh_antigravity_token, is_token_near_expiry};
 use crate::types::{AntigravityRefreshedTokens, AntigravityUsageCommandError};
+
+fn sign_in_required() -> AntigravityUsageCommandError {
+    AntigravityUsageCommandError {
+        code: "ANTIGRAVITY_REAUTH_REQUIRED".to_string(),
+        message: "Sign in again to refresh this Antigravity account.".to_string(),
+        retryable: false,
+    }
+}
+
+pub(super) fn quota_auth_unavailable() -> AntigravityUsageCommandError {
+    AntigravityUsageCommandError {
+        code: "ANTIGRAVITY_USAGE_AUTH_UNAVAILABLE".to_string(),
+        message: "Antigravity quota refresh is temporarily unavailable.".to_string(),
+        retryable: true,
+    }
+}
 
 #[derive(Debug, Clone)]
 pub(crate) struct AccessTokenInput {
@@ -15,38 +32,28 @@ pub(crate) async fn ensure_access_token(
     let near_expiry = is_token_near_expiry(&input.access_token);
     let is_empty = input.access_token.trim().is_empty();
 
-    if !force && !near_expiry && !is_empty {
+    let refresh_token = input
+        .refresh_token
+        .as_deref()
+        .map(str::trim)
+        .filter(|token| !token.is_empty());
+    if !force && !is_empty && (!near_expiry || refresh_token.is_none()) {
         return Ok((input.access_token.clone(), None));
     }
 
-    let rt = match &input.refresh_token {
-        Some(rt) if !rt.trim().is_empty() => rt.trim(),
-        _ => {
-            return Err(AntigravityUsageCommandError {
-                code: "ANTIGRAVITY_REAUTH_REQUIRED".to_string(),
-                message: "No refresh token available".to_string(),
-                retryable: false,
-            });
-        }
-    };
-
+    let rt = refresh_token.ok_or_else(sign_in_required)?;
     let refreshed = do_refresh_antigravity_token(rt, input.auth_method.as_deref())
         .await
-        .map_err(|e| AntigravityUsageCommandError {
-            code: "ANTIGRAVITY_REAUTH_REQUIRED".to_string(),
-            message: format!("Token refresh failed: {}", e),
-            retryable: false,
+        .map_err(|error| match error {
+            RefreshFailureKind::Rejected => sign_in_required(),
+            RefreshFailureKind::Unavailable => quota_auth_unavailable(),
         })?;
 
     let new_access_token = refreshed
         .get("access_token")
         .and_then(|v| v.as_str())
         .map(|s| s.to_string())
-        .ok_or_else(|| AntigravityUsageCommandError {
-            code: "ANTIGRAVITY_REAUTH_REQUIRED".to_string(),
-            message: "Response did not contain access_token".to_string(),
-            retryable: false,
-        })?;
+        .ok_or_else(quota_auth_unavailable)?;
 
     let new_refresh_token = refreshed
         .get("refresh_token")

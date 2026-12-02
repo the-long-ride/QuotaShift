@@ -1,6 +1,43 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { PointerReorderController, reorderIdsAtPointer } from "../../.test-build/pointer-reorder.js";
+import {
+  PointerReorderController,
+  reorderIdsAtPointer,
+} from "../../.test-build/pointer-reorder.js";
+
+test("pointer reorder falls back to available geometry when the source card disappears", () => {
+  const ids = ["source", "upper", "lower"];
+  const rects = [
+    { id: "lower", top: 100, bottom: 140 },
+    { id: "upper", top: 40, bottom: 80 },
+  ];
+  assert.deepEqual(reorderIdsAtPointer(ids, "source", rects, 90), ["upper", "source", "lower"]);
+  assert.deepEqual(reorderIdsAtPointer(ids, "missing", rects, 90), ids);
+  assert.deepEqual(reorderIdsAtPointer(["source"], "source", rects, 90), ["source"]);
+});
+
+test("pointer drag uses deferred geometry and releases ownership on cancel and finish", () => {
+  const c = new PointerReorderController();
+  const ids = ["a", "b"];
+  const rects = [
+    { id: "a", top: 0, bottom: 100, left: 0, right: 100 },
+    { id: "b", top: 0, bottom: 100, left: 100, right: 200 },
+  ];
+  assert.deepEqual(c.move(0, 0), { dragging: false, ids: [], sourceId: null });
+  c.begin("a", 17, 10, 30, ids);
+  assert.equal(c.ownsPointer(17), true);
+  assert.equal(c.ownsPointer(18), false);
+  assert.deepEqual(c.move(120, 30, rects).ids, ["b", "a"]);
+  c.cancel();
+  assert.equal(c.ownsPointer(17), false);
+  assert.deepEqual(c.finish(), { committedIds: null, sourceId: null });
+  assert.equal(c.consumeClickSuppression(), false);
+  c.begin("a", 22, 10, 30, ids, rects, 30, 10);
+  c.move(120, 30);
+  assert.deepEqual(c.finish().committedIds, ["b", "a"]);
+  assert.equal(c.consumeClickSuppression(), true);
+  assert.equal(c.consumeClickSuppression(), false);
+});
 
 const rects = [
   { id: "a", top: 0, bottom: 40 },

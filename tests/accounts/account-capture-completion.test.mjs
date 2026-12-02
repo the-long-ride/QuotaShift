@@ -3,6 +3,23 @@ import assert from "node:assert/strict";
 
 import { completeAccountCapture } from "../../.test-build/account/capture/capture-completion.js";
 
+test("capture confirmation reports plural and singular counts independently", () => {
+  const confirmations = [
+    [0, 2, "Codex accounts are already present in your account list."],
+    [2, 1, "Added 2 Codex accounts to your account list. 1 account was already present."],
+    [2, 0, "Added 2 Codex accounts to your account list."],
+  ];
+  for (const [addedCount, alreadyPresentCount, message] of confirmations) {
+    const events = [];
+    completeAccountCapture(
+      { platformName: "Codex", addedCount, alreadyPresentCount },
+      () => events.push("closed"),
+      (text) => events.push(text),
+    );
+    assert.deepEqual(events, ["closed", message]);
+  }
+});
+
 test("already-present capture closes the modal before showing a success toast", () => {
   const events = [];
 

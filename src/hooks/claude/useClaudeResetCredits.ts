@@ -162,7 +162,7 @@ export function useClaudeResetCredits(
         if (id === "claude-local" || status.account.authenticated === false) return false;
         const isTracked = accountId === id;
         if (hidden && !isTracked) return false;
-        return isTracked || isQuotaPollingEnabled("claude", id);
+        return isQuotaPollingEnabled("claude", id);
       });
       for (let index = 0; index < eligible.length; index++) {
         if (cancelled) return;

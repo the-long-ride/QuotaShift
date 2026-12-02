@@ -1,7 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { obfuscate, deobfuscate, parseOpenAiAuthClaims } from "../../.test-build/auth/auth.js";
+import {
+  obfuscate,
+  deobfuscate,
+  decodeJwtPayload,
+  decodeJwtProfile,
+  parseOpenAiAuthClaims,
+} from "../../.test-build/auth/auth.js";
 import { parseCodexLocalAuth } from "../../.test-build/codex/current-local-session.js";
 import { findCodexAccountMatch } from "../../.test-build/account/current-account.js";
 import {
@@ -23,6 +29,77 @@ function makeJwt(payload) {
   const body = Buffer.from(JSON.stringify(payload)).toString("base64url");
   return `${header}.${body}.sig`;
 }
+
+test("optional JWT claims reject malformed shapes and omit invalid organization rows", () => {
+  const claim = "https://api.openai.com/auth";
+  for (const payload of [null, [], "text"]) assert.equal(decodeJwtPayload(makeJwt(payload)), null);
+  for (const auth of ["bad", [], {}, { organizations: null }]) {
+    assert.equal(parseOpenAiAuthClaims(makeJwt({ [claim]: auth })), null);
+  }
+  assert.deepEqual(
+    parseOpenAiAuthClaims(
+      makeJwt({
+        [claim]: {
+          organizations: [
+            null,
+            { title: "missing identity" },
+            { id: " work ", title: " Team ", role: 5 },
+            { id: "other", role: " member ", is_default: false },
+          ],
+        },
+      }),
+    ),
+    {
+      chatgptAccountId: null,
+      chatgptPlanType: null,
+      chatgptUserId: null,
+      organizations: [
+        { id: "work", title: "Team", role: null },
+        { id: "other", title: null, role: "member", isDefault: false },
+      ],
+    },
+  );
+  assert.deepEqual(decodeJwtProfile(makeJwt({ avatar_url: ["bad"] })), {
+    email: null,
+    picture: null,
+    name: null,
+  });
+  assert.equal(
+    decodeJwtProfile(makeJwt({ "https://api.openai.com/profile": { picture: "fixture" } })).picture,
+    "fixture",
+  );
+});
+
+test("Codex usage merge retains consumed and undated credits while removing expired available grants", () => {
+  const now = Date.parse("2026-12-02T00:00:00Z");
+  const consumed = { id: "used", status: "used", expires_at: "2026-01-01T00:00:00Z" };
+  const undated = { id: "undated" };
+  const invalid = { id: "bad-date", expires_at: "unknown" };
+  const expired = { id: "expired", expires_at: "2026-01-01T00:00:00Z" };
+  const data = { credits: [consumed, undated, invalid, expired], available_count: 3 };
+  assert.deepEqual(pruneExpiredCodexResetCredits(data, now), {
+    credits: [consumed, undated, invalid],
+    available_count: 2,
+  });
+  const metadataOnly = { available_count: 0 };
+  assert.deepEqual(mergeCodexResetCredits(metadataOnly, data, now), metadataOnly);
+  assert.equal(mergeCodexResetCredits({}, undefined, now), null);
+  const entry = buildMergedCodexUsageEntry(
+    { rate_limit: "invalid" },
+    { resetCredits: metadataOnly },
+    now,
+  );
+  assert.deepEqual(entry.resetCredits, { ...metadataOnly, stale: true });
+  assert.equal(entry.primary, null);
+  assert.equal(
+    extractPriorCodexUsedPercent({ rate_limit: { secondary_window: { used_percent: 0 } } }),
+    0,
+  );
+  assert.equal(
+    extractPriorCodexUsedPercent({ primary: { used_percent: Infinity }, secondary: {} }),
+    null,
+  );
+});
 
 test("parseOpenAiAuthClaims decodes chatgpt_account_id, plan_type, user_id, and organizations", () => {
   const token = makeJwt({

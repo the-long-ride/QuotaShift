@@ -3,6 +3,24 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 
 import { normalizeClaudePreferences } from "../../.test-build/common/settings/claude-preferences.js";
+import {
+  parseStoredBoolean,
+  sanitizeClaudePollInterval,
+  sanitizeClaudeStopThreshold,
+} from "../../.test-build/common/settings/claude-preference-types.js";
+
+test("Claude preference validators accept stored values and recover from malformed limits", () => {
+  assert.equal(parseStoredBoolean("true", false), true);
+  assert.equal(parseStoredBoolean("false", true), false);
+  assert.equal(parseStoredBoolean("unknown", true), true);
+  assert.equal(sanitizeClaudePollInterval(" 1250 "), 1200);
+  assert.equal(sanitizeClaudePollInterval(NaN), 20);
+  assert.equal(sanitizeClaudePollInterval(null), 20);
+  assert.equal(sanitizeClaudeStopThreshold(" 88 "), 88);
+  assert.equal(sanitizeClaudeStopThreshold("invalid"), 98);
+  assert.equal(sanitizeClaudeStopThreshold(Infinity), 98);
+  assert.equal(sanitizeClaudeStopThreshold(null), 98);
+});
 
 const read = (path) => fs.readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
 

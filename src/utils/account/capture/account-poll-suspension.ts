@@ -2,7 +2,12 @@ export type AccountPollingProvider = "antigravity" | "codex";
 
 const STORAGE_KEY = "quotashift_auth_poll_suspensions_v1";
 
-type SuspensionState = Partial<Record<AccountPollingProvider, string[]>>;
+const SUSPENSION_KEYS = {
+  antigravity: "antigravityConfirmed",
+  codex: "codex",
+} as const satisfies Record<AccountPollingProvider, string>;
+
+type SuspensionState = Partial<Record<(typeof SUSPENSION_KEYS)[AccountPollingProvider], string[]>>;
 
 function getStorage(): Storage | null {
   try {
@@ -37,23 +42,25 @@ export function isAccountPollingSuspended(
   accountId: string,
 ): boolean {
   if (!accountId) return false;
-  return (readState()[provider] || []).includes(accountId);
+  return (readState()[SUSPENSION_KEYS[provider]] || []).includes(accountId);
 }
 
 export function suspendAccountPolling(provider: AccountPollingProvider, accountId: string): void {
   if (!accountId) return;
   const state = readState();
-  const ids = new Set(state[provider] || []);
+  const key = SUSPENSION_KEYS[provider];
+  const ids = new Set(state[key] || []);
   ids.add(accountId);
-  writeState({ ...state, [provider]: [...ids] });
+  writeState({ ...state, [key]: [...ids] });
 }
 
 export function resumeAccountPolling(provider: AccountPollingProvider, accountId: string): void {
   if (!accountId) return;
   const state = readState();
-  const current = state[provider] || [];
+  const key = SUSPENSION_KEYS[provider];
+  const current = state[key] || [];
   if (!current.includes(accountId)) return;
-  writeState({ ...state, [provider]: current.filter((id) => id !== accountId) });
+  writeState({ ...state, [key]: current.filter((id) => id !== accountId) });
 }
 
 export const ACCOUNT_POLL_SUSPENDED_ERROR =

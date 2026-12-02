@@ -1,6 +1,69 @@
 use super::*;
 use crate::antigravity_quota::enrich_pro_plus_plan_tier;
 
+#[tokio::test]
+async fn quota_endpoint_failures_do_not_require_reconnecting_a_working_account() {
+    use crate::antigravity_remote::AntigravityRemoteConfig;
+    use axum::{http::StatusCode, routing::post, Json, Router};
+    use serde_json::json;
+    use std::sync::atomic::{AtomicBool, Ordering};
+    use std::sync::Arc;
+
+    let blocked = Arc::new(AtomicBool::new(true));
+    let app = Router::new()
+        .route(
+            "/v1internal:loadCodeAssist",
+            post({
+                let blocked = Arc::clone(&blocked);
+                move || async move {
+                    let status = if blocked.load(Ordering::Relaxed) {
+                        StatusCode::FORBIDDEN
+                    } else {
+                        StatusCode::OK
+                    };
+                    (status, Json(json!({})))
+                }
+            }),
+        )
+        .route(
+            "/v1internal:retrieveUserQuotaSummary",
+            post(|| async { StatusCode::UNAUTHORIZED }),
+        )
+        .route(
+            "/v1internal:fetchAvailableModels",
+            post(|| async {
+                Json(json!({"models": {
+                    "gemini-pro": {"quotaInfo": {"remainingFraction": 0.8}}
+                }}))
+            }),
+        );
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let base_url = format!("http://{}", listener.local_addr().unwrap());
+    let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+    let remote = AntigravityRemoteClient::new(AntigravityRemoteConfig {
+        project_base_url: base_url.clone(),
+        quota_base_url: base_url,
+        ..AntigravityRemoteConfig::default()
+    })
+    .unwrap();
+    let credentials = AccessTokenInput {
+        access_token: "synthetic-access-token".to_string(),
+        refresh_token: None,
+        auth_method: None,
+    };
+
+    let failure = fetch_account_usage(&remote, credentials.clone())
+        .await
+        .unwrap_err();
+    assert_eq!(failure.code, "ANTIGRAVITY_USAGE_FORBIDDEN");
+
+    blocked.store(false, Ordering::Relaxed);
+    let usage = fetch_account_usage(&remote, credentials).await.unwrap();
+    assert_eq!(usage.quotas.len(), 1);
+    assert_eq!(usage.quotas[0].five_hour_percent, Some(80));
+    server.abort();
+}
+
 fn quota(
     model_id: &str,
     display_name: &str,

@@ -147,12 +147,10 @@ pub fn get_claude_account_statuses(
         }
 
         let suspended = suspended_counts.contains_key(&profile_key);
-        // Guardrails and monitoring override manual quota-poll exclusions; manual
-        // refreshes are never suppressed by the scheduled-poll preference.
+        // Guardrails and explicit refreshes bypass the scheduled-poll preference.
         if !force
             && !guardrails_active.unwrap_or(false)
             && refresh_account_id.is_none()
-            && !monitored_ids.contains(&account.id)
             && disabled_ids.contains(&account.id)
         {
             freshness_by_id.insert(account.id.clone(), idle_poll_interval_secs);

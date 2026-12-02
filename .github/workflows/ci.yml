@@ -111,7 +111,7 @@ jobs:
       - name: Frontend utility and security tests
         run: pnpm test
 
-      - name: Verify Code Coverage Gate (>= 85%)
+      - name: Verify Code Coverage Gate (95% frontend lines, branches, and functions)
         run: pnpm run test:coverage
 
       - name: Build frontend (tsc + vite)
