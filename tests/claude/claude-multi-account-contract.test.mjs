@@ -242,7 +242,7 @@ test("Claude account cards expose target-only manual refresh and disable it whil
   assert.match(tab, /refreshingAccountIds=\{refreshingAccountIds\}/);
   assert.match(tab, /onRefresh=\{onRefreshAccount\}/);
   assert.match(app, /refreshingAccountIds=\{refreshingClaudeAccountIds\}/);
-  assert.match(app, /onRefreshAccount=\{refreshClaudeAccountUsage\}/);
+  assert.match(app, /onRefreshAccount=\{usageAndOverlay\.refreshClaudeQuota\}/);
   assert.match(refreshHook, /runClaudeAccountRefresh\(/);
   assert.match(backend, /refresh_account_id:\s*Option<String>/);
   assert.match(backend, /target_account_id != account_id/);

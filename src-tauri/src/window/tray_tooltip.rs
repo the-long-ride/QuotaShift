@@ -68,7 +68,7 @@ fn format_antigravity_rows(rows: &[MonitoredTrayQuotaRow]) -> Vec<String> {
     )];
     if let Some(row) = third_party {
         lines.push(format_antigravity_row(
-            "Others",
+            "Claude",
             row.five_hour_percent,
             row.weekly_percent,
         ));
@@ -110,7 +110,7 @@ fn format_status_tooltip(status: &FullStatus) -> String {
     ];
     if let Some(quota) = third_party {
         lines.push(format_antigravity_row(
-            "Others",
+            "Claude",
             quota.five_hour_percent,
             quota.weekly_percent,
         ));
@@ -238,7 +238,7 @@ mod tests {
             format_tooltip_with_monitored(&empty_status(), Some(&info)),
             "Antigravity\nGemini: 5H - — | 7D - 80%"
         );
-        assert!(!format_tooltip_with_monitored(&empty_status(), None).contains("Others"));
+        assert!(!format_tooltip_with_monitored(&empty_status(), None).contains("Claude"));
     }
 
     #[test]
@@ -262,7 +262,7 @@ mod tests {
 
         assert_eq!(
             format_tooltip_with_monitored(&empty_status(), Some(&info)),
-            "Antigravity\nGemini: 5H - 100% | 7D - 83%\nOthers: 5H - 74% | 7D - 61%"
+            "Antigravity\nGemini: 5H - 100% | 7D - 83%\nClaude: 5H - 74% | 7D - 61%"
         );
     }
 

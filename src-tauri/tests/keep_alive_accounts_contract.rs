@@ -148,26 +148,36 @@ fn frontend_prefers_remote_grouped_weekly_quota_before_exact_worker_fallback() {
     let ops = repo_file("../src/utils/antigravity/app-antigravity-ops.ts");
     let app = repo_file("../src/App.tsx");
 
-    let helper_start = ops
-        .find("export const refreshAntigravityAccountsCloudFirst = async")
-        .expect("missing refreshAntigravityAccountsCloudFirst in app-antigravity-ops.ts");
-    let helper = &ops[helper_start..];
+    let wiring: String = ops.chars().filter(|c| !c.is_whitespace()).collect();
+    assert!(
+        wiring.contains(
+            "exportconstrefreshAntigravityAccountsCloudFirst=createAntigravityCloudRefresh(fetchAntigravityAccountQuota,refreshExactInternal,"
+        ) && wiring.contains("refreshExactAntigravityAccountsasrefreshExactInternal"),
+        "the cloud-first factory must receive the real remote request and exact worker"
+    );
+
+    let helper = repo_file("../src/utils/antigravity/quota/antigravity-cloud-refresh.ts");
+    let helper = helper
+        .split_once("export function createAntigravityCloudRefresh(")
+        .expect("missing cloud-first refresh factory")
+        .1;
     let cloud_call = helper
-        .find("fetchAntigravityAccountQuota")
+        .find("await fetchQuota(")
         .expect("cloud-first helper must request remote Antigravity quota");
     let exact_call = helper
-        .find("refreshExactAntigravityAccounts")
+        .find("await refreshExact(")
         .expect("cloud-first helper must retain exact worker fallback");
     assert!(
         cloud_call < exact_call,
         "remote quota summary must be attempted before launching an isolated Antigravity worker"
     );
     assert!(
-        helper.contains("exact_grouped"),
+        helper.contains("result.accuracy !== \"exact_grouped\""),
         "a grouped cloud summary must suppress the executable-dependent exact fallback"
     );
     assert!(
-        helper.contains("isAccountPollingSuspended"),
+        helper.contains("isSuspended = isAccountPollingSuspended")
+            && helper.contains("!isSuspended(\"antigravity\", account.id)"),
         "auth-suspended accounts must not fall through into the exact worker fallback"
     );
 

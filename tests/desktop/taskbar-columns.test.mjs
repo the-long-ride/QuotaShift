@@ -63,7 +63,7 @@ test("antigravity families become logo lines; other accounts get one line per wi
     buildTaskbarLines(sections).map((line) => [line.icon, line.values]),
     [
       ["gemini", [70, 30]],
-      ["claude-openai", [null, 55]],
+      ["claude", [null, 55]],
     ],
   );
   const single = buildTaskbarSections({

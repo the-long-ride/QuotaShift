@@ -6,6 +6,14 @@ type PoolQuota = AntigravityModelQuota | QuotaData;
 type VisiblePoolKey = "gemini" | "claude_gpt";
 type PoolKey = VisiblePoolKey | "argon";
 
+const CLAUDE_POOL_LABEL = "Claude Models";
+
+/** Older saved quotas and overlay snapshots can still contain the shared pool's original label. */
+export function normalizeAntigravityPoolLabel(label: string): string {
+  const legacy = /^claude\s*(?:&|and|\/)\s*(?:openai|gpt)(\s+models)?$/i.exec(label.trim());
+  return legacy ? (legacy[1] ? CLAUDE_POOL_LABEL : "Claude") : label;
+}
+
 export interface AggregatePoolsOptions {
   /** Free/Plus plans have no 5-hour window on the Gemini pool: keep only its weekly lane. */
   weeklyOnly?: boolean;
@@ -54,12 +62,11 @@ function classifyPool(quota: PoolQuota): PoolKey | null {
 function isBackendPool(quota: PoolQuota): boolean {
   if ("model" in quota) return true;
   const id = quota.modelId?.toLowerCase() ?? "";
-  const name = quota.displayName?.toLowerCase() ?? "";
+  const name = normalizeAntigravityPoolLabel(quota.displayName ?? "").toLowerCase();
   return (
     id.endsWith("_pool") ||
     name === "gemini models" ||
-    name === "claude and gpt models" ||
-    name === "claude & openai models" ||
+    name === CLAUDE_POOL_LABEL.toLowerCase() ||
     name === "argon models" ||
     name === "gemini 4 argon"
   );
@@ -70,7 +77,7 @@ function laneRefresh(lane: PoolState["fiveHour"]): string {
 }
 
 function toQuotaData(key: VisiblePoolKey, pool: PoolState, weeklyOnly: boolean): QuotaData {
-  const model = key === "gemini" ? "Gemini Models" : "Claude & OpenAI Models";
+  const model = key === "gemini" ? "Gemini Models" : CLAUDE_POOL_LABEL;
   const fallbackPercent = pool.fiveHour.percent ?? pool.weekly.percent ?? 0;
   const refreshTime = laneRefresh(weeklyOnly ? pool.weekly : pool.fiveHour);
 

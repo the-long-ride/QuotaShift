@@ -1,3 +1,4 @@
+import { QuotaRefreshFrame } from "../common/accounts/QuotaRefreshFeedback";
 import React from "react";
 import { OverlayResetBadge } from "./OverlayResetBadge";
 import { useQuotaPercentMode } from "../../hooks/desktop/useQuotaPercentMode";
@@ -49,11 +50,13 @@ export const OverlayCircleNode: React.FC<OverlayCircleNodeProps> = ({
       data-provider={data.provider}
       data-usage-tone={telemetry.summaryTone}
       aria-label={data.label || data.provider}
+      aria-busy={data.refreshFeedback?.phase === "loading" || undefined}
       onMouseEnter={(event) => onHover(data, event.currentTarget)}
       onMouseMove={(event) => onHover(data, event.currentTarget)}
       onMouseLeave={onLeave}
       onContextMenu={(event) => onContextMenu?.(data, event.currentTarget, event)}
     >
+      <QuotaRefreshFrame feedback={data.refreshFeedback} />
       <svg
         className="overlay-circle-ring"
         width={RING_BOX_SIZE}

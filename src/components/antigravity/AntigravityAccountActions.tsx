@@ -5,6 +5,7 @@ import { ReauthenticateAccountButton } from "../common/accounts/ReauthenticateAc
 import { TrackCurrentAccountIcon } from "../common/dialogs/TrackCurrentAccountIcon";
 import { ApplyAccountIcon } from "../common/icons/ApplyAccountIcon";
 import { CompactRefreshIcon } from "../common/icons/CompactRefreshIcon";
+import { useQuotaRefreshState } from "../common/accounts/QuotaRefreshFeedback";
 import { AccountQuotaPollingSwitch } from "../common/accounts/AccountQuotaPollingSwitch";
 
 interface AntigravityAccountActionsProps {
@@ -28,6 +29,8 @@ export const AntigravityAccountActions: React.FC<AntigravityAccountActionsProps>
   onApply,
   onDelete,
 }) => {
+  const refresh = useQuotaRefreshState("antigravity", account.id);
+  const isRefreshing = cache?.loading || refresh?.phase === "loading";
   const showReauthenticate = isAccountPollingSuspended("antigravity", account.id);
 
   return (
@@ -48,12 +51,12 @@ export const AntigravityAccountActions: React.FC<AntigravityAccountActionsProps>
       {showReauthenticate && <ReauthenticateAccountButton onReauthenticate={onReauthenticate} />}
       <button
         type="button"
-        className={`codex-card-refresh-btn${cache?.loading ? " spinning" : ""}`}
+        className={`codex-card-refresh-btn${isRefreshing ? " spinning" : ""}`}
         onClick={(event) => {
           event.stopPropagation();
           onRefreshQuota(account);
         }}
-        disabled={cache?.loading}
+        disabled={isRefreshing}
         data-tooltip="Refresh quota for this account"
         aria-label={`Refresh quota for ${account.label || account.email || account.id}`}
       >

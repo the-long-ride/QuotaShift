@@ -46,7 +46,7 @@ test("weekly-only legacy Gemini quotas use the sole reported window and omit ret
         weeklyOnly: true,
       },
       {
-        model: "Claude & OpenAI Models",
+        model: "Claude Models",
         fiveHourPercent: 25,
         weeklyPercent: undefined,
         weeklyReset: undefined,
@@ -67,7 +67,7 @@ test("Antigravity preserves a reported pool with missing windows as unavailable"
   assert.equal(pool.weeklyDisabled, undefined);
 });
 
-test("aggregateCloudQuotasIntoPools groups quotas into Gemini and Claude/OpenAI pools", () => {
+test("aggregateCloudQuotasIntoPools groups quotas into Gemini and Claude pools", () => {
   const quotas = [
     {
       modelId: "gemini-2.5-pro",
@@ -98,7 +98,7 @@ test("aggregateCloudQuotasIntoPools groups quotas into Gemini and Claude/OpenAI 
   assert.equal(gemini.weeklyPercent, 85);
   assert.equal(gemini.refreshTime, "2026-09-10T12:00:00Z");
 
-  const claude = pools.find((p) => p.model === "Claude & OpenAI Models");
+  const claude = pools.find((p) => p.model === "Claude Models");
   assert.ok(claude);
   assert.equal(claude.fiveHourPercent, 50);
   assert.equal(claude.weeklyPercent, 60);

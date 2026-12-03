@@ -1,5 +1,5 @@
 QuotaShift — AI Support Guide
-Guide verified against app version: 1.3.5
+Guide verified against app version: 1.3.6
 Repository: https://github.com/the-long-ride/QuotaShift
 Author: https://github.com/the-long-ride
 Issues: https://github.com/the-long-ride/QuotaShift/issues
@@ -26,6 +26,10 @@ Version resolution protocol for AI assistants:
 Release maintenance rule:
 - Every tagged QuotaShift release should contain the llm.txt that matches that release.
 - main/llm.txt represents current repository behavior and may be newer than an installed release.
+
+V1.3.6 QUOTA REFRESH FEEDBACK AND ANTIGRAVITY CLAUDE POOL
+- Manual Refresh and Refresh All show per-account loading. Only a fresh quota result sends a light clockwise around the account's outline once in one second on dashboard, overlay, Windows taskbar, and hover cards. The Glass taskbar uses shiny white; other surfaces use burnt orange. A failure, cached-only result, or scheduled poll does not show the effect; reduced-motion mode shows a brief static outline. Codex API-key spending snapshots are separate from subscription quota windows.
+- Antigravity's Claude Models pool shows Claude branding only. Existing quota pool IDs and older input labels remain compatible; standalone Codex is unchanged.
 
 V1.3.5 ANTIGRAVITY QUOTA REFRESH AND RETRY HANDLING
 - Use the offered model catalog as the quota membership boundary. Keep disabled or exhausted quota values, including reset-only `quotaInfo`, for models that remain offered, and preserve cached/saved quota according to source freshness when refresh data is incomplete.

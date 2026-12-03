@@ -4,6 +4,7 @@ import {
   isArgonPoolModel,
   isGeminiOnlyPool,
   isHiddenPoolModel,
+  normalizeAntigravityPoolLabel,
 } from "../../utils/antigravity/quota/antigravity-quota";
 import React from "react";
 import type { QuotaData, AntigravityModelQuota } from "../../utils/common/types";
@@ -33,6 +34,7 @@ export const AntigravityQuotaRows: React.FC<AntigravityQuotaRowsProps> = ({
     <div className={geminiOnly ? "codex-card-limits" : "codex-card-limits antigravity-quota-list"}>
       {validQuotas.map((quota, index) => {
         const isArgon = isArgonPoolModel(quota.model);
+        const modelLabel = normalizeAntigravityPoolLabel(quota.model ?? "");
         const fiveKnown = quota.fiveHourPercent !== undefined && quota.fiveHourPercent !== null;
         const weeklyKnown = quota.weeklyPercent !== undefined && quota.weeklyPercent !== null;
         const fiveReset = formatCardResetLabel(
@@ -84,13 +86,13 @@ export const AntigravityQuotaRows: React.FC<AntigravityQuotaRowsProps> = ({
           >
             {!geminiOnly && (
               <div className="quota-item-header">
-                <span className="quota-model-name" data-tooltip={quota.model}>
-                  <span className="label-full">{quota.model}</span>
+                <span className="quota-model-name" data-tooltip={modelLabel}>
+                  <span className="label-full">{modelLabel}</span>
                   {isArgon ? (
                     <span className="label-compact">Argon</span>
                   ) : (
                     <span className="label-compact model-icon-compact">
-                      <ModelPoolIcon model={quota.model} />
+                      <ModelPoolIcon model={modelLabel} />
                     </span>
                   )}
                 </span>

@@ -200,7 +200,7 @@
   opacity: 0.55;
 }
 
-/* Family logos (Gemini, Claude + OpenAI) on taskbar lines and in the hover card. */
+/* Family logos (Gemini and Claude) on taskbar lines and in the hover card. */
 .taskbar-line-icon {
   display: inline-flex;
   align-items: center;

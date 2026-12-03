@@ -25,6 +25,7 @@ import { AccountUsageMeter } from "./ClaudeAccountUsageMeter";
 import { ClaudeUnauthenticatedCardBody } from "./ClaudeUnauthenticatedCardBody";
 import { AccountQuotaPollingSwitch } from "../common/accounts/AccountQuotaPollingSwitch";
 import { accountInitial } from "../../utils/common/accounts/account-initial";
+import { AccountQuotaRefreshFrame } from "../common/accounts/QuotaRefreshFeedback";
 import type { ClaudeAccountCardsProps } from "./claude-account-card-helpers";
 
 export const ClaudeAccountCards: React.FC<ClaudeAccountCardsProps> = ({
@@ -97,6 +98,7 @@ export const ClaudeAccountCards: React.FC<ClaudeAccountCardsProps> = ({
               id={`claude-account-${account.id}`}
               className={`account-card claude-account-card${monitored ? " monitored" : ""}${status.suspended ? " claude-account-card--suspended" : ""}${!isAuthenticated ? " claude-account-card--unauthenticated" : ""}${isDragging ? " account-card--dragging" : ""}`}
               data-sortable-account-id={account.id}
+              aria-busy={isRefreshing || undefined}
               onClick={(event) => {
                 if (reorder?.consumeClickSuppression()) event.stopPropagation();
               }}
@@ -107,6 +109,7 @@ export const ClaudeAccountCards: React.FC<ClaudeAccountCardsProps> = ({
                   : undefined
               }
             >
+              <AccountQuotaRefreshFrame provider="claude" accountId={account.id} />
               <div className="claude-card-header">
                 {reorder && (
                   <CardDragHandle

@@ -163,6 +163,7 @@ pub fn run() {
             claude_monitor::remove_claude_statusline_bridge,
             claude_monitor::get_claude_monitor_status,
             claude_monitor::get_claude_account_statuses,
+            claude_monitor::refresh_claude_account_usage,
             claude_monitor::get_claude_reset_credits,
             claude_monitor::set_claude_features_enabled,
             claude_monitor::get_current_claude_config_dir,

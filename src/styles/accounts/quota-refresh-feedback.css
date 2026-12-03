@@ -1,0 +1,109 @@
+/* The effect is a separate masked outline. Existing card fills, badges and borders stay intact. */
+.quota-refresh-feedback {
+  border-radius: inherit;
+  inset: 0;
+  pointer-events: none;
+  position: absolute;
+  z-index: 2;
+}
+
+/* A typed angle sweeps the beam clockwise without rotating the outline. */
+@property --quota-refresh-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+.quota-refresh-feedback[data-phase="success"]::after {
+  animation: quota-refresh-success-lap 1000ms linear 1 both;
+  animation-delay: var(--quota-refresh-elapsed, 0ms);
+  background: conic-gradient(
+    from var(--quota-refresh-angle),
+    transparent 0deg 305deg,
+    color-mix(in srgb, var(--quota-refresh-beam-color, #c45b24) 45%, transparent) 337deg,
+    var(--quota-refresh-beam-color, #c45b24) 352deg,
+    transparent 360deg
+  );
+  border-radius: inherit;
+  content: "";
+  inset: 0;
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  padding: 1px;
+  position: absolute;
+}
+
+/* Glow the finished outline, not the gradient inside its mask. */
+.taskbar-root[data-overlay-theme="glassmorphism"]
+  .taskbar-col
+  > .quota-refresh-feedback[data-phase="success"] {
+  --quota-refresh-beam-color: #fff;
+  filter: drop-shadow(0 0 2px #fff);
+}
+
+/* Main cards already show loading on their refresh controls. The HUD needs its own indicator. */
+:not(.account-card) > .quota-refresh-feedback[data-phase="loading"]::after {
+  animation: quota-refresh-spinner 0.9s linear infinite;
+  border: 1px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  content: "";
+  height: 7px;
+  inset-block-start: 3px;
+  inset-inline-end: 3px;
+  position: absolute;
+  width: 7px;
+}
+
+.overlay-circle-node > .quota-refresh-feedback {
+  border-radius: 50%;
+}
+
+.quota-refresh-status {
+  clip-path: inset(50%);
+  height: 1px;
+  overflow: hidden;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
+}
+
+@keyframes quota-refresh-spinner {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@keyframes quota-refresh-success-lap {
+  from {
+    --quota-refresh-angle: 0turn;
+    opacity: 0;
+  }
+  8%,
+  92% {
+    opacity: 1;
+  }
+  to {
+    --quota-refresh-angle: 1turn;
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .quota-refresh-feedback[data-phase="success"]::after {
+    animation: none;
+    background: var(--quota-refresh-beam-color, #c45b24);
+  }
+
+  .taskbar-root[data-overlay-theme="glassmorphism"]
+    .taskbar-col
+    > .quota-refresh-feedback[data-phase="success"] {
+    filter: none;
+  }
+
+  :not(.account-card) > .quota-refresh-feedback[data-phase="loading"]::after {
+    animation: none;
+  }
+}

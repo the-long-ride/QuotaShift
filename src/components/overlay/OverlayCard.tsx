@@ -1,3 +1,4 @@
+import { QuotaRefreshFrame } from "../common/accounts/QuotaRefreshFeedback";
 import { useQuotaPercentMode } from "../../hooks/desktop/useQuotaPercentMode";
 import { OverlayResetBadge } from "./OverlayResetBadge";
 import { quotaPercentDisplay } from "../../utils/common/settings/quota-percent-mode";
@@ -8,7 +9,6 @@ import {
 import React from "react";
 import { ClaudeLogo } from "../claude/ClaudeLogo";
 import { ClaudeStackedAvatar } from "../claude/ClaudeStackedAvatar";
-import { OverlayDualLogoDash } from "./OverlayDualLogoDash";
 import { GeminiFourLogo } from "../common/icons/ModelLogos";
 import { accountInitial, showsClaudeMark } from "../../utils/common/accounts/account-initial";
 import { OverlayAccountData } from "./OverlayApp";
@@ -134,13 +134,7 @@ export const FamilyCol: React.FC<{
           ) : label.toLowerCase().includes("gemini") ? (
             <GeminiLogo size={13} />
           ) : (
-            <div className="overlay-dual-logo">
-              <ClaudeLogo size={12} className="overlay-claude-logo" />
-              <span className="overlay-logo-sep">
-                <OverlayDualLogoDash />
-              </span>
-              <OpenAILogo size={12} />
-            </div>
+            <ClaudeLogo size={12} className="overlay-claude-logo" />
           )}
         </div>
       )}
@@ -189,7 +183,12 @@ export const OverlayCard: React.FC<OverlayCardProps> = ({
   const cardClass = `glass-card glass-card--${data.provider}${hasRows && !geminiOnly ? " glass-card--wide" : ""}`;
 
   return (
-    <div className={cardClass} data-provider={data.provider}>
+    <div
+      className={cardClass}
+      data-provider={data.provider}
+      aria-busy={data.refreshFeedback?.phase === "loading" || undefined}
+    >
+      <QuotaRefreshFrame feedback={data.refreshFeedback} />
       <div className="overlay-avatar-wrap">
         {tierText && (
           <span className="overlay-tier-badge" data-tier={tierBadgeSlug(tierText)}>

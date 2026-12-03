@@ -46,6 +46,7 @@ test("family row tooltip is prefixed with the family", () => {
     overlayBarTooltip(data, "row:0:weekly", now),
     "Gemini Weekly usage limit - disabled",
   );
+  assert.equal(overlayBarTooltip(data, "row:1:five", now), "Claude 5 hrs usage limit - ready now");
 });
 
 test("fallback bars and the Claude context bar", () => {

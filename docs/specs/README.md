@@ -1,6 +1,6 @@
 # QuotaShift Software Specifications
 
-Engineering and AI-agent reference for the current source tree. Incrementally synchronized for **v1.3.5** on **2026-12-02**. See [INDEX.md](INDEX.md) for the machine-indexed specification graph.
+Engineering and AI-agent reference for the current source tree. Incrementally synchronized for **v1.3.6** on **2026-12-03**. See [INDEX.md](INDEX.md) for the machine-indexed specification graph.
 
 | # | File | Scope |
 | --- | --- | --- |
@@ -18,9 +18,13 @@ Engineering and AI-agent reference for the current source tree. Incrementally sy
 
 - `docs/superpowers/specs/2026-09-21-v1-1-1-as-built-sync.md` (v1.1.1 As-Built Specification, retained locally if present)
 
-The specification set was incrementally rechecked for the v1.3.5 Antigravity quota/auth/retry changes, tray reporting, and release-version alignment. The prior whole-repository inventory remains recorded separately in `.sync-state.json`; this scoped update does not advance its global baseline. When documentation and source disagree, the current source is authoritative.
+The v1.3.6 documentation update covers manual refresh feedback, Claude-only branding in Antigravity, and release-version alignment. The prior whole-repository inventory remains recorded separately in `.sync-state.json`; this scoped update does not advance its global baseline. When documentation and source disagree, the current source is authoritative.
 
 **Reading order:** [INDEX](INDEX.md) → 01 → 09. **User setup/manual:** `GUIDELINE.md`.
+
+## v1.3.6 implementation status
+
+Manual account refreshes report loading separately per account and show a one-second clockwise border sweep only after a fresh quota result. The Glass taskbar uses a shiny white beam instead of burnt orange. The Antigravity Claude Models pool shows Claude-only branding without changing saved pool identifiers. See [provider monitoring](03-provider-monitoring-and-switching.md) and [desktop shell](04-desktop-shell-and-overlay.md) for the exact behavior.
 
 ## v1.3.5 implementation status
 

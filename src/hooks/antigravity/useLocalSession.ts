@@ -1,6 +1,11 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { invoke } from "@tauri-apps/api/core";
-import { AntigravityAccount, LocalAntigravitySession, FullStatus } from "../../utils/common/types";
+import {
+  AntigravityAccount,
+  LocalAntigravitySession,
+  FullStatus,
+  AntigravityModelQuota,
+} from "../../utils/common/types";
 import { deobfuscate, obfuscate } from "../../utils/auth/auth";
 import {
   loadLocalAntigravitySession,
@@ -10,6 +15,7 @@ import {
   normalizeEmail,
   normalizeLocalSessionQuotas,
 } from "../../utils/antigravity/local-antigravity-session";
+import { hasAntigravityQuotaObservation } from "../../utils/antigravity/quota/antigravity-quota-observation";
 import { aggregateCloudQuotasIntoPools } from "../../utils/antigravity/quota/antigravity-quota";
 import { extractAntigravitySessionAccount } from "../../utils/antigravity/current-local-session";
 
@@ -24,7 +30,7 @@ export const useLocalSession = () => {
     async (sessionOverride?: LocalAntigravitySession) => {
       const session = sessionOverride || localAntigravitySessionRef.current;
       const captured = session.capturedAccount;
-      if (!captured?.token) return;
+      if (!captured?.token) return false;
       try {
         const rawToken = deobfuscate(captured.token);
         const rawRefreshToken = captured.refreshToken
@@ -56,10 +62,12 @@ export const useLocalSession = () => {
             saveLocalAntigravitySession(next);
             return next;
           });
+          return (res.quotas as AntigravityModelQuota[]).some(hasAntigravityQuotaObservation);
         }
       } catch (e) {
         console.warn("Could not fetch remote usage for local session:", e);
       }
+      return false;
     },
     [],
   );
@@ -97,11 +105,12 @@ export const useLocalSession = () => {
           forceRefreshQuota || diskChanged || normalizedPreviousQuotas.length === 0 || isExpired;
 
         if (shouldRefresh && target.capturedAccount?.token) {
-          await refreshLocalSessionQuota(target);
+          return await refreshLocalSessionQuota(target);
         }
       } catch (e) {
         console.warn("Failed to sync local Antigravity session from disk:", e);
       }
+      return false;
     },
     [refreshLocalSessionQuota],
   );

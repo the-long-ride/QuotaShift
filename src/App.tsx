@@ -20,6 +20,7 @@ import { Tooltip } from "./components/common/Tooltip";
 import { useAppCoordinator } from "./hooks/app/useAppCoordinator";
 import { AppModals } from "./components/app/AppModals";
 import { AppTabBar } from "./components/app/AppTabBar";
+import { provideQuotaRefreshFeedback } from "./components/common/accounts/QuotaRefreshFeedback";
 import { useApplyAccountRequest } from "./hooks/app/tracking/useApplyAccountRequest";
 export const App: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState("");
@@ -79,7 +80,6 @@ export const App: React.FC = () => {
     accountOps,
     backups,
     bootstrap,
-    refreshAntigravityAccountsCloudFirst,
   } = coord;
   const { poolRoutingEnabled, poolRoutingBusy, routerStatus, handleToggleCodexPoolRouting } =
     codexRouter;
@@ -108,7 +108,6 @@ export const App: React.FC = () => {
     claudeAutoStopArmed,
     handleResumeClaudeAccount,
     refreshingClaudeAccountIds,
-    refreshClaudeAccountUsage,
     handleReorderClaudeAccounts,
     handleRenameClaudeAccount,
   } = claudeMonitor;
@@ -143,10 +142,10 @@ export const App: React.FC = () => {
     applyAntigravity: accountOps.handleApplyAntigravityAccount,
     applyCodex: handleApplyCodexAccount,
   });
-  useGlobalShortcuts(handleToggleOverlay, () => bootstrap.triggerRefresh(true));
+  useGlobalShortcuts(handleToggleOverlay, () => bootstrap.triggerRefresh(true, true));
   const { trackedAccountId, trackedProvider, handleTrackClaude } = usageAndOverlay;
 
-  return (
+  const app = (
     <div className="app-container" data-card-mode={cardLayoutMode}>
       <Header
         updateAvailable={bootstrap.updateAvailable}
@@ -160,7 +159,7 @@ export const App: React.FC = () => {
         idlePollInterval={idlePollInterval}
         onIdlePollIntervalChange={handleIdlePollIntervalChange}
         isRefreshing={bootstrap.isRefreshing}
-        onRefresh={() => bootstrap.triggerRefresh(true)}
+        onRefresh={() => bootstrap.triggerRefresh(true, true)}
         onExportBackup={backups.handleExportBackup}
         onImportBackup={backups.handleImportBackup}
         onExportCredentials={backups.handleExportCredentials}
@@ -213,7 +212,7 @@ export const App: React.FC = () => {
             onTrack={usageAndOverlay.handleTrackAntigravityAccount}
             onTrackCurrentAccount={accountOps.handleTrackCurrentAntigravityAccount}
             isTrackingCurrentAccount={accountOps.trackingCurrentProvider === "antigravity"}
-            onRefreshQuota={(acc) => refreshAntigravityAccountsCloudFirst([acc], true)}
+            onRefreshQuota={usageAndOverlay.refreshAntigravityQuota}
             onSwitchBest={accountOps.handleSwitchBestAntigravity}
             onReorder={handleReorderAntigravity}
             onAddAccountClick={() => setAddAgOpen(true)}
@@ -247,7 +246,7 @@ export const App: React.FC = () => {
               setActiveCodexId(acc.id);
               localStorage.setItem(CODEX_ACTIVE_ID_KEY, acc.id);
             }}
-            onRefresh={(acc) => usageAndOverlay.fetchAccountUsage(acc, true)}
+            onRefresh={usageAndOverlay.refreshCodexQuota}
             onSwitchBest={handleSwitchBestCodex}
             onReorder={handleReorderCodex}
             onAddAccountClick={() => setIsCodexModalOpen(true)}
@@ -287,7 +286,7 @@ export const App: React.FC = () => {
             trackedAccountId={trackedAccountId}
             trackedAccountIds={usageAndOverlay.trackedIds.claude}
             refreshingAccountIds={refreshingClaudeAccountIds}
-            onRefreshAccount={refreshClaudeAccountUsage}
+            onRefreshAccount={usageAndOverlay.refreshClaudeQuota}
             onResumeAccount={handleResumeClaudeAccount}
             onReorder={handleReorderClaudeAccounts}
             onRenameAccount={handleRenameClaudeAccount}
@@ -318,4 +317,5 @@ export const App: React.FC = () => {
       <Tooltip />
     </div>
   );
+  return provideQuotaRefreshFeedback(app, usageAndOverlay.refreshFeedback);
 };

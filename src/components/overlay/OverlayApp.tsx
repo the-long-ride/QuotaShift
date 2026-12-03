@@ -115,9 +115,8 @@ export const OverlayApp: React.FC = () => {
   }, []);
 
   const cardsRef = useRef<OverlayAccountData[]>([]);
-  const { data, setData, avatarError, setAvatarError } = useOverlayDataAndWindow(
-    lastWindowPosRef,
-    () => updateMonitorBoundsRef.current(),
+  const { data, avatarError, setAvatarError } = useOverlayDataAndWindow(lastWindowPosRef, () =>
+    updateMonitorBoundsRef.current(),
   );
 
   const cards = listOverlayAccounts(data);
@@ -134,7 +133,6 @@ export const OverlayApp: React.FC = () => {
     handleHideOverlay,
   } = useOverlayContextMenu({
     data,
-    setData,
     clearHover,
     menuRef,
     cards,

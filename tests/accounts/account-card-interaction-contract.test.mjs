@@ -22,7 +22,7 @@ test("CodexTab uses double-click to monitor and single-click does nothing", () =
   // Double click monitors through onTrack
   assert.match(code, /const handleCardDoubleClick = \(account: CodexAccount\) => \{/);
   assert.match(code, /onTrack\(account\)/);
-  assert.match(code, /onDoubleClick=\{.*handleCardDoubleClick/);
+  assert.match(code, /onDoubleClick=\{.*onCardDoubleClick/);
 
   // Email copy handler and tooltip
   assert.match(code, /const handleCopyEmail = async \(id: string, email: string/);
@@ -111,7 +111,7 @@ test("AntigravityAccountActions uses codex-card-refresh-btn matching Codex", () 
   assert.doesNotMatch(code, />\s*Working…\s*</);
   assert.match(
     code,
-    /className=\{`codex-card-refresh-btn\$\{cache\?\.loading \? " spinning" : ""\}`\}/,
+    /className=\{`codex-card-refresh-btn\$\{isRefreshing \? " spinning" : ""\}`\}/,
   );
   assert.match(code, /<CompactRefreshIcon \/>/);
   assert.match(

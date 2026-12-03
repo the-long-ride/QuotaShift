@@ -28,7 +28,7 @@ test("unapplied accounts preserve cloud-only quota without preparing exact worke
     source.indexOf("if (appliedAccounts.length === 0)"),
     source.indexOf("const validRequests = appliedAccounts"),
   );
-  assert.match(emptyGate, /return;/);
+  assert.match(emptyGate, /return successful;/);
   assert.doesNotMatch(emptyGate, /preparing_profile|refresh_antigravity_accounts_exact/);
   assert.match(emptyGate, /if \(allowCloudFallback && fetchQuotaFn\)/);
 });

@@ -42,7 +42,9 @@ const { isWeeklyOnlyAntigravityPlan } = load(
 );
 const { AntigravityQuotaRows } = load("src/components/antigravity/AntigravityQuotaRows.tsx");
 const { OverlayCard } = load("src/components/overlay/OverlayCard.tsx");
+const { QuotaRefreshFrame } = load("src/components/common/accounts/QuotaRefreshFeedback.tsx");
 const { TaskbarColumn } = load("src/components/taskbar/TaskbarColumn.tsx");
+const { TaskbarTooltipCard } = load("src/components/taskbar/TaskbarTooltipCard.tsx");
 const { resolveAntigravityCardDisplay } = load(
   "src/components/antigravity/modal/antigravity-card-helpers.ts",
 );
@@ -138,21 +140,33 @@ test("grouped cloud summary also checks model availability before aggregation", 
   );
 });
 
-test("both available pools keep family headings and icons across displays", () => {
+test("legacy Claude pool uses Claude-only labels and icons across displays", () => {
   const quotas = [
     { model: "Gemini Models", fiveHourPercent: 80, weeklyPercent: 40 },
     { model: "Claude & OpenAI Models", fiveHourPercent: 60, weeklyPercent: 30 },
   ];
   const markup = renderToStaticMarkup(React.createElement(AntigravityQuotaRows, { quotas }));
   assert.equal((markup.match(/class="quota-item-header"/g) || []).length, 2);
+  assert.match(markup, /data-tooltip="Claude Models"/);
+  assert.match(markup, /viewBox="0 0 100 100"/);
+  assert.doesNotMatch(markup, /OpenAI|viewBox="0 0 512 512"/);
   const rows = buildAntigravityOverlayRows([
     gemini,
     { ...gemini, modelId: "claude_pool", displayName: "Claude & OpenAI Models", family: "claude" },
   ]);
-  const [column] = buildTaskbarColumns({ provider: "antigravity", label: "Test", quotaRows: rows });
+  assert.deepEqual(
+    rows.map((row) => row.label),
+    ["Gemini", "Claude"],
+  );
+  const [column] = buildTaskbarColumns({
+    provider: "antigravity",
+    label: "Test",
+    quotaRows: [rows[0], { ...rows[1], label: "Claude & OpenAI" }],
+  });
+  assert.equal(column.details.sections[1].title, "Claude");
   assert.deepEqual(
     column.lines.map((line) => line.icon),
-    ["gemini", "claude-openai"],
+    ["gemini", "claude"],
   );
   const overlay = renderToStaticMarkup(
     React.createElement(OverlayCard, {
@@ -164,6 +178,30 @@ test("both available pools keep family headings and icons across displays", () =
   );
   assert.ok(overlay.includes("glass-card--wide"));
   assert.equal((overlay.match(/class="overlay-family-logo"/g) || []).length, 2);
+  assert.match(overlay, /class="overlay-claude-logo"/);
+  assert.doesNotMatch(overlay, /viewBox="0 0 512 512"/);
+  const taskbar = renderToStaticMarkup(
+    React.createElement(TaskbarColumn, {
+      column,
+      onClick: () => {},
+      onMouseEnter: () => {},
+      onMouseLeave: () => {},
+    }),
+  );
+  assert.match(taskbar, /class="taskbar-claude-logo"/);
+  assert.doesNotMatch(taskbar, /viewBox="0 0 512 512"/);
+
+  const tooltip = renderToStaticMarkup(
+    React.createElement(TaskbarTooltipCard, { details: column.details }),
+  );
+  assert.match(tooltip, /class="taskbar-claude-logo"/);
+  assert.doesNotMatch(tooltip, /OpenAI|viewBox="0 0 512 512"/);
+
+  const [codex] = buildTaskbarColumns({ provider: "codex", label: "Codex" });
+  const codexTooltip = renderToStaticMarkup(
+    React.createElement(TaskbarTooltipCard, { details: codex.details }),
+  );
+  assert.match(codexTooltip, /viewBox="0 0 512 512"/);
 });
 test("local exact Gemini pool preserves missing weekly values and disabled resets", () => {
   const rows = buildAntigravityOverlayRows([
@@ -217,7 +255,7 @@ test("hidden Argon pool: Pro drops the Argon weekly pool and Ultra no longer mer
     proPools.map((p) => [p.model, p.fiveHourPercent, p.weeklyPercent]),
     [
       ["Gemini Models", 80, 40],
-      ["Claude & OpenAI Models", 60, 30],
+      ["Claude Models", 60, 30],
     ],
   );
 
@@ -329,7 +367,7 @@ test("overlay hides the Argon pool when building rows from cloud quotas", () => 
   ]);
   assert.deepEqual(
     rows.map((row) => row.label),
-    ["Gemini", "Claude & OpenAI"],
+    ["Gemini", "Claude"],
   );
 });
 
@@ -380,7 +418,7 @@ test("taskbar with >2 pools shows Argon in a right-side column with divider, Gem
   const [column] = buildTaskbarColumns({ provider: "antigravity", label: "Pro", quotaRows: rows });
   assert.deepEqual(
     column.lines.map((line) => line.icon),
-    ["gemini", "claude-openai"],
+    ["gemini", "claude"],
   );
   assert.equal(column.argonWeeklyPercent, 75);
   assert.equal(column.details.sections[2].title, "Argon");
@@ -463,7 +501,7 @@ test("TaskbarColumn in vertical mode hides Antigravity pool icons and omits % on
     argonWeeklyPercent: 100,
     lines: [
       { key: "g", icon: "gemini", values: [97, 99], minValue: 97 },
-      { key: "c", icon: "claude-openai", values: [100, null], minValue: 100 },
+      { key: "c", icon: "claude", values: [100, null], minValue: 100 },
       { key: "w", label: "7D", values: [13], minValue: 13 },
     ],
     details: { label: "Test", email: "test@example.com", sections: [] },
@@ -494,7 +532,7 @@ test("TaskbarColumn in vertical mode hides Antigravity pool icons and omits % on
   assert.ok(verticalMarkup.includes(">87%<"));
 });
 
-test("weekly-only plans keep the Claude & OpenAI pool's 5-hour lane and only trim Gemini", () => {
+test("weekly-only plans keep the Claude pool's 5-hour lane and only trim Gemini", () => {
   const raw = [
     {
       family: "gemini",
@@ -520,7 +558,7 @@ test("weekly-only plans keep the Claude & OpenAI pool's 5-hour lane and only tri
   assert.equal(isWeeklyOnlyAntigravityPlan("Standard"), false);
 });
 
-test("a weekly-only Gemini pool next to the Claude & OpenAI pool spans the full card width", () => {
+test("a weekly-only Gemini pool next to the Claude pool spans the full card width", () => {
   const quotas = [
     { model: "Gemini Models", weeklyPercent: 0, weeklyOnly: true },
     { model: "Claude & OpenAI Models", fiveHourPercent: 100, weeklyPercent: 100 },
@@ -532,4 +570,17 @@ test("a weekly-only Gemini pool next to the Claude & OpenAI pool spans the full 
     css,
     /\.antigravity-quota-group--weekly \.quota-limits-container,[\s\S]*?\{\s*grid-template-columns:\s*1fr;/,
   );
+});
+
+test("quota refresh feedback remounts at the current flash time and does not replay an expired flash", (t) => {
+  t.mock.method(Date, "now", () => 1900);
+  const render = (feedback) =>
+    renderToStaticMarkup(React.createElement(QuotaRefreshFrame, { feedback }));
+  assert.match(render({ phase: "loading" }), /Refreshing quota/);
+  assert.match(
+    render({ phase: "success", expiresAt: 2000, flashId: 1 }),
+    /--quota-refresh-elapsed:-900ms/,
+  );
+  assert.equal(render({ phase: "success", expiresAt: 1900, flashId: 1 }), "");
+  assert.equal(render(undefined), "");
 });

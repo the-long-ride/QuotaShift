@@ -110,7 +110,7 @@ fn sanitize_authoritative_quota_summary(value: &Value) -> Option<Value> {
             "buckets": gemini,
         }),
         serde_json::json!({
-            "displayName": "Claude & OpenAI Models",
+            "displayName": "Claude Models",
             "buckets": third_party,
         }),
     ];

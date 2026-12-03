@@ -80,7 +80,7 @@ pub(crate) fn parse_full_status(
     };
 
     let mut claude_gpt_pool = QuotaData {
-        model: "Claude & OpenAI Models".to_string(),
+        model: "Claude Models".to_string(),
         percent: 100,
         refresh_time: "Ready".to_string(),
         five_hour_percent: None,

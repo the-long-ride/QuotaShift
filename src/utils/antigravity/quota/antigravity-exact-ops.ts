@@ -6,6 +6,7 @@ import {
   ExactAntigravityAccountRequest,
   ExactAntigravityAccountResult,
 } from "../../common/types";
+import { hasAntigravityQuotaObservation } from "./antigravity-quota-observation.js";
 import { buildExactRequest, mergeExactResult } from "./antigravity-exact";
 import { resolvePreservedAntigravityTier } from "./antigravity-tier-summary.js";
 import { resolveAntigravityPlanName } from "../../common/backup/app-constants";
@@ -68,8 +69,9 @@ export const refreshExactAntigravityAccounts = async (
     setCache?: React.Dispatch<React.SetStateAction<Record<string, AntigravityUsageCacheEntry>>>,
     setAccounts?: React.Dispatch<React.SetStateAction<AntigravityAccount[]>>,
   ) => Promise<AntigravityUsageCacheEntry>,
-): Promise<void> => {
-  if (accounts.length === 0) return;
+): Promise<Set<string>> => {
+  const successful = new Set<string>();
+  if (accounts.length === 0) return successful;
 
   // The exact-quota worker uses the local IDE session. Never launch it for an
   // account that is merely saved, monitored, or fetched remotely.
@@ -87,7 +89,7 @@ export const refreshExactAntigravityAccounts = async (
       for (const account of accounts)
         await fetchQuotaFn(account, true, true, cacheRef, setCache, setAccounts);
     }
-    return;
+    return successful;
   }
   const validRequests = appliedAccounts
     .map((account) => ({ account, request: buildExactRequest(account, deobfuscate) }))
@@ -130,7 +132,7 @@ export const refreshExactAntigravityAccounts = async (
     }
   }
 
-  if (validRequests.length === 0) return;
+  if (validRequests.length === 0) return successful;
   let results: ExactAntigravityAccountResult[];
   try {
     results = await invoke<ExactAntigravityAccountResult[]>("refresh_antigravity_accounts_exact", {
@@ -153,7 +155,12 @@ export const refreshExactAntigravityAccounts = async (
       [result.accountId]: mergeExactResult(previous[result.accountId], result),
     }));
     applyExactResultToAccount(result, setAccounts);
-    if (result.state === "exact") resumeAccountPolling("antigravity", result.accountId);
+    if (result.state === "exact") {
+      resumeAccountPolling("antigravity", result.accountId);
+      if (result.status?.quotas.some(hasAntigravityQuotaObservation)) {
+        successful.add(result.accountId);
+      }
+    }
     if (result.state !== "exact" && allowCloudFallback && fetchQuotaFn) {
       const account = accounts.find((candidate) => candidate.id === result.accountId);
       if (account) {
@@ -161,4 +168,5 @@ export const refreshExactAntigravityAccounts = async (
       }
     }
   }
+  return successful;
 };

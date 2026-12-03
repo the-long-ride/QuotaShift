@@ -1,5 +1,7 @@
 import { useQuotaPercentMode } from "../../hooks/desktop/useQuotaPercentMode";
 import { quotaPercentDisplay } from "../../utils/common/settings/quota-percent-mode";
+import { useTooltipQuotaFeedback } from "./useTooltipQuotaFeedback";
+import { QuotaRefreshFrame } from "../common/accounts/QuotaRefreshFeedback";
 import React from "react";
 import { LogicalSize, PhysicalPosition } from "@tauri-apps/api/dpi";
 import type { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
@@ -16,7 +18,7 @@ import {
   computeAnchoredPanelPosition,
   type PanelPlacement,
 } from "../../utils/common/ui/taskbar-panel-placement";
-import { GeminiLogo, OpenAILogo, barColor, resolveTierBadgeText } from "../overlay/OverlayCard";
+import { GeminiLogo, barColor, resolveTierBadgeText } from "../overlay/OverlayCard";
 import {
   formatTaskbarPercent,
   type TaskbarLineIcon,
@@ -44,11 +46,10 @@ export const TaskbarLineIconView: React.FC<{ icon: TaskbarLineIcon; size?: numbe
       </span>
     );
   }
-  if (icon === "claude-openai") {
+  if (icon === "claude") {
     return (
       <span className="taskbar-line-icon">
         <ClaudeLogo size={size} className="taskbar-claude-logo" />
-        <OpenAILogo size={size} />
       </span>
     );
   }
@@ -70,6 +71,7 @@ export const TaskbarTooltipCard = React.forwardRef<
   { details: TaskbarTooltipDetails; leaving?: boolean }
 >(({ details, leaving = false }, ref) => {
   const showUsed = useQuotaPercentMode();
+  const refreshFeedback = useTooltipQuotaFeedback(details);
   const tier = resolveTierBadgeText(details.provider, details.tier);
   const resets = details.resetCount;
   return (
@@ -77,7 +79,9 @@ export const TaskbarTooltipCard = React.forwardRef<
       ref={ref}
       className={`taskbar-tooltip taskbar-tooltip--${details.provider}${leaving ? " taskbar-tooltip--leaving" : ""}`}
       role="tooltip"
+      aria-busy={refreshFeedback?.phase === "loading" || undefined}
     >
+      <QuotaRefreshFrame feedback={refreshFeedback} />
       <div className="taskbar-tooltip-header">
         <div className="taskbar-tooltip-identity">
           <div className="taskbar-tooltip-title">{details.title}</div>
@@ -118,7 +122,9 @@ export const TaskbarTooltipCard = React.forwardRef<
             <span>7D {details.guardrails.weeklyThresholdPct}%</span>
           </span>
         )}
-        {details.loading && <span className="taskbar-tooltip-chip">Refreshing…</span>}
+        {(details.loading || refreshFeedback?.phase === "loading") && (
+          <span className="taskbar-tooltip-chip">Refreshing…</span>
+        )}
       </div>
       <div className="taskbar-tooltip-meters">
         {details.sections.map((section, sectionIndex) => (
