@@ -25,7 +25,7 @@ test("Antigravity overlay shows a single Gemini window on weekly-only plans", ()
     ]),
     [
       ["Gemini", null, 40, false, true],
-      ["Claude & OpenAI", 7, null, false, undefined],
+      ["Claude", 7, null, false, undefined],
     ],
   );
 });

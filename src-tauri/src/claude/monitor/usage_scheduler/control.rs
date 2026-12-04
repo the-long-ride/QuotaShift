@@ -5,10 +5,29 @@ use std::time::{Duration, Instant};
 use chrono::Utc;
 
 use super::stale_guard::{accept_incoming_window, ExternalSource};
-use super::{ClaudeRateLimitWindow, ClaudeUsageScheduler, ProfileState};
+use super::{ClaudeRateLimitWindow, ClaudeUsageScheduler, ClaudeUsageSnapshot, ProfileState};
 use crate::claude::accounts::normalize_config_dir_key;
 
 impl ClaudeUsageScheduler {
+    pub fn snapshot_for(
+        &self,
+        config_dir: &PathBuf,
+        max_age_secs: u64,
+    ) -> (ClaudeUsageSnapshot, bool) {
+        let key = normalize_config_dir_key(config_dir);
+        let state = self
+            .state
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        let snapshot = state.snapshot(&key).cloned().unwrap_or_default();
+        let now = Utc::now().timestamp();
+        let fresh = snapshot.error.is_none()
+            && snapshot
+                .fetched_at
+                .is_some_and(|fetched| fetched <= now && now - fetched <= max_age_secs as i64);
+        (snapshot, fresh)
+    }
+
     pub fn set_enabled(&self, enabled: bool) {
         self.enabled.store(enabled, Ordering::SeqCst);
         if enabled {
@@ -21,6 +40,7 @@ impl ClaudeUsageScheduler {
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner());
         state.queue.clear();
+        state.manual_receipts.cancel_pending();
         for profile in state.profiles.values_mut() {
             profile.queued = false;
             profile.rerun_after_current = false;

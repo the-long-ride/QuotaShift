@@ -1,4 +1,8 @@
-import { isArgonPoolModel, isGeminiOnlyPool } from "../../antigravity/quota/antigravity-quota.js";
+import {
+  isArgonPoolModel,
+  isGeminiOnlyPool,
+  normalizeAntigravityPoolLabel,
+} from "../../antigravity/quota/antigravity-quota.js";
 import { quotaPercentDisplay } from "../settings/quota-percent-mode.js";
 import { getUsageTone } from "../accounts/usage-tone.js";
 import type { OverlayAccountData } from "../overlay-types.js";
@@ -97,11 +101,12 @@ const buildMultiPoolSegments = (
   ];
   for (const [slot, row] of sideEntries) {
     if (!row) continue;
+    const label = normalizeAntigravityPoolLabel(row.label);
     const fiveRem = row.fiveHourDisabled ? null : clampPct(row.fiveHourPercent);
     const wkRem = row.weeklyDisabled ? null : clampPct(row.weeklyPercent);
     if (!row.weeklyOnly) {
       segments.push(
-        toSegment(`pool:${slot}:5h`, `${row.label} 5H`, fiveRem, showUsed, {
+        toSegment(`pool:${slot}:5h`, `${label} 5H`, fiveRem, showUsed, {
           slot,
           band: "outer",
           hasTopPool,
@@ -109,7 +114,7 @@ const buildMultiPoolSegments = (
       );
     }
     segments.push(
-      toSegment(`pool:${slot}:wk`, `${row.label} 7D`, wkRem, showUsed, {
+      toSegment(`pool:${slot}:wk`, `${label} 7D`, wkRem, showUsed, {
         slot,
         band: "inner",
         hasTopPool,
@@ -150,7 +155,7 @@ const buildBadgeMetrics = (
 
 /**
  * Computes segmented radial arcs and bottom 5H/7D (or Monthly) badge metrics for a Circle node.
- * Multi-pool Antigravity accounts get one bottleneck arc per pool (Gemini, Claude/OpenAI, Argon);
+ * Multi-pool Antigravity accounts get one bottleneck arc per pool (Gemini, Claude, Argon);
  * Codex, Claude, and Gemini-only accounts split cleanly into 5H/7D (or single) arcs.
  */
 export function buildCircleTelemetry(

@@ -9,7 +9,7 @@ interface AppShortcutCoordinator {
     handleToggleTheme: () => void;
   };
   bootstrap: {
-    triggerRefresh: (force?: boolean) => unknown;
+    triggerRefresh: (force?: boolean, manual?: boolean) => unknown;
   };
 }
 
@@ -38,7 +38,7 @@ export function useAppInAppShortcuts(
       });
     },
     refreshAll: () => {
-      void coord.bootstrap.triggerRefresh(true);
+      void coord.bootstrap.triggerRefresh(true, true);
     },
     openSettings: () => setSettingsOpen(true),
     untrackAll: () => window.dispatchEvent(new Event("quotashift:untrack-all-request")),

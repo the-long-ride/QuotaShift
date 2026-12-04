@@ -1,5 +1,6 @@
 import { useQuotaPercentMode } from "../../hooks/desktop/useQuotaPercentMode";
 import { quotaPercentDisplay } from "../../utils/common/settings/quota-percent-mode";
+import { QuotaRefreshFrame } from "../common/accounts/QuotaRefreshFeedback";
 import React, { useState } from "react";
 import { ClaudeLogo } from "../claude/ClaudeLogo";
 import { ClaudeStackedAvatar } from "../claude/ClaudeStackedAvatar";
@@ -132,9 +133,11 @@ export const TaskbarColumn: React.FC<TaskbarColumnProps> = ({
       }}
       onDoubleClick={() => onOpen(column)}
       aria-label={column.label}
+      aria-busy={column.details.refreshFeedback?.phase === "loading" || undefined}
       data-tooltip={column.label}
       data-slide-key={column.key}
     >
+      <QuotaRefreshFrame feedback={column.details.refreshFeedback} />
       <TaskbarAvatar column={column} />
       <span className="taskbar-values">
         {column.lines.map((line) => {

@@ -60,7 +60,7 @@ test("Per-account refresh and dashboard navigation target specific account and t
   assert.match(overlayMenu, /resolveTargetAccountFromClick\(/);
   assert.match(
     overlayMenu,
-    /emit\("request-refresh-usage",\s*\{[\s\S]*?provider: data\.provider,\s*accountId: target\.accountId/,
+    /emit\("request-refresh-usage",\s*\{[\s\S]*?provider: target\.provider,\s*accountId: target\.accountId/,
   );
 
   assert.match(scrollHelper, /export const FOCUS_ACCOUNT_CARD_EVENT = "focus-account-card"/);
@@ -122,7 +122,10 @@ test("Manage monitored accounts button in overlay and taskbar opens main monitor
   assert.match(taskbarMenu, /handleManageMonitored/);
   assert.match(taskbarMenu, /loadMultiTrackEnabled\(\)/);
   assert.match(taskbarMenu, /emit\("request-manage-monitored"/);
-  assert.match(taskbarMenu, /onManageMonitored=\{canManageMonitored \? handleManageMonitored : undefined\}/);
+  assert.match(
+    taskbarMenu,
+    /onManageMonitored=\{canManageMonitored \? handleManageMonitored : undefined\}/,
+  );
 
   assert.match(listeners, /listen[\s\S]*?"request-manage-monitored"/);
   assert.match(listeners, /loadMultiTrackEnabled\(\)/);
@@ -238,10 +241,7 @@ test("tooltip fonts were raised a little for overlay, taskbar card and menu tool
 
 test("circle overlay context menu marks data-circle-menu and scales menu items to 28px", () => {
   const menuView = read("src/components/taskbar/TaskbarContextMenuView.tsx");
-  assert.match(
-    menuView,
-    /data-circle-menu=\{data\.circleOrientation \? "true" : undefined\}/,
-  );
+  assert.match(menuView, /data-circle-menu=\{data\.circleOrientation \? "true" : undefined\}/);
 
   const css = read("src/styles/desktop/taskbar-tooltip.css");
   assert.match(

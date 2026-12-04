@@ -268,7 +268,7 @@ pub fn parse_groups_and_model_buckets(quota_summary: &serde_json::Value) -> Vec<
             }
             if !claude_gpt_buckets.is_empty() {
                 groups.push(ParsedGroup {
-                    display_name: "Claude & OpenAI Models".into(),
+                    display_name: "Claude Models".into(),
                     description: String::new(),
                     buckets: claude_gpt_buckets,
                 });

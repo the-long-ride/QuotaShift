@@ -108,6 +108,9 @@ function setupClaudeMonitorHarness(initialProps = {}) {
 
   let capturedShowToast = null;
   const appModule = harness.transpileAndLoadModule("src/App.tsx", {
+    "./components/common/accounts/QuotaRefreshFeedback": {
+      provideQuotaRefreshFeedback: (app) => app,
+    },
     "./hooks/app/useAppCoordinator": {
       useAppCoordinator: (showToast) => {
         capturedShowToast = showToast;

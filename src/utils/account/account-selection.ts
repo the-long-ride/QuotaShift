@@ -4,6 +4,7 @@ import {
   QuotaData,
   AntigravityModelQuota,
 } from "../common/types";
+import { normalizeAntigravityPoolLabel } from "../antigravity/quota/antigravity-quota.js";
 
 export const USAGE_CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
 
@@ -89,8 +90,7 @@ export function scoreAntigravityAccountUsage(
       const isPool =
         q.modelId?.endsWith("_pool") ||
         q.displayName === "Gemini Models" ||
-        q.displayName === "Claude and GPT Models" ||
-        q.displayName === "Claude & OpenAI Models";
+        normalizeAntigravityPoolLabel(q.displayName ?? "") === "Claude Models";
       const fiveHour = q.fiveHourDisabled
         ? 0
         : (q.fiveHourPercent ?? (isPool ? undefined : q.remainingPercent));

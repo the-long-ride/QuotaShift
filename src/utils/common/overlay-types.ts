@@ -1,3 +1,5 @@
+import type { QuotaRefreshFeedback } from "./accounts/quota-refresh-feedback";
+
 export interface OverlayQuotaRow {
   label: string;
   fiveHourPercent: number | null;
@@ -39,6 +41,7 @@ export interface OverlayAccountData {
   quotaRows?: OverlayQuotaRow[];
   claudeGuardrails?: OverlayClaudeGuardrails;
   loading?: boolean;
+  refreshFeedback?: QuotaRefreshFeedback;
   resetCount?: number | null;
   resetNearestExpiresAt?: string | null;
   /** Other tracked accounts of the same provider (multi-track, max 2 extra). */

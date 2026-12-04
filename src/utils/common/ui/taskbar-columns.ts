@@ -1,11 +1,15 @@
-import { isArgonPoolModel, isGeminiOnlyPool } from "../../antigravity/quota/antigravity-quota.js";
+import {
+  isArgonPoolModel,
+  isGeminiOnlyPool,
+  normalizeAntigravityPoolLabel,
+} from "../../antigravity/quota/antigravity-quota.js";
 import type { OverlayAccountData, OverlayClaudeGuardrails } from "../overlay-types";
 import { accountInitial } from "../accounts/account-initial.js";
 import { listOverlayAccounts } from "../overlay/overlay-extra-accounts.js";
 import { resolveOverlayPlatformName } from "../overlay/overlay-tooltip.js";
 
 /** Model-family logo shown instead of a text label (Antigravity rows). */
-export type TaskbarLineIcon = "gemini" | "claude-openai" | "gemini-4" | null;
+export type TaskbarLineIcon = "gemini" | "claude" | "gemini-4" | null;
 
 /** One taskbar text line: a short label (or family logo) and one or two percentages. */
 export interface TaskbarLine {
@@ -40,6 +44,7 @@ export interface TaskbarTooltipDetails {
   tier: string | null;
   resetCount: number | null;
   loading: boolean;
+  refreshFeedback?: OverlayAccountData["refreshFeedback"];
   sections: TaskbarSection[];
   guardrails?: OverlayClaudeGuardrails | null;
 }
@@ -75,7 +80,7 @@ export function shortWindowLabel(label: string): string {
 }
 
 const familyIcon = (label: string): TaskbarLineIcon =>
-  isArgonPoolModel(label) ? "gemini" : /gemini/i.test(label) ? "gemini" : "claude-openai";
+  isArgonPoolModel(label) ? "gemini" : /gemini/i.test(label) ? "gemini" : "claude";
 
 export function buildTaskbarSections(card: OverlayAccountData): TaskbarSection[] {
   if (card.quotaRows?.length) {
@@ -95,7 +100,11 @@ export function buildTaskbarSections(card: OverlayAccountData): TaskbarSection[]
         disabled: Boolean(row.fiveHourDisabled),
       };
       return {
-        title: geminiOnly ? null : row.label,
+        title: geminiOnly
+          ? null
+          : card.provider === "antigravity"
+            ? normalizeAntigravityPoolLabel(row.label)
+            : row.label,
         icon: geminiOnly ? null : familyIcon(row.label),
         meters:
           isArgonPoolModel(row.label) || row.weeklyOnly
@@ -192,6 +201,7 @@ export function buildTaskbarColumns(
         resetCount: resetCount !== null && resetCount > 0 ? resetCount : null,
         loading,
         sections,
+        ...(card.refreshFeedback ? { refreshFeedback: card.refreshFeedback } : {}),
         guardrails: card.claudeGuardrails ?? null,
       },
       resetCount,

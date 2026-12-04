@@ -29,6 +29,9 @@ import {
   resolveFallbackClaudeAccountId,
   resolvePrimaryPayload,
 } from "./overlayTrackedExtras";
+import { attachQuotaRefreshFeedback } from "../../../utils/common/accounts/quota-refresh-feedback";
+import { createManualQuotaRefresh } from "./manualQuotaRefresh";
+import { useQuotaRefreshFeedback } from "./useQuotaRefreshFeedback";
 import { createRefreshTrackedAccountOnly } from "./trackedAccountRefresh";
 import {
   OVERLAY_TRACKED_ACCOUNT_ID_KEY,
@@ -79,6 +82,8 @@ export function useAppUsageAndOverlay(params: UseAppUsageAndOverlayParams) {
       trackedAccountIdRef,
     });
 
+  const { refreshFeedback, runQuotaRefresh } = useQuotaRefreshFeedback();
+  const manualRefresh = createManualQuotaRefresh(params, runQuotaRefresh, fetchAccountUsage);
   const antigravityUsageCacheRef = useRef(antigravityUsageCache);
   antigravityUsageCacheRef.current = antigravityUsageCache;
   const { resetCredits, resetCreditsByAccountId, refreshResetCredits } = useClaudeResetCredits(
@@ -187,6 +192,7 @@ export function useAppUsageAndOverlay(params: UseAppUsageAndOverlayParams) {
       resetCreditsByAccountId,
     });
 
+    payload = attachQuotaRefreshFeedback(payload, refreshFeedback);
     void invoke("set_monitored_tray", { info: buildMonitoredTrayInfo(payload) }).catch(
       console.warn,
     );
@@ -209,6 +215,7 @@ export function useAppUsageAndOverlay(params: UseAppUsageAndOverlayParams) {
     trackedList,
     trackedProvider,
     trackedAccountId,
+    refreshFeedback,
   ]);
 
   useEffect(() => {
@@ -224,9 +231,12 @@ export function useAppUsageAndOverlay(params: UseAppUsageAndOverlayParams) {
     fetchAccountUsage,
     refreshResetCredits,
     publishOverlayUpdate,
+    manualRefresh,
   });
 
   return {
+    ...manualRefresh,
+    refreshFeedback,
     trackedIds,
     trackedProvider,
     setTrackedProvider,

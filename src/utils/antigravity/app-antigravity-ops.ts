@@ -5,6 +5,8 @@ import {
   AntigravityAccountUsage,
   AntigravityUsageCacheEntry,
 } from "../common/types";
+import { createAntigravityCloudRefresh } from "./quota/antigravity-cloud-refresh.js";
+import { hasAntigravityQuotaObservation } from "./quota/antigravity-quota-observation.js";
 import { markCloudFallback } from "./quota/antigravity-exact";
 import { carryForwardQuotaLanes } from "./quota/antigravity-quota-carry";
 import { resolvePreservedAntigravityTier } from "./quota/antigravity-tier-summary.js";
@@ -39,6 +41,7 @@ export const fetchAntigravityAccountQuota = async (
   setCache?: React.Dispatch<React.SetStateAction<Record<string, AntigravityUsageCacheEntry>>>,
   setAccounts?: React.Dispatch<React.SetStateAction<AntigravityAccount[]>>,
   maxAgeMs?: number,
+  onObservation?: (succeeded: boolean) => void,
 ): Promise<AntigravityUsageCacheEntry> => {
   if (!force && isAccountPollingSuspended("antigravity", acc.id)) {
     const prior = cacheRef?.current ? cacheRef.current[acc.id] : undefined;
@@ -169,6 +172,7 @@ export const fetchAntigravityAccountQuota = async (
         };
     if (cacheRef?.current) cacheRef.current = { ...cacheRef.current, [acc.id]: returnedEntry };
     setCache?.((prev) => ({ ...prev, [acc.id]: returnedEntry }));
+    onObservation?.(usageResult.quotas.some(hasAntigravityQuotaObservation));
     return returnedEntry;
   } catch (err: any) {
     const prior = cacheRef?.current?.[acc.id];
@@ -196,7 +200,7 @@ export const refreshExactAntigravityAccounts = async (
   setCache: React.Dispatch<React.SetStateAction<Record<string, AntigravityUsageCacheEntry>>>,
   setAccounts: React.Dispatch<React.SetStateAction<AntigravityAccount[]>>,
 ): Promise<void> => {
-  return refreshExactInternal(
+  await refreshExactInternal(
     accounts,
     allowCloudFallback,
     persistent,
@@ -207,48 +211,7 @@ export const refreshExactAntigravityAccounts = async (
   );
 };
 
-export const refreshAntigravityAccountsCloudFirst = async (
-  accounts: AntigravityAccount[],
-  force = true,
-  persistent: boolean,
-  cacheRef: React.MutableRefObject<Record<string, AntigravityUsageCacheEntry>>,
-  setCache: React.Dispatch<React.SetStateAction<Record<string, AntigravityUsageCacheEntry>>>,
-  setAccounts: React.Dispatch<React.SetStateAction<AntigravityAccount[]>>,
-  maxAgeMs?: number,
-): Promise<void> => {
-  if (accounts.length === 0) return;
-
-  const cloudResults = await Promise.all(
-    accounts.map(async (account) => ({
-      account,
-      result: await fetchAntigravityAccountQuota(
-        account,
-        force,
-        false,
-        cacheRef,
-        setCache,
-        setAccounts,
-        maxAgeMs,
-      ),
-    })),
-  );
-
-  const exactFallbackAccounts = cloudResults
-    .filter(
-      ({ account, result }) =>
-        !isAccountPollingSuspended("antigravity", account.id) &&
-        (result.error || result.accuracy !== "exact_grouped"),
-    )
-    .map(({ account }) => account);
-
-  if (exactFallbackAccounts.length > 0) {
-    await refreshExactAntigravityAccounts(
-      exactFallbackAccounts,
-      false,
-      persistent,
-      cacheRef,
-      setCache,
-      setAccounts,
-    );
-  }
-};
+export const refreshAntigravityAccountsCloudFirst = createAntigravityCloudRefresh(
+  fetchAntigravityAccountQuota,
+  refreshExactInternal,
+);

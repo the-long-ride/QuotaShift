@@ -184,7 +184,8 @@ export function useClaudeAccountMonitor(
   const { refreshingAccountIds, refreshAccountUsage } = useClaudeAccountRefresh(
     platformVisible,
     accountStatusesRef,
-    requestStatuses,
+    manualProfilePathsRef,
+    pollIntervalSecs,
     showToast,
   );
 

@@ -1,19 +1,16 @@
-import { useCallback, useEffect, useState } from "react";
-import { listen } from "@tauri-apps/api/event";
+import { useCallback, useState } from "react";
+import { invoke } from "@tauri-apps/api/core";
 import type React from "react";
 import type { ToastKind } from "../../components/common/Toast";
 import type { ClaudeAccountUsageStatus } from "../../utils/common/types";
-import { claudeConfigPathKey } from "../../utils/claude/claude-profile-paths";
-import {
-  runClaudeAccountRefresh,
-  type ClaudeRefreshRequest,
-} from "../../utils/claude/claude-account-refresh";
+import { runClaudeAccountRefresh } from "../../utils/claude/claude-account-refresh";
 
 type ShowToast = (message: string, kind?: ToastKind) => void;
 export function useClaudeAccountRefresh(
   platformVisible: boolean,
   accountStatusesRef: React.MutableRefObject<ClaudeAccountUsageStatus[]>,
-  requestStatuses: ClaudeRefreshRequest,
+  profilePaths: React.MutableRefObject<string[]>,
+  pollIntervalSecs: number,
   showToast: ShowToast,
 ) {
   const [refreshingAccountIds, setRefreshingAccountIds] = useState<Set<string>>(() => new Set());
@@ -24,7 +21,16 @@ export function useClaudeAccountRefresh(
         accountId,
         platformVisible,
         statuses: accountStatusesRef.current,
-        requestStatuses,
+        requestStatuses: async (_force, _maxAge, targetId) => {
+          await invoke("set_claude_features_enabled", { enabled: true });
+          await invoke("refresh_claude_account_usage", {
+            accountId: targetId,
+            extraConfigDirs: profilePaths.current,
+            maxAgeSecs: pollIntervalSecs,
+          });
+          // The normal scheduler completion event publishes the fresh account statuses.
+          return [];
+        },
         onRefreshingChange: (refreshing) => {
           setRefreshingAccountIds((current) => {
             const next = new Set(current);
@@ -38,42 +44,10 @@ export function useClaudeAccountRefresh(
       if (result.error) {
         showToast(`Failed to refresh Claude Code usage: ${String(result.error)}`, "error");
       }
+      return result.attempted && result.error == null;
     },
-    [accountStatusesRef, platformVisible, requestStatuses, showToast],
+    [accountStatusesRef, platformVisible, profilePaths, pollIntervalSecs, showToast],
   );
-
-  useEffect(() => {
-    if (!platformVisible) {
-      setRefreshingAccountIds(new Set());
-      return;
-    }
-
-    let cancelled = false;
-    let unlisten: (() => void) | undefined;
-    void listen<string>("claude-account-usage-updated", (event) => {
-      if (cancelled) return;
-      const completedKey = claudeConfigPathKey(event.payload || "");
-      setRefreshingAccountIds((current) => {
-        if (!current.size) return current;
-        const next = new Set(current);
-        for (const accountId of current) {
-          const status = accountStatusesRef.current.find((item) => item.account.id === accountId);
-          if (status && claudeConfigPathKey(status.account.configDir) === completedKey) {
-            next.delete(accountId);
-          }
-        }
-        return next.size === current.size ? current : next;
-      });
-    }).then((dispose) => {
-      if (cancelled) dispose();
-      else unlisten = dispose;
-    });
-
-    return () => {
-      cancelled = true;
-      unlisten?.();
-    };
-  }, [accountStatusesRef, platformVisible]);
 
   return { refreshingAccountIds, refreshAccountUsage };
 }

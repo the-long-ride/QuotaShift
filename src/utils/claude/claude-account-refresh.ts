@@ -27,7 +27,7 @@ export async function runClaudeAccountRefresh({
   onRefreshingChange,
 }: RunClaudeAccountRefreshParams): Promise<ClaudeAccountRefreshResult> {
   const status = statuses.find((item) => item.account.id === accountId);
-  if (!platformVisible || !status || status.suspended) {
+  if (!platformVisible || !status || status.suspended || status.account.authenticated === false) {
     return { attempted: false, error: null };
   }
 

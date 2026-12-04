@@ -2591,6 +2591,7 @@
   "uncovered_source_paths": [],
   "skipped_source_paths": [],
   "notes": [
+    "Scoped documentation sync for v1.3.6 on 2026-12-03: manual quota refresh feedback, Claude-only Antigravity pool branding, and release-version alignment. Source verification metadata and the global inventory baseline were not advanced.",
     "Scoped incremental sync for v1.3.5 on 2026-12-02: Antigravity offered-model quota membership/cache precedence, refresh-auth classification and polling retries, selected payload tray rows, and release metadata. Global sync commit and full-scan baseline intentionally preserved.",
     "Incremental sync for v1.3.4 on 2026-11-30T05:22:09Z: probe-only Claude usage (statusLine bridge no longer installed; legacy entries removed by monitor/bridge.rs), bridge time limits (monitor/shell.rs), fast-interval probe gating, non-Windows dead-code gating from 672b329, four previously unmapped files mapped, and fingerprints refreshed where only line endings changed after checkout.",
     "Synced against v1.3.3 working tree on 2026-11-28T21:22:00Z (includes Auto Backup, cross-provider tier palette and tooltips, overlay/taskbar/Claude summary badge parity, Codex workspace isolation and credit balance, Claude extra-usage credit and Windows statusLine quoting fix, reset-credit 429 cache/backoff, and CI/test log isolation)."

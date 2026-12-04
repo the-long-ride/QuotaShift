@@ -277,30 +277,6 @@
   user-select: none !important;
 }
 
-.model-dual-logo {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
-  user-select: none;
-  -webkit-user-select: none;
-  -webkit-user-drag: none;
-  pointer-events: none;
-}
-
-.model-logo-sep {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  line-height: 1;
-  color: currentColor;
-  opacity: 0.75;
-  user-select: none;
-  -webkit-user-select: none;
-  pointer-events: none;
-  flex-shrink: 0;
-}
-
 [data-card-mode="compact"] .antigravity-quota-group .quota-limits-container {
   flex: 1 1 auto !important;
   min-width: 0 !important;

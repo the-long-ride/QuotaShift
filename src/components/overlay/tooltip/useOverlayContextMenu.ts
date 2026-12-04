@@ -11,7 +11,6 @@ import { loadMultiTrackEnabled } from "../../../utils/common/accounts/tracked-ac
 
 export interface UseOverlayContextMenuOptions {
   data: OverlayAccountData;
-  setData: React.Dispatch<React.SetStateAction<OverlayAccountData>>;
   clearHover: () => void;
   menuRef: React.RefObject<HTMLDivElement | null>;
   cards?: OverlayAccountData[];
@@ -19,7 +18,6 @@ export interface UseOverlayContextMenuOptions {
 
 export function useOverlayContextMenu({
   data,
-  setData,
   clearHover,
   menuRef,
   cards,
@@ -129,20 +127,9 @@ export function useOverlayContextMenu({
       provider: data.provider,
       accountId: data.accountId,
     };
-    setData((prev) => {
-      if (!target.accountId || prev.accountId === target.accountId) {
-        return { ...prev, loading: true };
-      }
-      return {
-        ...prev,
-        additionalAccounts: (prev.additionalAccounts || []).map((acc) =>
-          acc.accountId === target.accountId ? { ...acc, loading: true } : acc,
-        ),
-      };
-    });
     try {
       await emit("request-refresh-usage", {
-        provider: data.provider,
+        provider: target.provider,
         accountId: target.accountId,
       });
     } catch (err) {

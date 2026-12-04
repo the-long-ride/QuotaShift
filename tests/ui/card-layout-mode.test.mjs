@@ -187,25 +187,27 @@ test("AntigravityQuotaRows uses ModelPoolIcon in compact mode and text in expand
     code,
     /import\s+\{\s*ModelPoolIcon\s*\}\s+from\s+["']\.\.\/common\/icons\/ModelLogos["']/,
   );
-  assert.match(code, /className="label-full">\s*\{quota\.model\}\s*<\/span>/);
+  assert.match(code, /className="label-full">\s*\{modelLabel\}\s*<\/span>/);
   assert.match(
     code,
-    /className="label-compact model-icon-compact">\s*<ModelPoolIcon\s+model=\{quota\.model\}\s*\/>/,
+    /className="label-compact model-icon-compact">\s*<ModelPoolIcon\s+model=\{modelLabel\}\s*\/>/,
   );
 });
 
-test("ModelLogos exports GeminiLogo, OpenAILogo, ClaudeOpenAIDualLogo, and ModelPoolIcon", () => {
+test("ModelLogos keeps the OpenAI asset while ModelPoolIcon renders only the Claude mark", () => {
   const code = fs.readFileSync(path.resolve("src/components/common/icons/ModelLogos.tsx"), "utf8");
   assert.match(code, /export const GeminiLogo/);
   assert.match(code, /export const OpenAILogo/);
-  assert.match(code, /export const ClaudeOpenAIDualLogo/);
+  const poolIcon = code.slice(code.indexOf("export const ModelPoolIcon"));
+  assert.match(poolIcon, /<ClaudeLogo /);
+  assert.doesNotMatch(poolIcon, /<OpenAILogo /);
   assert.match(code, /export const ModelPoolIcon/);
   assert.match(code, /if\s*\(!model\s*\|\|\s*typeof\s+model\s*!==\s*["']string["']\)/);
   assert.match(code, /viewBox="0 0 28 28"/);
   assert.match(code, /viewBox="0 0 512 512"/);
 });
 
-test("compact-mode.css sizes quota-item-header to 42px and styles model-dual-logo", () => {
+test("compact-mode.css sizes quota-item-header to 42px and shows compact model icons", () => {
   const css = fs.readFileSync(path.resolve("src/styles/desktop/compact-mode.css"), "utf8");
   assert.match(
     css,
@@ -215,7 +217,6 @@ test("compact-mode.css sizes quota-item-header to 42px and styles model-dual-log
     css,
     /\[data-card-mode="compact"\]\s+\.model-icon-compact\s*\{[^}]*display:\s*inline-flex\s*!important/s,
   );
-  assert.match(css, /\.model-dual-logo\s*\{[^}]*display:\s*inline-flex/s);
 });
 
 test("Antigravity account email displays fully without 95px truncation", () => {

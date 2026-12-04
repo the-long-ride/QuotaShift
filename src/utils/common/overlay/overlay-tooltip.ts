@@ -1,4 +1,7 @@
-import { isGeminiOnlyPool } from "../../antigravity/quota/antigravity-quota.js";
+import {
+  isGeminiOnlyPool,
+  normalizeAntigravityPoolLabel,
+} from "../../antigravity/quota/antigravity-quota.js";
 import type { OverlayAccountData } from "../overlay-types";
 import { formatBarResetTooltip } from "../ui/reset-label.js";
 
@@ -76,7 +79,9 @@ export function overlayBarTooltip(
       five ? "5H" : "7D",
       five ? row.fiveHourResetAt : row.weeklyResetAt,
       Boolean(five ? row.fiveHourDisabled : row.weeklyDisabled),
-      isGeminiOnlyPool((data.quotaRows ?? []).map((item) => item.label)) ? null : row.label,
+      isGeminiOnlyPool((data.quotaRows ?? []).map((item) => item.label))
+        ? null
+        : normalizeAntigravityPoolLabel(row.label),
       now,
     );
   }

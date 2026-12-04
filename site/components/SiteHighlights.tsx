@@ -60,9 +60,9 @@ export const SiteHighlights: React.FC<SiteHighlightsProps> = ({ coord }) => {
           </div>
           <h3 className="qs-highlight-title">Google Antigravity &amp; Multi-Track HUD</h3>
           <p className="qs-highlight-body">
-            Monitor 5-hour and weekly quotas across Gemini and Claude/OpenAI families, jump to the
-            account with the most remaining headroom, and pin up to three accounts to the Glass/Mono
-            Desktop Overlay or docked Windows Taskbar strip.
+            Monitor 5-hour and weekly quotas across Gemini and Claude families, jump to the account
+            with the most remaining headroom, and pin up to three accounts to the Glass/Mono Desktop
+            Overlay or docked Windows Taskbar strip.
           </p>
           <div className="qs-highlight-actions">
             <button

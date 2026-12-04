@@ -12,7 +12,12 @@ test("automatic poll cycles skip accounts suspended for re-authentication", () =
   assert.match(codex, /suspendAccountPolling\("codex", account\.id\)/);
   assert.match(antigravity, /!force\s*&&\s*isAccountPollingSuspended\("antigravity", acc\.id\)/);
   assert.match(antigravity, /suspendAccountPolling\("antigravity", acc\.id\)/);
-  assert.match(antigravity, /!isAccountPollingSuspended\("antigravity", account\.id\)/);
+  const cloudRefresh = fs.readFileSync(
+    "src/utils/antigravity/quota/antigravity-cloud-refresh.ts",
+    "utf8",
+  );
+  assert.match(cloudRefresh, /isSuspended = isAccountPollingSuspended/);
+  assert.match(cloudRefresh, /!isSuspended\("antigravity", account\.id\)/);
   assert.match(
     listeners,
     /refreshAntigravityAccountsCloudFirst\(\s*scheduledQuotaAccounts\("antigravity",\s*loadAntigravityAccounts\(\)\),\s*false,?\s*\)/,

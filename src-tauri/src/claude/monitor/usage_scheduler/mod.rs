@@ -10,6 +10,7 @@ use super::{probe_cli_usage_for_config, ClaudeRateLimitWindow};
 use crate::claude::accounts::normalize_config_dir_key;
 
 mod control;
+mod manual;
 mod stale_guard;
 
 #[derive(Debug, Clone, Default)]
@@ -53,6 +54,7 @@ impl ProfileState {
 struct SchedulerState {
     profiles: HashMap<String, ProfileState>,
     queue: VecDeque<String>,
+    manual_receipts: manual::ManualReceipts,
 }
 
 impl SchedulerState {
@@ -114,6 +116,7 @@ impl SchedulerState {
         let profile = self.profiles.get_mut(&key)?;
         profile.queued = false;
         profile.running = true;
+        self.manual_receipts.begin(&key);
         Some((key, profile.config_dir.clone()))
     }
 
@@ -204,25 +207,6 @@ pub struct ClaudeUsageScheduler {
 }
 
 impl ClaudeUsageScheduler {
-    pub fn snapshot_for(
-        &self,
-        config_dir: &PathBuf,
-        max_age_secs: u64,
-    ) -> (ClaudeUsageSnapshot, bool) {
-        let key = normalize_config_dir_key(config_dir);
-        let state = self
-            .state
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner());
-        let snapshot = state.snapshot(&key).cloned().unwrap_or_default();
-        let now = Utc::now().timestamp();
-        let fresh = snapshot.error.is_none()
-            && snapshot
-                .fetched_at
-                .is_some_and(|fetched| fetched <= now && now - fetched <= max_age_secs as i64);
-        (snapshot, fresh)
-    }
-
     pub async fn run(self, app: tauri::AppHandle) {
         loop {
             let next = {
@@ -277,6 +261,12 @@ impl ClaudeUsageScheduler {
                     state.complete_error(&key, error.clone(), completed_at);
                 }
             }
+            let receipt = match result {
+                Ok((five_hour, seven_day)) if five_hour.is_some() || seven_day.is_some() => Ok(()),
+                Ok(_) => Err("Claude returned no quota windows".to_string()),
+                Err(error) => Err(error),
+            };
+            state.manual_receipts.finish(&key, receipt);
             let queued = !state.queue.is_empty();
             drop(state);
 

@@ -1,3 +1,7 @@
+import {
+  QuotaRefreshFrame,
+  useQuotaRefreshState,
+} from "../../common/accounts/QuotaRefreshFeedback";
 import React from "react";
 import { CodexAccount } from "../../../utils/common/types";
 import { formatLastUsed } from "../../../utils/account/account-last-used";
@@ -118,16 +122,19 @@ export const CodexAccountCard: React.FC<CodexAccountCardProps> = ({
     ...createCopyEmailHandlers(acc.id, acc.email, onCopyEmail),
   };
 
-  const handleCardDoubleClick = onCardDoubleClick;
+  const refreshFeedback = useQuotaRefreshState("codex", acc.id);
+  const manualLoading = refreshFeedback?.phase === "loading";
 
   return (
     <div
       id={`codex-account-${acc.id}`}
       className={`account-card ${isSelected ? "account-card--active" : ""} ${isMonitored ? "monitored" : ""} ${isDragging ? "account-card--dragging" : ""}`}
       data-sortable-account-id={acc.id}
+      aria-busy={manualLoading || undefined}
       onClick={onCardClick}
-      onDoubleClick={() => handleCardDoubleClick(acc)}
+      onDoubleClick={() => onCardDoubleClick(acc)}
     >
+      <QuotaRefreshFrame feedback={refreshFeedback} />
       <div className="codex-card-header">
         <CardDragHandle {...dragProps} />
         <div className="codex-card-title-wrap">
@@ -178,7 +185,11 @@ export const CodexAccountCard: React.FC<CodexAccountCardProps> = ({
           {showReauthenticate && (
             <ReauthenticateAccountButton onReauthenticate={onReauthenticate} />
           )}
-          <CodexCardRefreshBtn account={acc} isRefreshing={isRefreshing} onRefresh={onRefresh} />
+          <CodexCardRefreshBtn
+            account={acc}
+            isRefreshing={isRefreshing || manualLoading}
+            onRefresh={onRefresh}
+          />
           <button
             type="button"
             className="codex-card-models-btn"

@@ -68,48 +68,6 @@ export const OpenAILogo: React.FC<LogoProps> = ({
   </svg>
 );
 
-export const ModelLogoSeparator: React.FC<{
-  size?: number;
-  className?: string;
-  fill?: string;
-}> = ({ size = 8, className = "model-logo-sep", fill = "currentColor" }) => (
-  <span className={className}>
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 20 20"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      aria-hidden="true"
-    >
-      <path
-        d="M2 9.75C2 9.33579 2.33579 9 2.75 9H17.25C17.6642 9 18 9.33579 18 9.75C18 10.1642 17.6642 10.5 17.25 10.5H2.75C2.33579 10.5 2 10.1642 2 9.75Z"
-        fill={fill}
-      />
-    </svg>
-  </span>
-);
-
-export const ClaudeOpenAIDualLogo: React.FC<{
-  claudeSize?: number;
-  openAISize?: number;
-  sepSize?: number;
-  className?: string;
-  fill?: string;
-}> = ({
-  claudeSize = 12,
-  openAISize = 12,
-  sepSize = 8,
-  className = "model-dual-logo",
-  fill = "currentColor",
-}) => (
-  <div className={className}>
-    <ClaudeLogo size={claudeSize} />
-    <ModelLogoSeparator size={sepSize} fill={fill} />
-    <OpenAILogo size={openAISize} fill={fill} />
-  </div>
-);
-
 export const GeminiFourLogo: React.FC<{
   size?: number;
   className?: string;
@@ -148,16 +106,8 @@ export const ModelPoolIcon: React.FC<{
   if (m.includes("gemini")) {
     return <GeminiLogo size={size} className={className} fill={fill} />;
   }
-  if (m.includes("claude") || m.includes("openai") || m.includes("gpt")) {
-    return (
-      <ClaudeOpenAIDualLogo
-        claudeSize={size - 1}
-        openAISize={size - 1}
-        sepSize={8}
-        className={className ? `model-dual-logo ${className}` : "model-dual-logo"}
-        fill={fill}
-      />
-    );
+  if (m.includes("claude")) {
+    return <ClaudeLogo size={size - 1} className={className} />;
   }
   return <span className={className}>{model}</span>;
 };

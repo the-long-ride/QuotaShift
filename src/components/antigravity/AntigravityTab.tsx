@@ -26,6 +26,9 @@ import { AccountTierSummary } from "../common/accounts/AccountTierSummary";
 import { useShortcutPreferences } from "../../hooks/desktop/useShortcutPreferences";
 import { sortAntigravityAccountIds } from "../../utils/account/capture/account-sort";
 import { scrollToAccountCard } from "../../utils/common/accounts/account-card-scroll";
+import { useContext } from "react";
+import { QuotaRefreshContext, QuotaRefreshFrame } from "../common/accounts/QuotaRefreshFeedback";
+import { quotaRefreshKey } from "../../utils/common/accounts/quota-refresh-feedback";
 import { CliPoolModal } from "../common/cli-pools/CliPoolModal";
 export interface AntigravityTabProps extends AntigravityTabBaseProps {
   trackedAccountId?: string | null;
@@ -54,6 +57,7 @@ export const AntigravityTab: React.FC<AntigravityTabProps> = ({
   isTrackingCurrentAccount,
   searchQuery,
 }) => {
+  const quotaRefresh = useContext(QuotaRefreshContext);
   const shortcuts = useShortcutPreferences();
   const session = useLocalAntigravitySession(rawLocalSession, accounts, appliedId);
   const rename = useAccountRename(onRename);
@@ -179,6 +183,7 @@ export const AntigravityTab: React.FC<AntigravityTabProps> = ({
                   trackedAccountIds.includes(acc.id) ||
                   Boolean(effectiveTrackedId && acc.id === effectiveTrackedId);
                 const cache = antigravityUsageCache[acc.id];
+                const refreshFeedback = quotaRefresh[quotaRefreshKey("antigravity", acc.id)];
                 const { displayBalance, ...cardDisplay } = resolveAntigravityCardDisplay(
                   acc,
                   cache,
@@ -190,10 +195,12 @@ export const AntigravityTab: React.FC<AntigravityTabProps> = ({
                     id={`ag-account-${acc.id}`}
                     className={`account-card ${isSelected ? "account-card--active" : ""} ${isMonitoredAg ? "monitored" : ""} ${reorder.draggingId === acc.id ? "account-card--dragging" : ""}`}
                     data-sortable-account-id={acc.id}
+                    aria-busy={refreshFeedback?.phase === "loading" || undefined}
                     style={{ cursor: "pointer" }}
                     onClick={handleCardClick}
                     onDoubleClick={() => handleCardDoubleClick(acc)}
                   >
+                    <QuotaRefreshFrame feedback={refreshFeedback} />
                     <AntigravityCardHeader
                       account={acc}
                       cache={cache}

@@ -83,7 +83,7 @@ fn family_name(family: QuotaFamily) -> (&'static str, &'static str, AntigravityM
         ),
         QuotaFamily::ClaudeGpt => (
             "claude_gpt_pool",
-            "Claude & OpenAI Models",
+            "Claude Models",
             AntigravityModelFamily::Claude,
         ),
         QuotaFamily::Argon => (

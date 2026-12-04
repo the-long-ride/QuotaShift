@@ -129,8 +129,6 @@
 }
 
 [data-overlay-theme="glassmorphism"] .overlay-family-logo,
-[data-overlay-theme="glassmorphism"] .overlay-dual-logo,
-[data-overlay-theme="glassmorphism"] .overlay-logo-sep,
 [data-overlay-theme="glassmorphism"] .overlay-claude-logo {
   filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.26));
 }
@@ -294,8 +292,6 @@
 [data-overlay-theme="mono"] .overlay-avatar-fallback,
 [data-overlay-theme="mono"] .overlay-metric-pct,
 [data-overlay-theme="mono"] .overlay-family-logo,
-[data-overlay-theme="mono"] .overlay-dual-logo,
-[data-overlay-theme="mono"] .overlay-logo-sep,
 [data-overlay-theme="mono"] .overlay-provider-badge {
   color: var(--overlay-mono-fg);
 }
@@ -339,8 +335,7 @@
 }
 
 [data-overlay-theme="mono"] .overlay-provider-badge svg path,
-[data-overlay-theme="mono"] .overlay-family-logo svg path,
-[data-overlay-theme="mono"] .overlay-logo-sep svg path {
+[data-overlay-theme="mono"] .overlay-family-logo svg path {
   fill: var(--overlay-mono-fg) !important;
 }
 

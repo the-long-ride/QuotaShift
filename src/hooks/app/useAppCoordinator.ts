@@ -98,6 +98,7 @@ export function useAppCoordinator(
     accs: AntigravityAccount[] = [],
     force = true,
     maxAgeMs?: number,
+    onResult?: (accountId: string, succeeded: boolean) => void,
   ) =>
     refreshAntigravityCloudOps(
       accs,
@@ -107,6 +108,7 @@ export function useAppCoordinator(
       usageAndOverlay.setAntigravityUsageCache,
       setAntigravityAccounts,
       maxAgeMs,
+      onResult,
     );
 
   const localSession = useLocalSession();
@@ -119,6 +121,7 @@ export function useAppCoordinator(
     activeCodexId,
     claudeMonitorStatus: claudeMonitor.claudeMonitorStatus,
     claudeAccountStatuses: claudeMonitor.claudeAccountStatuses,
+    refreshClaudeAccountUsage: claudeMonitor.refreshClaudeAccountUsage,
     refreshClaudeAccountStatuses: claudeMonitor.refreshClaudeAccountStatuses,
     lastFullStatus,
     refreshAntigravityAccountsCloudFirst,
@@ -210,11 +213,9 @@ export function useAppCoordinator(
     setAntigravityUsageCache: usageAndOverlay.setAntigravityUsageCache,
     setAntigravityAccounts,
     setCodexAccounts,
-    updateLocalSessionFromStatus: (status) => {
-      setLastFullStatus(status);
-      localSession.updateLocalSessionFromStatus(status);
-    },
+    updateLocalSessionFromStatus: localSession.updateLocalSessionFromStatus,
     syncLocalSessionFromDisk: localSession.syncLocalSessionFromDisk,
+    refreshAllQuotaManually: usageAndOverlay.refreshAllQuotaManually,
     refreshAntigravityAccountsCloudFirst,
     fetchAccountUsage: usageAndOverlay.fetchAccountUsage,
     refreshTrackedAccountOnly: usageAndOverlay.refreshTrackedAccountOnly,

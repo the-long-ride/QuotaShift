@@ -19,7 +19,7 @@ export const buildAntigravityOverlayRows = (
   aggregateCloudQuotasIntoPools(cloudQuotas, Date.now(), {
     weeklyOnly: isWeeklyOnlyAntigravityPlan(plan),
   }).map((pool) => {
-    const familyLabel = pool.model === "Gemini Models" ? "Gemini" : "Claude & OpenAI";
+    const familyLabel = pool.model === "Gemini Models" ? "Gemini" : "Claude";
     return {
       label: familyLabel,
       fiveHourPercent: pool.fiveHourPercent ?? null,

@@ -23,7 +23,7 @@ fn grouped_payload_emits_two_pools() {
     assert_eq!(result.quotas.len(), 2);
     assert_eq!(result.quotas[0].display_name, "Gemini Models");
     assert_eq!(result.quotas[0].weekly_percent, Some(40));
-    assert_eq!(result.quotas[1].display_name, "Claude & OpenAI Models");
+    assert_eq!(result.quotas[1].display_name, "Claude Models");
     assert_eq!(result.quotas[1].weekly_percent, Some(30));
 }
 
@@ -187,7 +187,7 @@ fn ultra_account_sharing_gemini_quota_for_argon_merges_into_two_pools() {
     let result = aggregate_antigravity_quotas(Some(&available), Some(&user), observed_at());
     assert_eq!(result.quotas.len(), 2);
     assert_eq!(result.quotas[0].display_name, "Gemini Models");
-    assert_eq!(result.quotas[1].display_name, "Claude & OpenAI Models");
+    assert_eq!(result.quotas[1].display_name, "Claude Models");
 }
 
 /// Shape captured read-only from a live Google AI Pro account on 2026-10-25.

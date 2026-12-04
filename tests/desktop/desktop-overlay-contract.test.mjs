@@ -96,7 +96,7 @@ test("Appearance settings tab exposes Quota display toggle switch item", () => {
 test("App.tsx publishOverlayUpdate publishes multi-family Antigravity quotas and single-pool Codex quotas", () => {
   const code = read("src/App.tsx");
   assert.match(code, /aggregateCloudQuotasIntoPools\(\s*cloudQuotas/);
-  assert.match(code, /pool\.model === "Gemini Models" \? "Gemini" : "Claude & OpenAI"/);
+  assert.match(code, /pool\.model === "Gemini Models" \? "Gemini" : "Claude"/);
   assert.match(
     code,
     /quotaRows:\s*(?:import\(["']\.\/components\/(?:overlay\/)?OverlayApp["']\)\.OverlayQuotaRow\[\]|OverlayQuotaRow\[\])/,
@@ -116,7 +116,7 @@ test("OverlayApp implements quota bar color thresholds (<10% red, <20% orange, >
   assert.match(code, /return\s*["']rgba\(255,255,255,0\.85\)["']/);
 });
 
-test("OverlayApp renders correct brand logos and [Claude] ~ [OpenAI] format without text labels", () => {
+test("OverlayApp renders different provider logos while keeping the Claude pool Claude-only", () => {
   const code =
     read("src/components/overlay/OverlayApp.tsx") + read("src/components/overlay/OverlayCard.tsx");
   assert.match(code, /antigravity-icon__white\.png/);
@@ -127,8 +127,8 @@ test("OverlayApp renders correct brand logos and [Claude] ~ [OpenAI] format with
     /import\s+\{\s*ClaudeLogo\s*\}\s+from\s+["'](?:\.\/|\.\.\/claude\/)ClaudeLogo["']/,
   );
   assert.match(code, /<ClaudeLogo size=\{12\} className="overlay-claude-logo" \/>/);
-  assert.match(code, /className="overlay-logo-sep"/);
-  assert.match(code, /<OpenAILogo size=\{12\}\s*\/>/);
+  assert.doesNotMatch(code, /className="overlay-logo-sep"/);
+  assert.doesNotMatch(code, /<OpenAILogo size=\{12\}\s*\/>/);
   assert.match(code, /className="overlay-family-logo"/);
 });
 
@@ -266,10 +266,8 @@ test("styles.css and OverlayApp define provider-aware plan tier badge at left si
   assert.match(code, /\{tierText\}/);
 });
 
-test("styles.css defines dual logo styling and column divider for horizontal family layout", () => {
+test("styles.css defines family logo styling and column divider for horizontal family layout", () => {
   const css = read("src/styles.css");
-  assert.match(css, /\.overlay-dual-logo/);
-  assert.match(css, /\.overlay-logo-sep/);
   assert.match(css, /\.overlay-family-logo/);
   assert.match(css, /\.overlay-family-col \+ \.overlay-family-col/);
 });
@@ -422,7 +420,7 @@ test("Overlay refresh button refreshes only the tracked account without triggeri
   const app = read("src/App.tsx");
   assert.match(
     overlay,
-    /handleRefreshUsage[\s\S]*?emit\("request-refresh-usage",\s*\{[\s\S]*?provider: data\.provider/,
+    /handleRefreshUsage[\s\S]*?emit\("request-refresh-usage",\s*\{[\s\S]*?provider: target\.provider/,
   );
   assert.doesNotMatch(
     overlay,
@@ -510,7 +508,6 @@ test("Overlay logo images and SVGs are non-draggable and unselectable", () => {
   assert.match(css, /\.overlay-provider-badge img,[\s\S]*?pointer-events:\s*none;/);
   assert.match(css, /\.overlay-family-logo\s*\{[\s\S]*?pointer-events:\s*none;/);
   assert.match(css, /\.overlay-family-logo img,[\s\S]*?pointer-events:\s*none;/);
-  assert.match(css, /\.overlay-dual-logo\s*\{[\s\S]*?pointer-events:\s*none;/);
 });
 
 test("Dashboard monitored pulse icon strictly follows trackedProvider and trackedAccountId", () => {

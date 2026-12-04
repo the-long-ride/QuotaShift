@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.3.6] - 2026-12-03
+
+### Added
+
+- **Quota refresh feedback:** Refresh and Refresh All show loading for each eligible account across the dashboard, overlays, Windows taskbar, and hover cards. A successful quota refresh sends a single-color light clockwise around the card border once in one second. The Windows taskbar in Glass theme uses a shiny white beam; other surfaces use burnt orange. Failed, cached-only, and scheduled refreshes do not show the border. Reduced-motion mode shows the brief border without animation.
+
+### Fixed
+
+- **Antigravity Claude Models pool:** Removed the OpenAI label and icon from this Claude-only pool across account cards and monitored views. Existing pool IDs, saved data, and standalone Codex branding are unchanged.
+
 ## [1.3.5] - 2026-12-02
 
 ### Fixed

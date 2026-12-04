@@ -42,7 +42,13 @@ export interface UseAppSessionBootstrapParams {
   setAntigravityAccounts: (accounts: AntigravityAccount[]) => void;
   setCodexAccounts: (accounts: CodexAccount[]) => void;
   updateLocalSessionFromStatus: (status: any) => void;
-  syncLocalSessionFromDisk: () => Promise<void>;
+  syncLocalSessionFromDisk: () => Promise<unknown>;
+  refreshAllQuotaManually?: (
+    visibility: PlatformVisibility,
+    antigravityAccounts: AntigravityAccount[],
+    codexAccounts: CodexAccount[],
+    localReady: Promise<void>,
+  ) => Promise<void>;
   refreshAntigravityAccountsCloudFirst: (
     accs: AntigravityAccount[],
     force?: boolean,
@@ -70,6 +76,7 @@ export function useAppSessionBootstrap({
   setCodexAccounts,
   updateLocalSessionFromStatus,
   syncLocalSessionFromDisk,
+  refreshAllQuotaManually,
   refreshAntigravityAccountsCloudFirst,
   fetchAccountUsage,
   refreshTrackedAccountOnly,
@@ -109,20 +116,31 @@ export function useAppSessionBootstrap({
     setCodexAccounts,
     onClearSearch,
   });
-  const triggerRefresh = async (force = false) => {
+  const triggerRefresh = async (force = false, manual = false) => {
     setIsRefreshing(true);
     try {
-      const s = await invoke<any>("force_refresh");
-      if (s) {
+      const status = invoke<any>("force_refresh").then((s) => {
+        if (!s) return;
         setLastFullStatus(s);
         updateLocalSessionFromStatus(s);
-      }
-      if (platformVisibility.antigravity) {
+      });
+      const allAccounts =
+        manual && refreshAllQuotaManually
+          ? refreshAllQuotaManually(
+              platformVisibility,
+              loadAntigravityAccounts(),
+              loadCodexAccounts(),
+              status,
+            )
+          : null;
+      if (allAccounts) await Promise.allSettled([status, allAccounts]);
+      await status;
+      if (!allAccounts && platformVisibility.antigravity) {
         await syncLocalSessionFromDisk();
         await refreshAntigravityAccountsCloudFirst(loadAntigravityAccounts(), true);
       }
       checkForUpdates();
-      if (platformVisibility.codex) {
+      if (!allAccounts && platformVisibility.codex) {
         await Promise.all(loadCodexAccounts().map((acc) => fetchAccountUsage(acc, force)));
       }
     } catch (e) {
