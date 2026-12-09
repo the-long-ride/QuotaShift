@@ -267,20 +267,10 @@ pub async fn set_overlay_visible(
     app_handle: tauri::AppHandle,
     visible: bool,
 ) -> Result<(), String> {
-    if visible {
-        if let Some(window) =
-            crate::window::secondary_windows::ensure_secondary_window(&app_handle, "overlay").await
-        {
-            let _ = window.show();
-            Ok(())
-        } else {
-            Err("Overlay window not found".to_string())
-        }
-    } else {
-        crate::window::secondary_windows::destroy_secondary_window(&app_handle, "overlay");
-        crate::window::secondary_windows::destroy_secondary_window(&app_handle, "overlay-tooltip");
-        Ok(())
-    }
+    let mode = if visible { "overlay" } else { "none" };
+    crate::window::taskbar_dock::set_display_mode(app_handle, mode.to_string())
+        .await
+        .map(|_| ())
 }
 
 #[tauri::command]

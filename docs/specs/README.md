@@ -1,6 +1,6 @@
 # QuotaShift Software Specifications
 
-Engineering and AI-agent reference for the current source tree. Incrementally synchronized for **v1.3.6** on **2026-12-03**. See [INDEX.md](INDEX.md) for the machine-indexed specification graph.
+Engineering and AI-agent reference for the current source tree. Incrementally synchronized for **v1.3.7** on **2026-12-09**. See [INDEX.md](INDEX.md) for the machine-indexed specification graph.
 
 | # | File | Scope |
 | --- | --- | --- |
@@ -18,9 +18,13 @@ Engineering and AI-agent reference for the current source tree. Incrementally sy
 
 - `docs/superpowers/specs/2026-09-21-v1-1-1-as-built-sync.md` (v1.1.1 As-Built Specification, retained locally if present)
 
-The v1.3.6 documentation update covers manual refresh feedback, Claude-only branding in Antigravity, and release-version alignment. The prior whole-repository inventory remains recorded separately in `.sync-state.json`; this scoped update does not advance its global baseline. When documentation and source disagree, the current source is authoritative.
+The v1.3.7 scoped documentation update covers local AI token usage, persistent history and chart controls, Codex process-ownership isolation, shared encrypted import dialogs, monitored-display recovery, and release-version alignment. Prior source-verification metadata is retained until full CI and native process testing are complete. The prior whole-repository inventory remains recorded separately in `.sync-state.json`; this scoped update does not advance its global baseline. When documentation and source disagree, the current source is authoritative.
 
 **Reading order:** [INDEX](INDEX.md) → 01 → 09. **User setup/manual:** `GUIDELINE.md`.
+
+## v1.3.7 implementation status
+
+The header token-usage modal reads recorded local history for detected Antigravity, Codex, Claude Code, and OpenCode sources, with filtered summaries, UTC/local calendar grouping, peak ranges and zoomable horizontal scrolling. The first import prioritizes recent history; later launches and Refresh reuse a persistent usage-only JSON cache and reparse new or changed sources. Reopening uses the app-session cache. The six filters use CommonDropdown, header SVG actions offer UTC/local time, Info, confirmed full rescan, Refresh and Close, and chart columns open detailed breakdowns. SVG chart buttons zoom in/out and jump to the oldest/latest interval, and peak week includes both endpoints. No hooks or continuous watcher are installed. Both Data import actions use one shared file-drop/picker modal before the existing encrypted passphrase flow. The overlay and taskbar use a common subscription/snapshot hydration path with serialized native window transitions and preserved tracked identities. Codex Apply now distinguishes desktop/IDE-owned helpers from independent CLI sessions and avoids auto-selecting an unrelated conversation when its identity is missing. See [03](03-provider-monitoring-and-switching.md), [04](04-desktop-shell-and-overlay.md), and [09](09-agent-api-and-cli-failover.md) for details and limitations; see [06](06-settings-and-configuration.md) and [07](07-backup-and-recovery.md) for import behavior. Full CI and native desktop/process validation remain incomplete. The preceding implementation revision's CI #1024 failed its formatting gate; this source-documentation audit does not advance verification metadata.
 
 ## v1.3.6 implementation status
 

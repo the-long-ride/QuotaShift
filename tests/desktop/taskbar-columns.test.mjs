@@ -139,7 +139,10 @@ test("taskbar window is configured, routed and reports its content size", () => 
   const app = read("src/components/taskbar/TaskbarApp.tsx");
   const sync = read("src/components/taskbar/useTaskbarWindowSync.ts");
   assert.match(app, /invoke\("set_taskbar_content_size"/);
-  assert.match(sync, /"overlay-data-update"/);
+  assert.match(sync, /const \{ data \} = useMonitoredOverlayData\(\)/);
+  const subscription = read("src/hooks/desktop/useMonitoredOverlayData.ts");
+  assert.match(subscription, /listen<OverlayAccountData \| null>\("overlay-data-update"/);
+  assert.match(subscription, /"get_monitored_overlay_snapshot"/);
   assert.match(app, /invoke\("show_dashboard", tab \? \{ tab \} : \{\}\)/);
   assert.match(
     app,

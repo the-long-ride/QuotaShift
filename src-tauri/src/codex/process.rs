@@ -1,12 +1,15 @@
 //! Process termination for Codex CLI, ChatGPT desktop app, and Codex IDE extension.
 
 use serde::{Deserialize, Serialize};
+use std::collections::{HashMap, HashSet};
 use sysinfo::{Pid, ProcessesToUpdate, System};
 
-mod packaged;
+use crate::system::cli_restore::snapshot::{build_snapshots, live_rows, ProcRow};
+use crate::system::cli_restore::CliKind;
 
-/// One process from a snapshot: (pid, name, cmdline, executable path).
-type ProcessRow = (u32, String, String, Option<String>);
+pub(crate) mod ownership;
+mod packaged;
+use ownership::{desktop_root, owner, Owner};
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
@@ -145,51 +148,52 @@ pub fn pick_desktop_executable(rows: &[(String, String, Option<String>)]) -> Opt
         .find_map(|(_, _, exe)| exe.clone().filter(|path| !path.trim().is_empty()))
 }
 
-fn snapshot(sys: &System) -> Vec<ProcessRow> {
-    sys.processes()
-        .iter()
-        .map(|(pid, process)| {
-            let cmd = process
-                .cmd()
-                .iter()
-                .map(|s| s.to_string_lossy())
-                .collect::<Vec<_>>()
-                .join(" ");
-            let exe = process.exe().map(|p| p.to_string_lossy().to_string());
-            (
-                pid.as_u32(),
-                process.name().to_string_lossy().to_string(),
-                cmd,
-                exe,
-            )
-        })
-        .collect()
-}
-
-/// Decides what a restart would stop, from a snapshot taken before anything is killed.
-/// Nothing running means no pids and an all-false result, so nothing is stopped or reopened.
-pub fn plan_kill(rows: &[ProcessRow], current_pid: u32) -> (CodexProcessKillResult, Vec<u32>) {
+/// Derive both termination targets and restore ownership from the same process snapshot.
+pub fn plan_kill(rows: &[ProcRow], current_pid: u32) -> (CodexProcessKillResult, Vec<u32>) {
     let mut result = CodexProcessKillResult::default();
     let mut pids = Vec::new();
-    let mut targets = Vec::new();
-    for (pid, name, cmd, exe) in rows {
-        // The user's shell may mention codex (`pwsh -NoExit -Command codex resume ...`); keep it.
-        if crate::system::cli_restore::snapshot::is_user_shell(name, cmd) {
+    let by_pid: HashMap<_, _> = rows.iter().map(|row| (row.pid, row)).collect();
+    let standalone: HashSet<_> = build_snapshots(CliKind::Codex, rows)
+        .into_iter()
+        .flat_map(|snapshot| snapshot.pids)
+        .collect();
+    let mut desktop_paths = Vec::new();
+
+    for row in rows {
+        let cmd = row.args.join(" ");
+        if row.pid == current_pid
+            || row.pid == 0
+            || crate::system::cli_restore::snapshot::is_user_shell(&row.name, &cmd)
+            || row.name.to_ascii_lowercase().contains("quotashift")
+            || cmd.to_ascii_lowercase().contains("quotashift")
+        {
             continue;
         }
-        if !is_target_codex_process(*pid, current_pid, name, cmd) {
-            continue;
+
+        match owner(row, &by_pid) {
+            Owner::Desktop => {
+                if desktop_root(row) {
+                    result.desktop_killed = true;
+                    if let Some(path) = row.exe.as_ref().filter(|path| !path.trim().is_empty()) {
+                        desktop_paths.push(path.clone());
+                    }
+                }
+            }
+            Owner::Extension => result.ide_extension_killed = true,
+            Owner::Cli | Owner::Unknown if standalone.contains(&row.pid) => {
+                result.cli_killed = true;
+            }
+            _ => continue,
         }
-        let is_desktop = is_chatgpt_desktop_process(name, cmd);
-        let is_extension = !is_desktop && is_codex_ide_extension_process(name, cmd);
-        result.desktop_killed |= is_desktop;
-        result.ide_extension_killed |= is_extension;
-        result.cli_killed |= !is_desktop && !is_extension && is_codex_cli_process(name, cmd);
-        pids.push(*pid);
-        targets.push((name.clone(), cmd.clone(), exe.clone()));
+        pids.push(row.pid);
+    }
+    // Multiple distinct desktop executables are ambiguous: do not choose an arbitrary one.
+    desktop_paths.sort();
+    desktop_paths.dedup();
+    if desktop_paths.len() == 1 {
+        result.desktop_executable = desktop_paths.pop();
     }
     result.total_killed = pids.len();
-    result.desktop_executable = pick_desktop_executable(&targets);
     (result, pids)
 }
 
@@ -224,24 +228,34 @@ pub fn relaunch_codex_desktop(path: &str) -> Result<bool, String> {
 }
 
 pub async fn kill_codex_processes() -> Result<CodexProcessKillResult, String> {
-    use crate::system::cli_restore::{capture, stash, CliKind};
-    // Read where each CLI runs before anything is stopped, so it can be resumed there.
-    stash(capture(CliKind::Codex));
-    let mut sys = System::new();
-    sys.refresh_processes(ProcessesToUpdate::All);
-    let (result, pids) = plan_kill(&snapshot(&sys), std::process::id());
+    use crate::system::cli_restore::{capture_from_rows, stash};
+
+    stash(Vec::new());
+    let rows = live_rows();
+    let (result, pids) = plan_kill(&rows, std::process::id());
     if pids.is_empty() {
         return Ok(result);
     }
-
-    #[cfg(target_os = "windows")]
-    {
-        for pid in &pids {
-            let _ = crate::run_cmd(std::process::Command::new("taskkill"))
-                .args(["/F", "/T", "/PID", &pid.to_string()])
-                .output();
-        }
+    if result.desktop_killed && result.desktop_executable.is_none() {
+        return Err(
+            "Cannot identify one running desktop executable; close it before applying".into(),
+        );
     }
+    let selected: HashSet<_> = pids.into_iter().collect();
+    let snapshots = capture_from_rows(CliKind::Codex, &rows)
+        .into_iter()
+        .filter(|snapshot| snapshot.pids.iter().all(|pid| selected.contains(pid)))
+        .collect();
+
+    // Recheck PID start times immediately before termination. Never kill a terminal
+    // host or a whole process tree; only the selected native/shim/app helper PIDs.
+    let mut sys = System::new();
+    sys.refresh_processes(ProcessesToUpdate::All);
+    let targets: Vec<_> = rows
+        .iter()
+        .filter(|row| selected.contains(&row.pid))
+        .map(|row| (Pid::from_u32(row.pid), row.started_at))
+        .collect();
 
     #[cfg(target_os = "macos")]
     if result.desktop_killed {
@@ -250,15 +264,31 @@ pub async fn kill_codex_processes() -> Result<CodexProcessKillResult, String> {
             .output();
     }
 
-    for pid in pids {
-        if let Some(process) = sys.process(Pid::from_u32(pid)) {
-            process.kill();
+    for (pid, started_at) in &targets {
+        if let Some(process) = sys.process(*pid).filter(|p| p.start_time() == *started_at) {
+            #[cfg(unix)]
+            let _ = process.kill_with(sysinfo::Signal::Term);
+            #[cfg(not(unix))]
+            let _ = process.kill();
         }
     }
 
-    tokio::time::sleep(tokio::time::Duration::from_millis(300)).await;
-
-    Ok(result)
+    // The caller writes auth only after this succeeds. A failed stop must not
+    // silently overwrite auth while the old processes are still running.
+    for _ in 0..20 {
+        tokio::time::sleep(tokio::time::Duration::from_millis(150)).await;
+        let mut current = System::new();
+        current.refresh_processes(ProcessesToUpdate::All);
+        if targets.iter().all(|(pid, started_at)| {
+            current
+                .process(*pid)
+                .is_none_or(|process| process.start_time() != *started_at)
+        }) {
+            stash(snapshots);
+            return Ok(result);
+        }
+    }
+    Err("A selected Codex process did not exit; account apply aborted. Reopen any stopped sessions manually.".into())
 }
 
 #[cfg(test)]

@@ -149,7 +149,8 @@
       "workflow.backup-recovery"
     ],
     "src-tauri/src/app/commands.rs": [
-      "architecture.system-overview"
+      "architecture.system-overview",
+      "architecture.desktop-shell-overlay"
     ],
     "src-tauri/src/app/commands/keep_alive.rs": [
       "architecture.system-overview"
@@ -165,7 +166,8 @@
       "architecture.system-overview"
     ],
     "src-tauri/src/app/setup.rs": [
-      "architecture.system-overview"
+      "architecture.system-overview",
+      "architecture.desktop-shell-overlay"
     ],
     "src-tauri/src/auth/credential_store.rs": [
       "architecture.security-credentials"
@@ -510,13 +512,16 @@
       "feature.codex-routing-pools"
     ],
     "src-tauri/src/codex/process.rs": [
-      "feature.codex-routing-pools"
+      "feature.codex-routing-pools",
+      "feature.provider-monitoring-switching",
+      "feature.agent-api-cli-failover"
     ],
     "src-tauri/src/codex/process/packaged.rs": [
       "feature.codex-routing-pools"
     ],
     "src-tauri/src/codex/process/plan_tests.rs": [
-      "feature.codex-routing-pools"
+      "feature.codex-routing-pools",
+      "feature.provider-monitoring-switching"
     ],
     "src-tauri/src/codex/process/tests.rs": [
       "feature.codex-routing-pools"
@@ -753,7 +758,8 @@
       "feature.codex-routing-pools"
     ],
     "src-tauri/src/lib.rs": [
-      "architecture.system-overview"
+      "architecture.system-overview",
+      "architecture.desktop-shell-overlay"
     ],
     "src-tauri/src/logger.rs": [
       "architecture.system-overview"
@@ -832,13 +838,17 @@
       "architecture.security-credentials"
     ],
     "src-tauri/src/system/cli_restore/conversation.rs": [
-      "architecture.security-credentials"
+      "architecture.security-credentials",
+      "feature.provider-monitoring-switching",
+      "feature.agent-api-cli-failover"
     ],
     "src-tauri/src/system/cli_restore/inject_windows.rs": [
       "architecture.security-credentials"
     ],
     "src-tauri/src/system/cli_restore/mod.rs": [
-      "architecture.security-credentials"
+      "architecture.security-credentials",
+      "feature.provider-monitoring-switching",
+      "feature.agent-api-cli-failover"
     ],
     "src-tauri/src/system/cli_restore/outcome.rs": [
       "architecture.security-credentials"
@@ -847,10 +857,14 @@
       "architecture.security-credentials"
     ],
     "src-tauri/src/system/cli_restore/restore.rs": [
-      "architecture.security-credentials"
+      "architecture.security-credentials",
+      "feature.provider-monitoring-switching",
+      "feature.agent-api-cli-failover"
     ],
     "src-tauri/src/system/cli_restore/snapshot.rs": [
-      "architecture.security-credentials"
+      "architecture.security-credentials",
+      "feature.provider-monitoring-switching",
+      "feature.agent-api-cli-failover"
     ],
     "src-tauri/src/system/cli_restore/tests/command_tests.rs": [
       "architecture.security-credentials"
@@ -973,7 +987,9 @@
       "architecture.desktop-shell-overlay"
     ],
     "src-tauri/tauri.conf.json": [
-      "architecture.system-overview"
+      "architecture.system-overview",
+      "architecture.desktop-shell-overlay",
+      "workflow.backup-recovery"
     ],
     "src/App.tsx": [
       "architecture.system-overview"
@@ -1457,7 +1473,9 @@
       "architecture.desktop-shell-overlay"
     ],
     "src/components/common/header/Header.tsx": [
-      "architecture.desktop-shell-overlay"
+      "architecture.desktop-shell-overlay",
+      "interface.settings-configuration",
+      "workflow.backup-recovery"
     ],
     "src/components/common/header/HeaderIcons.tsx": [
       "architecture.desktop-shell-overlay"
@@ -1608,7 +1626,9 @@
       "interface.settings-configuration"
     ],
     "src/components/common/settings/SettingsModal.tsx": [
-      "interface.settings-configuration"
+      "interface.settings-configuration",
+      "architecture.desktop-shell-overlay",
+      "workflow.backup-recovery"
     ],
     "src/components/common/settings/settings-helpers.ts": [
       "interface.settings-configuration"
@@ -1783,7 +1803,8 @@
       "workflow.backup-recovery"
     ],
     "src/hooks/app/useAppCoordinator.ts": [
-      "architecture.system-overview"
+      "architecture.system-overview",
+      "architecture.desktop-shell-overlay"
     ],
     "src/hooks/app/useAppEventListeners.ts": [
       "architecture.system-overview"
@@ -1804,7 +1825,8 @@
       "architecture.system-overview"
     ],
     "src/hooks/app/useAppSessionBootstrap.ts": [
-      "architecture.system-overview"
+      "architecture.system-overview",
+      "architecture.desktop-shell-overlay"
     ],
     "src/hooks/app/useAppUpdateCheck.ts": [
       "architecture.system-overview"
@@ -2586,11 +2608,141 @@
     ],
     "tests/ui/help-settings.test.mjs": [
       "architecture.system-overview"
+    ],
+    "src-tauri/src/local_usage/mod.rs": [
+      "architecture.system-overview",
+      "architecture.security-credentials",
+      "feature.provider-monitoring-switching"
+    ],
+    "src-tauri/src/local_usage/parsers.rs": [
+      "architecture.security-credentials",
+      "feature.provider-monitoring-switching"
+    ],
+    "src-tauri/src/local_usage/sources.rs": [
+      "architecture.security-credentials",
+      "feature.provider-monitoring-switching",
+      "workflow.claude-guardrails-lifecycle"
+    ],
+    "src-tauri/src/local_usage/tests.rs": [
+      "feature.provider-monitoring-switching"
+    ],
+    "src-tauri/src/codex/process/ownership.rs": [
+      "feature.provider-monitoring-switching",
+      "feature.codex-routing-pools",
+      "feature.agent-api-cli-failover"
+    ],
+    "src/components/common/header/TokenUsageButton.tsx": [
+      "architecture.desktop-shell-overlay"
+    ],
+    "src/components/common/header/token-usage/TokenUsageModal.tsx": [
+      "architecture.desktop-shell-overlay"
+    ],
+    "src/components/common/header/token-usage/UsageChart.tsx": [
+      "architecture.desktop-shell-overlay"
+    ],
+    "src/styles/shared/token-usage.css": [
+      "architecture.desktop-shell-overlay"
+    ],
+    "src/utils/common/usage/local-token-usage.ts": [
+      "feature.provider-monitoring-switching",
+      "architecture.desktop-shell-overlay"
+    ],
+    "tests/shared/local-token-usage.test.mjs": [
+      "feature.provider-monitoring-switching",
+      "architecture.desktop-shell-overlay"
+    ],
+    "src/components/common/header/token-usage/UsageLoading.tsx": [
+      "architecture.desktop-shell-overlay"
+    ],
+    "tests/ui/local-token-usage-loading.test.mjs": [
+      "architecture.desktop-shell-overlay"
+    ],
+    "src-tauri/src/local_usage/inventory.rs": [
+      "architecture.system-overview",
+      "feature.provider-monitoring-switching"
+    ],
+    "src/utils/common/usage/usage-cache.ts": [
+      "architecture.system-overview",
+      "architecture.desktop-shell-overlay"
+    ],
+    "src/components/common/header/token-usage/UsageDetail.tsx": [
+      "architecture.desktop-shell-overlay"
+    ],
+    "tests/shared/usage-cache.test.mjs": [
+      "architecture.desktop-shell-overlay"
+    ],
+    "src/components/common/header/token-usage/UsageFiltersPanel.tsx": [
+      "architecture.desktop-shell-overlay"
+    ],
+    "src-tauri/src/local_usage/store.rs": [
+      "architecture.system-overview",
+      "architecture.security-credentials",
+      "feature.provider-monitoring-switching",
+      "workflow.backup-recovery"
+    ],
+    "src/utils/common/usage/usage-time.ts": [
+      "architecture.desktop-shell-overlay"
+    ],
+    "src/components/common/header/token-usage/usageSession.ts": [
+      "architecture.system-overview",
+      "architecture.desktop-shell-overlay"
+    ],
+    "src/components/common/header/token-usage/UsageActions.tsx": [
+      "architecture.desktop-shell-overlay"
+    ],
+    "src/components/common/dialogs/ImportFileModal.tsx": [
+      "architecture.desktop-shell-overlay",
+      "interface.settings-configuration",
+      "workflow.backup-recovery"
+    ],
+    "src/utils/common/backup/import-file.ts": [
+      "workflow.backup-recovery",
+      "architecture.security-credentials",
+      "interface.settings-configuration"
+    ],
+    "src/styles/shared/import-file-modal.css": [
+      "architecture.desktop-shell-overlay",
+      "interface.settings-configuration"
+    ],
+    "tests/shared/import-file.test.mjs": [
+      "workflow.backup-recovery"
+    ],
+    "tests/ui/import-file-modal.test.mjs": [
+      "architecture.desktop-shell-overlay",
+      "interface.settings-configuration",
+      "workflow.backup-recovery"
+    ],
+    "src-tauri/src/window/monitored_snapshot.rs": [
+      "architecture.desktop-shell-overlay"
+    ],
+    "src/hooks/desktop/useMonitoredOverlayData.ts": [
+      "architecture.desktop-shell-overlay"
+    ],
+    "src/utils/common/overlay/monitored-data-subscription.ts": [
+      "architecture.desktop-shell-overlay"
+    ],
+    "tests/desktop/monitored-display-hydration.test.mjs": [
+      "architecture.desktop-shell-overlay"
+    ],
+    "site/shims/tauri-api-shim.ts": [
+      "architecture.system-overview",
+      "architecture.desktop-shell-overlay"
+    ],
+    "src-tauri/Cargo.lock": [
+      "architecture.system-overview"
     ]
   },
   "uncovered_source_paths": [],
   "skipped_source_paths": [],
   "notes": [
+    "2026-12-09 v1.3.7 full PR documentation audit against 6b601044b84c3bf8402b84c419fa2868ef72b13c: README, changelog, AI support guide, design notes, spec index and canonical domain/source mappings reconciled for persistent usage, chart navigation, import modal, Codex restart and monitored-display recovery. CI #1024 failed formatting; no verification or global inventory baseline advanced.",
+    "v1.3.7 monitored-display recovery: serialize native mode changes, retain a native card snapshot, subscribe before hydration, preserve tracked identities and add startup/race regression coverage. Verification baseline unchanged pending CI.",
+    "v1.3.7 import-dialog follow-up: shared encrypted file picker/drop zone, explicit Continue before passphrase, main-webview HTML drag/drop configuration, navigation guard and regression tests. Verification baseline unchanged pending CI.",
+    "v1.3.7 chart-toolbar follow-up: add SVG-only zoom, oldest and latest navigation controls with tooltips and accessible labels; regression coverage for left/right edge scrolling.",
+    "v1.3.7 scoped follow-up: persistent usage-only cache and source checkpoints, confirmed full rebuild, shared modal-aware dropdowns, stable horizontal chart, UTC/local grouping and Info dialog. Verification baseline unchanged pending CI.",
+    "v1.3.7 scoped history follow-up: UTC interval ranges, column detail dialog, app-session cache, recent-first inventory and provisional IPC report. Existing verification baseline retained pending CI.",
+    "v1.3.7 scoped UI follow-up: animated loading skeleton, accessible icon controls, scoped native-dialog tooltips, in-memory report reuse, single-flight scans, and chart/filter refresh behavior. Existing verification baseline is retained until the new revision is checked.",
+    "Scoped documentation sync for v1.3.7 on 2026-12-08: local AI token usage IPC, source adapters, modal and charts; Codex desktop/CLI ownership and restore isolation; release metadata and source-path mapping. Source fingerprints, verification commits and full-inventory baseline remain unchanged pending complete verification. At that initial revision no persistent cache was implemented; superseded by the later usage-only JSON cache. No background watcher is introduced.",
     "Scoped documentation sync for v1.3.6 on 2026-12-03: manual quota refresh feedback, Claude-only Antigravity pool branding, and release-version alignment. Source verification metadata and the global inventory baseline were not advanced.",
     "Scoped incremental sync for v1.3.5 on 2026-12-02: Antigravity offered-model quota membership/cache precedence, refresh-auth classification and polling retries, selected payload tray rows, and release metadata. Global sync commit and full-scan baseline intentionally preserved.",
     "Incremental sync for v1.3.4 on 2026-11-30T05:22:09Z: probe-only Claude usage (statusLine bridge no longer installed; legacy entries removed by monitor/bridge.rs), bridge time limits (monitor/shell.rs), fast-interval probe gating, non-Windows dead-code gating from 672b329, four previously unmapped files mapped, and fingerprints refreshed where only line endings changed after checkout.",

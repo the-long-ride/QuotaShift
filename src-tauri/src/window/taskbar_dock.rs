@@ -12,6 +12,7 @@ pub const TASKBAR_LABEL: &str = "taskbar";
 pub const OVERLAY_LABEL: &str = "overlay";
 const DEFAULT_CONTENT: (f64, f64) = (120.0, 36.0);
 
+static DISPLAY_MODE_LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 static TASKBAR_ACTIVE: AtomicBool = AtomicBool::new(false);
 static WATCHER_RUNNING: AtomicBool = AtomicBool::new(false);
 static CONTENT_WIDTH: AtomicU64 = AtomicU64::new(0);
@@ -179,14 +180,26 @@ pub async fn set_display_mode(
     app_handle: tauri::AppHandle,
     mode: String,
 ) -> Result<String, String> {
+    let _transition = DISPLAY_MODE_LOCK.lock().await;
     let mode = normalize_display_mode(&mode);
     let overlay_on = mode == "overlay" || mode == "circle";
     let taskbar_on = mode == "taskbar";
-    TASKBAR_ACTIVE.store(taskbar_on, Ordering::SeqCst);
-    let start_watcher =
+    if !taskbar_on {
+        TASKBAR_ACTIVE.store(false, Ordering::SeqCst);
+    }
+    let result =
         super::secondary_windows::apply_display_mode_windows(&app_handle, overlay_on, taskbar_on)
             .await;
-    if start_watcher && TASKBAR_ACTIVE.load(Ordering::SeqCst) {
+    let start_watcher = match result {
+        Ok(value) => value,
+        Err(error) => {
+            TASKBAR_ACTIVE.store(false, Ordering::SeqCst);
+            crate::logger::log_error("window", &error);
+            return Err(error);
+        }
+    };
+    TASKBAR_ACTIVE.store(start_watcher, Ordering::SeqCst);
+    if start_watcher {
         spawn_watcher(app_handle);
     }
     Ok(mode.to_string())

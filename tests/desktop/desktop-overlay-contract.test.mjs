@@ -472,10 +472,13 @@ test("Overlay tracking on app startup loads synchronous accounts and preserves c
     app,
     /useState<string \| null>\(\(\)\s*=>\s*\{?[\s\S]*?localStorage\.getItem\(CODEX_ACTIVE_ID_KEY\)/,
   );
-  assert.match(app, /let prevOverlayData:\s*OverlayAccountData\s*\|\s*null\s*=\s*null;/);
-  assert.match(app, /localStorage\.getItem\(["']quotashift_overlay_data["']\)/);
-  assert.match(app, /prevOverlayData\.provider === ["']antigravity["']/);
-  assert.match(app, /prevOverlayData\.provider === ["']codex["']/);
+  const builder = read("src/utils/common/overlay/overlay-builder.ts");
+  const publisher = read("src/hooks/app/tracking/useAppUsageAndOverlay.ts");
+  assert.match(publisher, /const prevOverlayData = readPreviousOverlayData\(\)/);
+  assert.match(builder, /localStorage\.getItem\(["']quotashift_overlay_data["']\)/);
+  assert.match(builder, /card\.provider === provider && card\.accountId === accountId/);
+  assert.match(builder, /previousCard\(prevOverlayData, "antigravity",/);
+  assert.match(builder, /previousCard\(prevOverlayData, "codex",/);
 });
 
 test("Overlay multi-monitor drag and Win32 clamp preserve position without jumping on right-click", () => {

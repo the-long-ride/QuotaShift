@@ -59,16 +59,21 @@ export function CommonDropdown<T extends string = string>({
     const rect = triggerRef.current?.getBoundingClientRect();
     if (!rect) return;
     // Match the rendered trigger's border-box width, unless the viewport is narrower.
-    const width = Math.min(rect.width, Math.max(0, window.innerWidth - 16));
-    const left = Math.min(Math.max(8, rect.left), window.innerWidth - width - 8);
+    const dialog = rootRef.current?.closest("dialog[open]")?.getBoundingClientRect();
+    const leftEdge = Math.max(0, dialog?.left ?? 0);
+    const rightEdge = Math.min(window.innerWidth, dialog?.right ?? window.innerWidth);
+    const topEdge = Math.max(0, dialog?.top ?? 0);
+    const bottomEdge = Math.min(window.innerHeight, dialog?.bottom ?? window.innerHeight);
+    const width = Math.min(rect.width, Math.max(0, rightEdge - leftEdge - 16));
+    const left = Math.min(Math.max(leftEdge + 8, rect.left), rightEdge - width - 8);
     const estimatedHeight = Math.min(202, Math.max(48, options.length * 28 + 8));
-    const availableBelow = window.innerHeight - rect.bottom - 8;
-    const availableAbove = rect.top - 8;
+    const availableBelow = bottomEdge - rect.bottom - 8;
+    const availableAbove = rect.top - topEdge - 8;
     const opensAbove =
       availableBelow < Math.min(estimatedHeight, 100) && availableAbove > availableBelow;
     const maxHeight = Math.max(40, Math.min(200, opensAbove ? availableAbove : availableBelow));
     const top = opensAbove
-      ? Math.max(8, rect.top - Math.min(estimatedHeight, maxHeight) - 4)
+      ? Math.max(topEdge + 8, rect.top - Math.min(estimatedHeight, maxHeight) - 4)
       : rect.bottom + 4;
     setMenuPosition({
       position: "fixed",
@@ -99,6 +104,7 @@ export function CommonDropdown<T extends string = string>({
 
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
+        if (rootRef.current?.closest("dialog[open]")) event.preventDefault();
         setIsOpen(false);
         triggerRef.current?.focus();
       }
@@ -232,7 +238,7 @@ export function CommonDropdown<T extends string = string>({
               );
             })}
           </div>,
-          document.body,
+          rootRef.current?.closest("dialog[open]") ?? document.body,
         )}
     </div>
   );

@@ -4,6 +4,7 @@
 @import "./styles/desktop/window-controls.css";
 @import "./styles/antigravity/antigravity.css";
 @import "./styles/shared/modals.css";
+@import "./styles/shared/import-file-modal.css";
 @import "./styles/settings/settings-modal.css";
 @import "./styles/settings/auto-backup.css";
 @import "./styles/settings/settings-platform.css";

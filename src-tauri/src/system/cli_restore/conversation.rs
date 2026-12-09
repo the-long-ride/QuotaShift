@@ -92,7 +92,11 @@ pub fn explicit_id(kind: CliKind, args: &[String]) -> Option<String> {
 /// The desktop app and the IDE extension write rollouts too; they are not this CLI.
 fn is_cli_originator(originator: &str) -> bool {
     let lower = originator.to_ascii_lowercase();
-    !(lower.contains("desktop") || lower.contains("vscode") || lower.contains("extension"))
+    !(lower.contains("desktop")
+        || lower.contains("vscode")
+        || lower.contains("extension")
+        || lower.contains("app-server")
+        || lower.contains("app_server"))
 }
 
 fn pick_codex(

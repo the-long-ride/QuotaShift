@@ -10,26 +10,15 @@ import {
   type OverlayTheme,
   type UiAdjustmentPreferences,
 } from "../../utils/common/ui/ui-adjustment";
-import type { OverlayAccountData } from "../../utils/common/overlay-types";
+import { useMonitoredOverlayData } from "../../hooks/desktop/useMonitoredOverlayData";
 import {
   normalizeTaskbarEdge,
   type TaskbarEdge,
 } from "../../utils/common/ui/taskbar-panel-placement";
 
-const OVERLAY_DATA_KEY = "quotashift_overlay_data";
-
-const readInitialData = (): OverlayAccountData | null => {
-  try {
-    const raw = localStorage.getItem(OVERLAY_DATA_KEY);
-    return raw ? (JSON.parse(raw) as OverlayAccountData) : null;
-  } catch {
-    return null;
-  }
-};
-
 /** Syncs overlay quota payload, app/overlay themes, and docked taskbar edge for the strip window. */
 export function useTaskbarWindowSync() {
-  const [data, setData] = useState<OverlayAccountData | null>(readInitialData);
+  const { data } = useMonitoredOverlayData();
   const [overlayTheme, setOverlayTheme] = useState<OverlayTheme>(
     () => loadUiAdjustmentPreferences().overlayTheme,
   );
@@ -55,7 +44,6 @@ export function useTaskbarWindowSync() {
     applyTheme(loadUiAdjustmentPreferences().overlayTheme);
 
     let cancelled = false;
-    let unlistenData: (() => void) | undefined;
     let unlistenUi: (() => void) | undefined;
     let unlistenTheme: (() => void) | undefined;
     let unlistenEdge: (() => void) | undefined;
@@ -70,13 +58,6 @@ export function useTaskbarWindowSync() {
       .then((u) => {
         if (cancelled) u();
         else unlistenEdge = u;
-      })
-      .catch(() => {});
-
-    void listen<OverlayAccountData>("overlay-data-update", (event) => setData(event.payload))
-      .then((u) => {
-        if (cancelled) u();
-        else unlistenData = u;
       })
       .catch(() => {});
 
@@ -113,7 +94,6 @@ export function useTaskbarWindowSync() {
 
     return () => {
       cancelled = true;
-      unlistenData?.();
       unlistenUi?.();
       unlistenTheme?.();
       unlistenEdge?.();

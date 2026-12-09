@@ -220,8 +220,6 @@ export function useAppCoordinator(
     fetchAccountUsage: usageAndOverlay.fetchAccountUsage,
     refreshTrackedAccountOnly: usageAndOverlay.refreshTrackedAccountOnly,
     setActiveTab,
-    overlayEnabled:
-      themeAndOverlay.displayMode === "overlay" || themeAndOverlay.displayMode === "circle",
     showToast,
     lastFullStatus,
     setLastFullStatus,
