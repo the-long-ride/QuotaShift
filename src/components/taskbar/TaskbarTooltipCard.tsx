@@ -71,7 +71,7 @@ export const TaskbarTooltipCard = React.forwardRef<
   { details: TaskbarTooltipDetails; leaving?: boolean }
 >(({ details, leaving = false }, ref) => {
   const showUsed = useQuotaPercentMode();
-  const refreshFeedback = useTooltipQuotaFeedback(details);
+  const { refreshFeedback, creditBadge: credit } = useTooltipQuotaFeedback(details);
   const tier = resolveTierBadgeText(details.provider, details.tier);
   const resets = details.resetCount;
   return (
@@ -110,13 +110,9 @@ export const TaskbarTooltipCard = React.forwardRef<
             <span>{formatResetCountBadge(resets)}</span>
           </span>
         ) : null}
-        {details.monthlyBudgetRemainingLabel && (
-          <span
-            className="taskbar-tooltip-chip"
-            aria-label={`Monthly budget left: ${details.monthlyBudgetRemainingLabel}`}
-            title="Monthly extra-usage spending cap minus reported usage. Not a prepaid credit balance."
-          >
-            Monthly budget left: {details.monthlyBudgetRemainingLabel}
+        {credit && (
+          <span className="taskbar-tooltip-chip" title={credit.tooltip}>
+            {showUsed ? credit.used : credit.remaining}
           </span>
         )}
         {details.provider === "claude" && details.guardrails?.fiveHourEnabled && (

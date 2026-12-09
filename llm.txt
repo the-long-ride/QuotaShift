@@ -28,7 +28,7 @@ Release maintenance rule:
 - main/llm.txt represents current repository behavior and may be newer than an installed release.
 
 V1.3.7 LOCAL TOKEN USAGE, CODEX RESTART ISOLATION, MONITORED DISPLAY AND IMPORTS
-- A chart button between Settings and Background Services opens Local token usage for detected Antigravity, Codex, Claude Code and OpenCode. All six filters use CommonDropdown. UTC/local time is a header SVG toggle; the chart has native horizontal scrolling, a stable scale across scroll and zoom, and per-column detail dialogs. Peak week shows both interval endpoints; the chart's SVG zoom, oldest and latest buttons have tooltips and accessible labels.
+- A chart button between Settings and Background Services opens Local token usage for detected Antigravity, Codex, Claude Code and OpenCode. All six filters use CommonDropdown; the range opens on 24 hours. UTC/local time is a header SVG toggle; the chart has native horizontal scrolling, a stable scale across scroll and zoom, and per-column detail dialogs. Peak week shows both interval endpoints; the chart's SVG zoom, oldest and latest buttons have tooltips and accessible labels.
 - Initial import prioritizes recent files and shows a skeleton/partial results. When a cache exists, later launches automatically load the saved usage-only JSON file; Refresh does the same, then check new/changed file size and modification checkpoints (including SQLite WAL). Reopening reuses the app-session cache. The header Full rescan button requires confirmation; a rebuild replaces the previous cache only after collection succeeds and can remove previously imported deleted history. Last scan time is shown. Info contains accounting notes and source warnings.
 - Local usage is separate from provider quotas. The cache is local to QuotaShift, stores usage metadata and hashed source identities only, and uses no agent hooks or continuous watcher. OpenCode SQLite requires a compatible local sqlite3 reader, database-only Antigravity history is unsupported, and copied/forked Codex records may overcount. All time covers imported local records. UTC source-hour buckets remain indivisible even in fractional-offset local zones.
 - With Restart running app on switch enabled, Codex Apply distinguishes Desktop/IDE-owned helpers from independent terminal CLI sessions. It stops only selected targets, aborts credential application if they fail to exit, restores the previously running desktop separately from CLI snapshots, and does not automatically resume --last when the normal CLI conversation cannot be matched. With neither running, neither is launched.
@@ -367,7 +367,7 @@ Monitoring:
   - Restart running app on switch (experimental): restarts running desktop apps and `agy` CLI in a new terminal after account switch.
 - Claude Code:
   - Reduce frequency refresh claude code usage: resource saver when usage is low.
-  - Show Claude reset count: default OFF; enables/disables reset-credit fetching, card/overlay/taskbar badges, and monthly budget hover information. The source is unofficial and may omit saved desktop resets.
+  - Show Claude reset count: default OFF; enables/disables reset-credit fetching, card/overlay/taskbar badges, and matching Claude extra-usage amounts on dashboard and hover cards. The source is unofficial and may omit saved desktop resets.
 
 Appearance:
 - Card View: Compact or Expanded.

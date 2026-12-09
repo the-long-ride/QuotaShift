@@ -62,6 +62,7 @@ function pendingCard(
         accountId,
         label: provider === "codex" ? "Codex" : "Antigravity",
       }),
+      creditBadge: undefined,
       loading: true,
     },
   };
@@ -145,10 +146,15 @@ export function buildActiveOverlayData({
       : undefined;
   const cache = acc ? codexUsageCache[acc.id] : undefined;
   const previous = previousCard(prevOverlayData, "codex", acc?.id ?? effectiveAccountId);
-  if (acc && previous && (!cache || (cache.loading && !cache.rate_limit))) {
-    return { payload: { ...previous, loading: true }, syncIdentity };
-  }
   const payload = buildCodexOverlayPayload(acc, cache ?? {}, previous);
+  if (acc && previous && (!cache || (cache.loading && !cache.rate_limit))) {
+    // Keep quota bars while hydrating, but never resurrect a credit balance
+    // the selected account's dashboard cache no longer displays.
+    return {
+      payload: { ...previous, creditBadge: payload.creditBadge, loading: true },
+      syncIdentity,
+    };
+  }
   payload.loading = !cache || Boolean(cache.loading);
   return { payload, syncIdentity };
 }

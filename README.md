@@ -37,7 +37,7 @@ The browser showcase uses sample data. It does not scan local agent history, res
 - Glassmorphism and Mono themes, 80%–200% scaling, and multi-monitor edge clamping.
 - Display modes None, Card, Circle, and Taskbar (Windows): the taskbar strip docks into the Windows taskbar and displays each tracked account's avatar, badges, and compact usage lines, with a rich hover card.
 - Monitored display recovery: the saved tracked order and latest display payload are reused when creating the overlay or taskbar; native display transitions are serialized, and a temporarily unavailable account retains its own loading card instead of another account's quota.
-- Claude hover cards can show **Monthly budget left** (spending cap minus reported usage, not prepaid credits) when **Show Claude reset count** is enabled and the direct report is recent.
+- Taskbar and overlay hover cards mirror the account card’s Claude extra-usage amount or Codex credit balance when shown. Claude uses the existing **Show Claude reset count** opt-in and follows Used/Remaining mode.
 - Native zoom compensation ensures taskbar and hover card sizing remain crisp and unaffected by main dashboard page zoom.
 - Interactive context menus on overlay cards and taskbar items for account refresh, dashboard navigation, theme toggling, untracking, and hiding.
 - Multi-account tracking: monitor accounts from any mix of providers, with a configurable visible-card limit (1–20, default 3) and pagination. Double-click any card or taskbar item to open the dashboard with smooth scroll centering and card focus.
@@ -73,6 +73,8 @@ The browser showcase uses sample data. It does not scan local agent history, res
 - Local `statusLine` and transcript telemetry remain available without storing Claude credentials or running a proxy.
 
 ### Local AI token usage
+
+The modal opens on **24 hours** by default.
 
 The header chart button opens local token analytics for detected Antigravity, ChatGPT Codex, Claude Code, and OpenCode. Filter with QuotaShift's shared dropdowns, toggle UTC/local time, view peak interval ranges and detailed chart-column breakdowns, and scroll history horizontally with a stable scale. SVG zoom and oldest/latest controls navigate the chart. Recent history loads first; when a cache exists, subsequent launches automatically load it and reconcile new or changed files. Refresh is incremental; reopening reuses the session cache. A separate confirmed full rescan rebuilds the persistent usage-only JSON cache from retained source history. Info explains source limitations, including the optional local `sqlite3` reader for OpenCode, unavailable database-only Antigravity history, and possible Codex fork overcounting. No agent hooks or continuous watcher are installed.
 

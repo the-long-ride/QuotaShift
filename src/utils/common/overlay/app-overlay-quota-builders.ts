@@ -10,6 +10,10 @@ import {
 } from "../../antigravity/quota/antigravity-tier-summary.js";
 import { classifyCodexTier, isCodexAccountOAuth } from "../../codex/codex-tier-summary.js";
 import { resolveAntigravityPlanName } from "../backup/app-constants.js";
+import {
+  CODEX_CREDIT_TOOLTIP,
+  formatCodexCreditBalance,
+} from "../../codex/codex-credit-balance.js";
 import { epochToIso } from "../ui/reset-label.js";
 
 export const buildAntigravityOverlayRows = (
@@ -69,6 +73,7 @@ export const buildCodexOverlayPayload = (
   const reuse = prev && prev.provider === "codex";
   const rawTier = cache?.planName ?? acc?.lastPlan;
   const tier = classifyCodexTier(rawTier, acc ? isCodexAccountOAuth(acc, cache) : true);
+  const credits = acc ? formatCodexCreditBalance(cache?.credits) : null;
   return {
     provider: "codex",
     accountId: acc?.id ?? "codex",
@@ -103,6 +108,9 @@ export const buildCodexOverlayPayload = (
         resetAt: epochToIso(w.resetAt),
       };
     }),
+    ...(credits
+      ? { creditBadge: { remaining: credits, used: credits, tooltip: CODEX_CREDIT_TOOLTIP } }
+      : {}),
     loading: !cache,
     resetCount: cache?.rate_limit?.reset_credits?.available_count ?? null,
   };

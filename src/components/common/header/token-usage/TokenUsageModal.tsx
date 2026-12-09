@@ -47,7 +47,7 @@ export function TokenUsageModal({
     model: "all",
     effort: "all",
     cache: "all",
-    range: "30d",
+    range: "24h",
   });
   const [periodChoice, setPeriodChoice] = useState<Period | "auto">("auto");
   const [zone, setZone] = useState<UsageTimeZone>("utc");

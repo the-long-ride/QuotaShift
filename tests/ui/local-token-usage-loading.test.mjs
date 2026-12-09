@@ -93,3 +93,10 @@ test("chart navigation controls are icon-only, labeled, and reach both history e
   assert.ok(toolbar.includes('node.scrollLeft = node.scrollWidth'));
   assert.doesNotMatch(toolbar, />\\s*(Zoom in|Zoom out|Latest)\\s*</);
 });
+
+test("a fresh token usage modal opens with the 24-hour range selected", () => {
+  const panel = fs.readFileSync(`${root}/UsageFiltersPanel.tsx`, "utf8");
+  assert.match(modal, /useState<UsageFilters>\(\{[^}]*range: "24h"/);
+  assert.match(panel, /ariaLabel="Range"\s+value=\{filters.range\}/);
+  assert.match(panel, /\{ value: "24h", label: "24 hours" \}/);
+});

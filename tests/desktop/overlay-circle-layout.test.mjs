@@ -652,3 +652,49 @@ test("circle percent badge renders 5h/wk pair or single monthly % with glass/mon
     /\[data-overlay-theme="mono"\] \.overlay-circle-pct-badge\s*\{[\s\S]*?background:\s*var\(--overlay-mono-bg\);/,
   );
 });
+
+test("the shared hover card renders the tracked account's displayable credits", (t) => {
+  const priorStorage = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+  Object.defineProperty(globalThis, "localStorage", { value: memoryStorage(), configurable: true });
+  t.after(() => {
+    if (priorStorage) Object.defineProperty(globalThis, "localStorage", priorStorage);
+    else delete globalThis.localStorage;
+  });
+  const { buildClaudeAccountOverlayPayload } = loadTsx(
+    "src/utils/common/overlay/app-overlay-helpers.ts",
+  );
+  const { buildCodexOverlayPayload } = loadTsx(
+    "src/utils/common/overlay/app-overlay-quota-builders.ts",
+  );
+  const { buildTaskbarColumns } = loadTsx("src/utils/common/ui/taskbar-columns.ts");
+  const { TaskbarTooltipCard } = loadTsx("src/components/taskbar/TaskbarTooltipCard.tsx");
+  const account = { id: "work", profileName: "Work Claude", authenticated: true };
+  const cachedCredits = {
+    stale: true,
+    extraUsage: { isEnabled: true, monthlyLimit: 5000, usedCredits: 3275 },
+  };
+  const claude = buildClaudeAccountOverlayPayload({ account }, null, cachedCredits);
+  const codex = buildCodexOverlayPayload(
+    { id: "separate", label: "Other Codex" },
+    { credits: { hasCredits: true, unlimited: false, balance: 0 } },
+    null,
+  );
+  const missing = buildClaudeAccountOverlayPayload(
+    { account: { ...account, id: "missing", authenticated: false } },
+    null,
+    cachedCredits,
+  );
+  const [work, other, signedOut] = buildTaskbarColumns({
+    ...claude,
+    additionalAccounts: [codex, missing],
+  });
+  assert.equal(work.details.creditBadge?.remaining, "$17.25 left");
+  assert.equal(work.details.creditBadge?.used, "$32.75 / $50 used");
+  assert.equal(other.details.creditBadge?.remaining, "0 credits");
+  assert.equal(other.details.creditBadge?.used, "0 credits");
+  assert.equal(signedOut.details.creditBadge, undefined);
+  const render = (details) =>
+    renderToStaticMarkup(React.createElement(TaskbarTooltipCard, { details }));
+  assert.match(render(work.details), /taskbar-tooltip-chip[^>]*>\$32\.75 \/ \$50 used<\/span>/);
+  assert.match(render(other.details), /taskbar-tooltip-chip[^>]*>0 credits<\/span>/);
+});

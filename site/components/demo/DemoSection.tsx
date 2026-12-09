@@ -57,7 +57,7 @@ const SURFACE_TABS: Array<{
   {
     id: "taskbar",
     label: "Windows Taskbar",
-    tip: "Switch between Bottom, Top, Left, and Right taskbar positions or Glass and Mono themes, hover a Claude card to see its sample monthly budget, click or right-click any account for the context menu, or double-click to open it in the dashboard.",
+    tip: "Switch between Bottom, Top, Left, and Right taskbar positions or Glass and Mono themes, hover a Claude or Codex card to see its sample credit badge when available, click or right-click any account for the context menu, or double-click to open it in the dashboard.",
   },
 ];
 

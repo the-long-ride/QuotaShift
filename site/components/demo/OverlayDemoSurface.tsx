@@ -54,6 +54,7 @@ export const OverlayDemoSurface: React.FC<OverlayDemoSurfaceProps> = ({ coord })
     [hudStyle, orientation, hudTheme, coord.overlayCards.length, isHudHidden],
   );
   const tooltip = useStageOverlayTooltip({
+    cards: coord.overlayCards,
     stageRef,
     cardRef: tooltipCardRef,
     orientation,

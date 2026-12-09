@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### Fixed
+
+- **Credit badges in hover cards:** Match the tracked account card’s Claude extra-usage amount or Codex credit balance in taskbar and overlay hovers, including the web demo. Claude follows Used/Remaining mode and keeps the last reported amount when the dashboard still displays it. An open hover updates when the amount changes or clears.
+
+### Changed
+
+- **Local token usage:** Open on the 24-hour range by default in both the app and the web demo.
+
 ## [1.3.7] - 2026-12-08
 
 ### Added

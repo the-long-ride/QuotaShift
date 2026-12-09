@@ -43,7 +43,7 @@ export interface TaskbarTooltipDetails {
   platform: string;
   tier: string | null;
   resetCount: number | null;
-  monthlyBudgetRemainingLabel?: string | null;
+  creditBadge?: OverlayAccountData["creditBadge"];
   loading: boolean;
   refreshFeedback?: OverlayAccountData["refreshFeedback"];
   sections: TaskbarSection[];
@@ -162,8 +162,6 @@ export function buildTaskbarLines(sections: TaskbarSection[]): TaskbarLine[] {
     }));
 }
 
-const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
-
 export function buildTaskbarColumns(
   payload: OverlayAccountData | null | undefined,
 ): TaskbarColumn[] {
@@ -173,7 +171,6 @@ export function buildTaskbarColumns(
     const tier = card.tier?.trim() || null;
     const resetCount = finite(card.resetCount);
     const loading = Boolean(card.loading);
-    const monthlyBudget = finite(card.monthlyBudgetRemainingUsd);
     const sections = buildTaskbarSections(card);
     const argonSection =
       sections.length > 2
@@ -203,8 +200,7 @@ export function buildTaskbarColumns(
         platform: resolveOverlayPlatformName(card.provider),
         tier,
         resetCount: resetCount !== null && resetCount > 0 ? resetCount : null,
-        monthlyBudgetRemainingLabel:
-          monthlyBudget !== null && monthlyBudget >= 0 ? usd.format(monthlyBudget) : null,
+        ...(card.creditBadge ? { creditBadge: card.creditBadge } : {}),
         loading,
         sections,
         ...(card.refreshFeedback ? { refreshFeedback: card.refreshFeedback } : {}),

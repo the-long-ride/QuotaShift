@@ -1,13 +1,10 @@
 /** Claude usage-limit reset count shown in the overlay badge (opt-in, unofficial source). */
 import { formatRetryAfterTime } from "../common/ui/format-reset-count.js";
-import { claudeExtraUsageRemainingUsd, type ClaudeExtraUsage } from "./claude-extra-usage.js";
+import type { ClaudeExtraUsage } from "./claude-extra-usage.js";
 
 export const CLAUDE_RESET_CREDITS_ENABLED_KEY = "quotashift_claude_reset_credits_enabled_v1";
 export const CLAUDE_RESET_CREDITS_CHANGED_EVENT = "quotashift:claude-reset-credits-changed";
 export const CLAUDE_RESET_CREDITS_UPDATED_EVENT = "quotashift:claude-reset-credits-updated";
-
-// Align the hover budget freshness cutoff with the account’s backend cache TTL.
-const MAX_BUDGET_AGE_SECONDS = 3 * 60 * 60;
 
 export type ClaudeResetCreditsStatus = "available" | "none" | "ineligible" | "unavailable";
 
@@ -29,17 +26,6 @@ export interface ClaudeResetCredits {
   extraUsage?: ClaudeExtraUsage | null;
   /** Set only when the API directly reported extra usage, never for desktop fallback. */
   extraUsageObservedAt?: number | null;
-}
-
-export function getClaudeMonthlyBudgetRemainingUsd(
-  credits?: ClaudeResetCredits | null,
-  nowSeconds = Date.now() / 1000,
-): number | null {
-  const observedAt = credits?.extraUsageObservedAt;
-  if (credits?.stale || typeof observedAt !== "number" || !Number.isFinite(observedAt)) return null;
-  const age = nowSeconds - observedAt;
-  if (age < 0 || age >= MAX_BUDGET_AGE_SECONDS) return null;
-  return claudeExtraUsageRemainingUsd(credits?.extraUsage);
 }
 
 type StorageReader = Pick<Storage, "getItem">;
