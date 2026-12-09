@@ -153,7 +153,11 @@ test("Claude Code compact cards show quota text without bars", () => {
     /onDoubleClick=\{isAuthenticated \? \(\) => onMonitor\?\.\(status\) : undefined\}/,
   );
   assert.doesNotMatch(cards, /claude-account-monitor-btn|ClaudeAccountDetails|aria-expanded/);
-  assert.match(cards, /navigator\.clipboard\.writeText\(account\.email\)/);
+  assert.match(cards, /copyClaudeAccountEmail\(account, setCopiedEmailId\)/);
+  assert.match(
+    read("src/components/claude/claude-account-card-helpers.ts"),
+    /navigator\.clipboard\.writeText\(account\.email\)/,
+  );
   assert.match(cards, /invoke\("open_path_in_file_manager", \{ path: account\.configDir \}\)/);
   assert.match(cards, /fullLabel="5h"/);
   assert.match(cards, /compactLabel="5H"/);
@@ -385,11 +389,13 @@ test("Claude cards expose collapsed right-most Open Home Folder button, sub-tier
   assert.match(cards, /data-tier=\{tierBadgeSlug\(tier\)\}/);
   assert.match(cards, /data-tooltip=\{tierTooltip\}/);
 
-  // ER-7: Unauthenticated managed profile UI (no "login" substring)
+  // ER-7: Unauthenticated managed profiles provide a terminal handoff, not app-managed login.
   assert.match(cards, /ClaudeUnauthenticatedCardBody/);
   assert.match(unauthBody, /Not signed in/);
   assert.match(unauthBody, /account\.launcherCommand/);
-  assert.doesNotMatch(cards + unauthBody, /login/i);
+  assert.match(cards, /ClaudeProfileTerminalButton/);
+  assert.match(unauthBody, /login icon/);
+  assert.doesNotMatch(cards + unauthBody, /auth login|ANTHROPIC_API_KEY/);
 
   // ER-5: `claude -p /usage` probes only; the statusLine bridge is removed, never installed
   assert.match(accountsRs, /remove_claude_statusline_bridge_for_dir\(/);

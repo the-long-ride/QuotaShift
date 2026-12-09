@@ -13,6 +13,7 @@ import { CardDragHandle } from "../common/CardDragHandle";
 import { MonitoredHeartbeatIcon } from "../common/icons/MonitoredHeartbeatIcon";
 import { OpenLocationSvgIcon } from "../common/icons/LogIcons";
 import { CodexRefreshIcon } from "../codex/CodexIcons";
+import { ClaudeProfileTerminalButton } from "./ClaudeProfileTerminalButton";
 import { ClaudeResumeIcon } from "./ClaudeResumeIcon";
 import { AccountCreditMeta } from "../common/accounts/AccountCreditMeta";
 import { useQuotaPercentMode } from "../../hooks/desktop/useQuotaPercentMode";
@@ -26,8 +27,10 @@ import { ClaudeUnauthenticatedCardBody } from "./ClaudeUnauthenticatedCardBody";
 import { AccountQuotaPollingSwitch } from "../common/accounts/AccountQuotaPollingSwitch";
 import { accountInitial } from "../../utils/common/accounts/account-initial";
 import { AccountQuotaRefreshFrame } from "../common/accounts/QuotaRefreshFeedback";
-import type { ClaudeAccountCardsProps } from "./claude-account-card-helpers";
-
+import {
+  copyClaudeAccountEmail,
+  type ClaudeAccountCardsProps,
+} from "./claude-account-card-helpers";
 export const ClaudeAccountCards: React.FC<ClaudeAccountCardsProps> = ({
   accounts,
   resetCreditsByAccountId,
@@ -76,17 +79,9 @@ export const ClaudeAccountCards: React.FC<ClaudeAccountCardsProps> = ({
             resetCredits?.status === "available" || resetCredits?.status === "none"
               ? resetCredits.count
               : null;
-          const copyEmail = async (event: React.SyntheticEvent<HTMLElement>) => {
+          const copyEmail = (event: React.SyntheticEvent<HTMLElement>) => {
             event.stopPropagation();
-            if (!account.email) return;
-            try {
-              await navigator.clipboard.writeText(account.email);
-              setCopiedEmailId(account.id);
-              window.setTimeout(
-                () => setCopiedEmailId((current) => (current === account.id ? null : current)),
-                1200,
-              );
-            } catch {}
+            void copyClaudeAccountEmail(account, setCopiedEmailId);
           };
           const openConfigPath = async (event: React.SyntheticEvent<HTMLElement>) => {
             event.stopPropagation();
@@ -211,6 +206,7 @@ export const ClaudeAccountCards: React.FC<ClaudeAccountCardsProps> = ({
                       )}
                     </>
                   )}
+                  <ClaudeProfileTerminalButton account={account} />
                   <button
                     type="button"
                     className="claude-account-folder-btn"

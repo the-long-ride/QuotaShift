@@ -30,3 +30,18 @@ export interface ClaudeAccountCardsProps {
   ) => void;
   reorder?: ClaudeCardReorderBindings;
 }
+
+export async function copyClaudeAccountEmail(
+  account: ClaudeAccount,
+  setCopiedEmailId: React.Dispatch<React.SetStateAction<string | null>>,
+): Promise<void> {
+  if (!account.email) return;
+  try {
+    await navigator.clipboard.writeText(account.email);
+    setCopiedEmailId(account.id);
+    window.setTimeout(
+      () => setCopiedEmailId((current) => (current === account.id ? null : current)),
+      1200,
+    );
+  } catch {}
+}

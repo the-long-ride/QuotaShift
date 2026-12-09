@@ -3,6 +3,7 @@ import { Header } from "../../../src/components/common/header/Header";
 import { AppTabBar } from "../../../src/components/app/AppTabBar";
 import { AntigravityTab } from "../../../src/components/antigravity/AntigravityTab";
 import { CodexTab } from "../../../src/components/codex/CodexTab";
+import { ClaudeProfileTerminalContext } from "../../../src/components/claude/ClaudeProfileTerminalButton";
 import { ClaudeTab } from "../../../src/components/claude/ClaudeTab";
 import { Toast } from "../../../src/components/common/Toast";
 import { Tooltip } from "../../../src/components/common/Tooltip";
@@ -198,37 +199,46 @@ export const DashboardDemoSurface: React.FC<DashboardDemoSurfaceProps> = ({ coor
                 showToast={coord.showToast}
               />
             ) : (
-              <ClaudeTab
-                status={coord.claudeMonitorStatus}
-                modelPoolsV2={coord.modelPoolsV2}
-                accountStatuses={coord.claudeAccountStatuses}
-                resetCreditsByAccountId={coord.claudeResetCredits}
-                trackedAccountId={primaryTrackedId}
-                trackedAccountIds={coord.trackedIds.claude}
-                refreshingAccountIds={coord.refreshingClaudeIds}
-                onRefreshAccount={coord.onRefreshClaudeAccount}
-                onResumeAccount={coord.onResumeClaudeAccount}
-                onReorder={coord.onReorderClaude}
-                onRenameAccount={coord.onRenameClaude}
-                isTracked={coord.trackedIds.claude.length > 0}
-                guardrailsActive={coord.claudeAutoStopArmed}
-                onTrackClaudeAccount={coord.onTrackClaude}
-                onTrackCurrentAccount={() => {
-                  const first = coord.claudeAccountStatuses[0];
-                  if (first) coord.onTrackClaude(first);
-                }}
-                isTrackingCurrentAccount={false}
-                onAddProfilePath={async (configDir) => {
-                  coord.showToast(`Demo mode: Registered Claude profile ${configDir}`, "info");
-                }}
-                onRescanProfiles={coord.onRescanClaudeProfiles}
-                searchQuery={coord.searchQuery}
-                claudePollIntervalSecs={coord.claudePollIntervalSecs}
-                onClaudePollIntervalChange={coord.setClaudePollIntervalSecs}
-                claudeStopThresholdPct={coord.claudeStopThresholdPct}
-                onClaudeStopThresholdChange={coord.setClaudeStopThresholdPct}
-                autoStopArmed={coord.claudeAutoStopArmed}
-              />
+              <ClaudeProfileTerminalContext.Provider
+                value={(account) =>
+                  coord.showToast(
+                    `Demo: Would launch ${account.profileName || "this profile"} in Claude Code. No terminal was opened.`,
+                    "info",
+                  )
+                }
+              >
+                <ClaudeTab
+                  status={coord.claudeMonitorStatus}
+                  modelPoolsV2={coord.modelPoolsV2}
+                  accountStatuses={coord.claudeAccountStatuses}
+                  resetCreditsByAccountId={coord.claudeResetCredits}
+                  trackedAccountId={primaryTrackedId}
+                  trackedAccountIds={coord.trackedIds.claude}
+                  refreshingAccountIds={coord.refreshingClaudeIds}
+                  onRefreshAccount={coord.onRefreshClaudeAccount}
+                  onResumeAccount={coord.onResumeClaudeAccount}
+                  onReorder={coord.onReorderClaude}
+                  onRenameAccount={coord.onRenameClaude}
+                  isTracked={coord.trackedIds.claude.length > 0}
+                  guardrailsActive={coord.claudeAutoStopArmed}
+                  onTrackClaudeAccount={coord.onTrackClaude}
+                  onTrackCurrentAccount={() => {
+                    const first = coord.claudeAccountStatuses[0];
+                    if (first) coord.onTrackClaude(first);
+                  }}
+                  isTrackingCurrentAccount={false}
+                  onAddProfilePath={async (configDir) => {
+                    coord.showToast(`Demo mode: Registered Claude profile ${configDir}`, "info");
+                  }}
+                  onRescanProfiles={coord.onRescanClaudeProfiles}
+                  searchQuery={coord.searchQuery}
+                  claudePollIntervalSecs={coord.claudePollIntervalSecs}
+                  onClaudePollIntervalChange={coord.setClaudePollIntervalSecs}
+                  claudeStopThresholdPct={coord.claudeStopThresholdPct}
+                  onClaudeStopThresholdChange={coord.setClaudeStopThresholdPct}
+                  autoStopArmed={coord.claudeAutoStopArmed}
+                />
+              </ClaudeProfileTerminalContext.Provider>
             ))}
 
           {coord.toast && <Toast toast={coord.toast} onDismiss={coord.dismissToast} />}
