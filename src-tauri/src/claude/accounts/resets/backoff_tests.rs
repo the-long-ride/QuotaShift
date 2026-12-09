@@ -210,6 +210,7 @@ fn extra_usage_survives_desktop_fallback_and_429_paths() {
     )
     .credits;
     assert!(remote.extra_usage.is_some());
+    assert_eq!(remote.extra_usage_observed_at, Some(t.timestamp()));
     let mut store = ClaudeResetDiskCache::default();
     let ok = ClaudeResetCreditsOutcome {
         credits: remote.clone(),
@@ -229,13 +230,17 @@ fn extra_usage_survives_desktop_fallback_and_429_paths() {
         Some(fallback.clone()),
     );
     assert_eq!(after_fallback.credits.extra_usage, remote.extra_usage);
+    assert_eq!(after_fallback.credits.extra_usage_observed_at, None);
 
     // Serving the cached entry while in 429 backoff with a fallback keeps it too.
     let entry = store.entries.get("p1").expect("entry");
     let cached = build_cached_outcome(entry, entry.retry_after_at, t, Some(fallback));
     assert_eq!(cached.credits.extra_usage, remote.extra_usage);
+    assert_eq!(cached.credits.extra_usage_observed_at, None);
 
     // The stale path (no fallback) keeps it as well.
     let stale = record_remote_outcome(&mut store, "p1", Some(1), t, Err(err_429(None)), None);
     assert_eq!(stale.credits.extra_usage, remote.extra_usage);
+    assert!(stale.credits.stale);
+    assert_eq!(stale.credits.extra_usage_observed_at, Some(t.timestamp()));
 }

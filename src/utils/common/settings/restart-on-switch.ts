@@ -43,6 +43,6 @@ export function buildApplyDialogMessage(
       : `${head} will write the new credentials. Running Antigravity apps keep the old account until restarted. Do you want to continue?`;
   }
   return restart
-    ? `${head} will restart whatever Codex you have running: the ChatGPT/Codex desktop app is closed and reopened, while running Codex CLI sessions and IDE extension processes are stopped (run codex resume or reload the IDE window afterwards). Anything that is not running is left alone. Do you want to continue?`
+    ? `${head} will restart running Codex surfaces separately: the ChatGPT/Codex desktop app is closed and reopened, independent CLI sessions resume only if an exact conversation can be matched, and IDE extension helpers reconnect through the IDE. Unmatched CLI sessions need manual resume. Anything that is not running is left alone. Do you want to continue?`
     : `${head} will write the new credentials without touching running Codex apps. Do you want to continue?`;
 }

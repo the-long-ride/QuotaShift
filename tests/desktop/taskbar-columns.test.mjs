@@ -268,3 +268,21 @@ test("a hidden taskbar tooltip never leaves its window shown", () => {
     /if \(!isCurrent\(\)\) return;\s*await win\.show\(\)/,
   );
 });
+
+test("hover cards show only the known USD monthly budget for their own account", () => {
+  const columns = buildTaskbarColumns({
+    provider: "claude",
+    label: "personal",
+    monthlyBudgetRemainingUsd: 32.5,
+    additionalAccounts: [
+      { provider: "claude", label: "work", monthlyBudgetRemainingUsd: 0 },
+      { provider: "codex", label: "codex" },
+      { provider: "antigravity", label: "agy", monthlyBudgetRemainingUsd: Number.NaN },
+    ],
+  });
+  assert.deepEqual(
+    columns.map(({ details }) => details.monthlyBudgetRemainingLabel),
+    ["$32.50", "$0.00", null, null],
+  );
+  assert.match(read("src/components/taskbar/TaskbarTooltipCard.tsx"), /Monthly budget left:/);
+});

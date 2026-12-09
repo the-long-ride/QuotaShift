@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-const { buildApplyDialogMessage } = await import("../../.test-build/common/settings/restart-on-switch.js");
+const { buildApplyDialogMessage } =
+  await import("../../.test-build/common/settings/restart-on-switch.js");
 
 test("restart on: Antigravity dialog names IDE, desktop app and agy CLI", () => {
   const msg = buildApplyDialogMessage("antigravity", "Work", true);
@@ -14,7 +15,9 @@ test("restart on: Antigravity dialog names IDE, desktop app and agy CLI", () => 
 test("restart on: Codex dialog names desktop app, CLI and IDE extension", () => {
   const msg = buildApplyDialogMessage("codex", "Work", true);
   assert.match(msg, /desktop app is closed and reopened/);
-  assert.match(msg, /Codex CLI sessions and IDE extension processes are stopped/);
+  assert.match(msg, /independent CLI sessions resume only if an exact conversation can be matched/);
+  assert.match(msg, /IDE extension helpers reconnect through the IDE/);
+  assert.match(msg, /Unmatched CLI sessions need manual resume/);
   assert.match(msg, /not running is left alone/);
 });
 

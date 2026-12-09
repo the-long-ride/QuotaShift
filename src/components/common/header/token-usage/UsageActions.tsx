@@ -94,12 +94,13 @@ export function UsageActions({ loading, zone, onToggleZone, onInfo, onRescan }: 
 
 interface DialogProps {
   kind: "info" | "rescan";
+  demoPreview?: boolean;
   report: UsageReport | null;
   onClose: () => void;
   onRescan: () => void;
 }
 
-export function UsageAuxDialog({ kind, report, onClose, onRescan }: DialogProps) {
+export function UsageAuxDialog({ kind, demoPreview, report, onClose, onRescan }: DialogProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const node = dialog.current;
@@ -136,6 +137,11 @@ export function UsageAuxDialog({ kind, report, onClose, onRescan }: DialogProps)
         </button>
       </header>
       <div className="token-usage-body">
+        {demoPreview && (
+          <p className="token-usage-note">
+            Demo only. Refresh and rescan use sample records and do not access your device.
+          </p>
+        )}
         {rescan ? (
           <>
             <p className="token-usage-note">

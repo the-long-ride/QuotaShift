@@ -157,6 +157,8 @@ export function createInitialClaudeState(now: number = Date.now()): {
       nearestExpiresAt: workNearest,
       reason: null,
       fetchedAt: now - 30_000,
+      extraUsage: { isEnabled: true, monthlyLimit: 5000, usedCredits: 1750, utilization: 35 },
+      extraUsageObservedAt: Math.floor(now / 1000),
     },
     "claude-oss": {
       status: "available",
@@ -185,14 +187,6 @@ export const INITIAL_CLAUDE_ACCOUNT_STATUSES: ClaudeAccountUsageStatus[] = initi
 export const DEMO_CLAUDE_MONITOR_STATUS: ClaudeMonitorStatus = initial.monitorStatus;
 export const INITIAL_CLAUDE_RESET_CREDITS: Record<string, ClaudeResetCredits> =
   initial.resetCredits;
-
-export function markClaudeRefreshed(
-  statuses: ClaudeAccountUsageStatus[],
-  accountId: string,
-  now: number = Date.now(),
-): ClaudeAccountUsageStatus[] {
-  return statuses.map((s) => (s.account.id === accountId ? { ...s, usageFetchedAt: now } : s));
-}
 
 export function resumeClaudeByConfigDir(
   statuses: ClaudeAccountUsageStatus[],

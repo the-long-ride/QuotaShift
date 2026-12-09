@@ -26,6 +26,16 @@ function formatDollars(minorUnits: number, whole = false): string {
   })}`;
 }
 
+/** Remaining monthly extra-usage budget, using the same USD assumption as the account card. */
+export function claudeExtraUsageRemainingUsd(extra?: ClaudeExtraUsage | null): number | null {
+  if (!extra?.isEnabled) return null;
+  const { monthlyLimit, usedCredits } = extra;
+  if (!isAmount(monthlyLimit) || monthlyLimit < 0 || !isAmount(usedCredits) || usedCredits < 0) {
+    return null;
+  }
+  return Math.max(0, monthlyLimit - usedCredits) / 100;
+}
+
 /**
  * Card text for extra usage, or null when it is absent, disabled or has neither a cap nor a used amount.
  * Remaining mode: `$32.50 left`. Used mode: `$17.50 / $50 used`. No cap: `$17.50 used`.

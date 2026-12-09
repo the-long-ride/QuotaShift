@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import React, { useMemo, useState } from "react";
 import { Header } from "../../../src/components/common/header/Header";
 import { AppTabBar } from "../../../src/components/app/AppTabBar";
 import { AntigravityTab } from "../../../src/components/antigravity/AntigravityTab";
@@ -6,6 +6,8 @@ import { CodexTab } from "../../../src/components/codex/CodexTab";
 import { ClaudeTab } from "../../../src/components/claude/ClaudeTab";
 import { Toast } from "../../../src/components/common/Toast";
 import { Tooltip } from "../../../src/components/common/Tooltip";
+import { QuotaRefreshContext } from "../../../src/components/common/accounts/QuotaRefreshFeedback";
+import { DemoBackupPreview } from "./DemoBackupPreview";
 import type { DemoCoordinator } from "../../hooks/useDemoCoordinator";
 
 export interface DashboardDemoSurfaceProps {
@@ -13,6 +15,7 @@ export interface DashboardDemoSurfaceProps {
 }
 
 export const DashboardDemoSurface: React.FC<DashboardDemoSurfaceProps> = ({ coord }) => {
+  const [importPreview, setImportPreview] = useState(false);
   const { primaryTrackedId, primaryTrackedProvider } = useMemo(() => {
     if (coord.trackedIds.antigravity.length > 0) {
       return {
@@ -41,10 +44,11 @@ export const DashboardDemoSurface: React.FC<DashboardDemoSurfaceProps> = ({ coor
   );
 
   return (
-    <>
+    <QuotaRefreshContext.Provider value={coord.refreshFeedback}>
       <div className="qs-demo-window">
         <div className="app-container" data-card-mode={coord.cardLayoutMode}>
           <Header
+            demoPreview
             updateAvailable={false}
             updateTag=""
             isDownloadingUpdate={false}
@@ -65,18 +69,11 @@ export const DashboardDemoSurface: React.FC<DashboardDemoSurfaceProps> = ({ coor
                 "info",
               )
             }
-            onImportBackup={() =>
-              coord.showToast(
-                "Demo mode: Backup import restores accounts in the desktop app",
-                "info",
-              )
-            }
+            onImportBackup={() => setImportPreview(true)}
             onExportCredentials={() =>
               coord.showToast("Demo mode: Encrypted credential export is desktop-only", "info")
             }
-            onImportCredentials={() =>
-              coord.showToast("Demo mode: Encrypted credential import is desktop-only", "info")
-            }
+            onImportCredentials={() => setImportPreview(true)}
             isDarkMode={coord.isDarkMode}
             onToggleTheme={coord.onToggleTheme}
             routerStatus={coord.routerStatus}
@@ -238,6 +235,18 @@ export const DashboardDemoSurface: React.FC<DashboardDemoSurfaceProps> = ({ coor
         </div>
       </div>
       <Tooltip />
-    </>
+      {importPreview && (
+        <DemoBackupPreview
+          onClose={() => setImportPreview(false)}
+          onComplete={() => {
+            setImportPreview(false);
+            coord.showToast(
+              "Sample import complete. No files, settings or accounts were changed.",
+              "success",
+            );
+          }}
+        />
+      )}
+    </QuotaRefreshContext.Provider>
   );
 };

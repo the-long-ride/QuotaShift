@@ -1,3 +1,7 @@
+import {
+  attachQuotaRefreshFeedback,
+  type QuotaRefreshState,
+} from "../../src/utils/common/accounts/quota-refresh-feedback";
 import type { OverlayAccountData } from "../../src/utils/common/overlay-types";
 import type {
   AntigravityAccount,
@@ -28,6 +32,7 @@ export interface BuildDemoOverlayAccountsParams {
   codexUsageCache: Record<string, DemoCodexUsageCacheEntry>;
   claudeAccountStatuses: ClaudeAccountUsageStatus[];
   claudeResetCredits?: Record<string, ClaudeResetCredits>;
+  refreshFeedback?: QuotaRefreshState;
 }
 
 export interface BuildDemoOverlayAccountsResult {
@@ -44,6 +49,7 @@ export function buildDemoOverlayAccounts({
   codexUsageCache,
   claudeAccountStatuses,
   claudeResetCredits,
+  refreshFeedback,
 }: BuildDemoOverlayAccountsParams): BuildDemoOverlayAccountsResult {
   const overlayCards: OverlayAccountData[] = [];
 
@@ -91,9 +97,12 @@ export function buildDemoOverlayAccounts({
     return { overlayCards, primaryOverlayData: null };
   }
 
-  const [primary, ...extras] = overlayCards;
+  const cards = refreshFeedback
+    ? overlayCards.map((card) => attachQuotaRefreshFeedback(card, refreshFeedback))
+    : overlayCards;
+  const [primary, ...extras] = cards;
   const primaryOverlayData: OverlayAccountData =
     extras.length > 0 ? { ...primary, additionalAccounts: extras } : primary;
 
-  return { overlayCards, primaryOverlayData };
+  return { overlayCards: cards, primaryOverlayData };
 }

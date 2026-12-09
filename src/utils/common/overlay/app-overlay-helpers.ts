@@ -5,6 +5,7 @@ import { buildClaudeGuardrailOverlayState } from "./claude-overlay-sync";
 import { formatClaudeModelName } from "../../claude/claude-formatters";
 import { resolveClaudeDisplayTier } from "../../claude/claude-tier-summary";
 import {
+  getClaudeMonthlyBudgetRemainingUsd,
   resetCreditsToOverlayFields,
   type ClaudeResetCredits,
 } from "../../claude/claude-reset-credits";
@@ -120,6 +121,8 @@ export const buildClaudeAccountOverlayPayload = (
     ],
     claudeGuardrails: buildClaudeGuardrailOverlayState(preferences),
     ...resetCreditsToOverlayFields(resetCredits),
+    monthlyBudgetRemainingUsd:
+      account.authenticated === false ? null : getClaudeMonthlyBudgetRemainingUsd(resetCredits),
     loading: false,
   };
 };

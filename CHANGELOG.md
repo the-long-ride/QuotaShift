@@ -6,11 +6,15 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- **Claude monthly budget in hover cards:** Show the monthly extra-usage spending cap minus reported spend on supported hover cards. Enable **Settings → Monitoring → Show Claude reset count** to fetch it. A recent direct observation is required; unknown, stale, and desktop-fallback amounts are hidden. A known zero shows as $0.00. This is not a prepaid credit balance.
+
 - **Drag-and-drop imports:** Import credentials and Import backup now open a shared file-selection dialog before the passphrase step. Drop a single encrypted .json/.enc file or click the zone to open the native file picker, review the filename, and Continue. Invalid files or encrypted envelopes are rejected inline; Cancel returns to Settings without importing anything. No new filesystem permissions or backup format changes.
 - **Local AI token usage:** Add a chart button between Settings and Background Services. The dashboard shows retained local token history for detected Antigravity, ChatGPT Codex, Claude Code, and OpenCode data sources, with agent/model/reasoning-effort/cache filters, 24-hour through all-time ranges, automatic or hourly/daily/weekly/monthly/yearly grouping (UTC or device local time), summary cards, cache-hit rate, peak usage, zoom, and history navigation.
 - **Persistent local token accounting:** Save usage-only data, hashed source identities, per-file size/modification checkpoints (including the OpenCode WAL), and last scan time in QuotaShift's local data directory. First import prioritizes recent files, then older history. When a saved cache exists, app startup automatically loads it and reconciles source metadata; normal Refresh does the same. Reuse stored contributions and reparse only new or changed sources. Replace contributions instead of adding cumulative counts. A separate confirmed Full rescan rebuilds from retained source history while leaving the prior cache intact on failure. No agent hooks, remote telemetry, or continuous watcher are introduced.
 
 ### Fixed
+
+- **Windows CI:** Verify quoted Claude status-line stdin and EOF using a native single-thread test subprocess. Production status-line timeouts are unchanged.
 
 - **Monitored cards on overlay and taskbar:** Serialize native display transitions and remove duplicate startup window creation. Retain the latest monitored-card payload in native memory so newly opened windows can hydrate immediately after registering their live listener. Preserve the ordered tracked list and keep matching cached cards while their accounts load instead of substituting the active account. Report native creation failures in logs and prevent stale snapshots from overwriting newer live updates.
 
@@ -19,6 +23,8 @@ All notable changes to this project will be documented in this file.
 - **Codex restart isolation:** Distinguish ChatGPT Desktop/IDE-owned Codex helpers from independent terminal CLI processes using ancestry, executable identity, and arguments. Plan termination and CLI restoration from the same snapshot; preserve terminal shells, do not launch a previously closed desktop, and leave unidentified app-server processes alone. Abort credential application if a selected process fails to exit. When the original CLI conversation cannot be identified, offer an explicit resume command instead of automatically using a potentially unrelated `--last` conversation.
 
 ### Changed
+
+- **Interactive web showcase:** Explore sample Token Usage charts, Claude monthly-budget badges, the quota refresh animation, and simulated Codex switching and encrypted import. The browser demo does not scan local history, restart apps, or change credentials or backups.
 
 - **Release metadata and specifications:** Align the frontend, Rust package and lockfile, Tauri configuration, and showcase shim to 1.3.7; synchronize relevant canonical specifications, source mappings, and AI support guide.
 - **Local-history limitations:** OpenCode SQLite history requires a compatible local `sqlite3` reader; database-only Antigravity history is not supported. Copied/forked Codex history may overcount. Agent availability is inferred from local data roots rather than a complete installation inventory. All time refers to retained local records, not account-wide lifetime usage.

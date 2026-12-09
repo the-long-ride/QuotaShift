@@ -1,3 +1,4 @@
+import { loadDemoTokenUsage } from "../data/demo-token-usage";
 import { handleDemoAgentApiInvoke } from "./demo-agent-api-shim";
 
 export type UnlistenFn = () => void;
@@ -65,7 +66,6 @@ export async function emitTo<T = unknown>(
 const INVOKE_DEFAULTS: Record<string, () => unknown> = {
   has_local_token_usage_cache: () => false,
   get_monitored_overlay_snapshot: () => null,
-  get_local_token_usage: () => ({ sources: [], buckets: [] }),
   get_codex_router_status: () => ({
     running: false,
     host: "127.0.0.1",
@@ -113,6 +113,10 @@ export async function invoke<T = unknown>(
   cmd: string,
   _args?: Record<string, unknown>,
 ): Promise<T> {
+  if (cmd === "get_local_token_usage") {
+    const progress = _args?.progress instanceof Channel ? _args.progress : undefined;
+    return (await loadDemoTokenUsage(progress)) as T;
+  }
   const agentApiResult = handleDemoAgentApiInvoke(cmd, _args);
   if (agentApiResult.handled) {
     return agentApiResult.value as T;

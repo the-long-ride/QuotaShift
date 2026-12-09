@@ -41,6 +41,7 @@ import {
 import { type HeaderProps } from "./header-types";
 
 export const Header: React.FC<HeaderProps> = ({
+  demoPreview = false,
   updateAvailable,
   updateTag,
   isDownloadingUpdate,
@@ -235,7 +236,7 @@ export const Header: React.FC<HeaderProps> = ({
         >
           <GearIcon />
         </button>
-        <TokenUsageButton />
+        <TokenUsageButton demoPreview={demoPreview} />
         <BackgroundStatusButton
           routerStatus={routerStatus}
           poolRoutingBusy={poolRoutingBusy}
@@ -290,6 +291,7 @@ export const Header: React.FC<HeaderProps> = ({
         <ImportFileModal
           key={importKind}
           kind={importKind}
+          demoPreview={demoPreview}
           onClose={() => setImportKind(null)}
           onImport={(content) => {
             const handler = importKind === "credentials" ? onImportCredentials : onImportBackup;

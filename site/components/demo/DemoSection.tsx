@@ -47,7 +47,7 @@ const SURFACE_TABS: Array<{
   {
     id: "dashboard",
     label: "Main Dashboard",
-    tip: "Try switching tabs, pinning accounts to the HUD, renaming labels, searching, or toggling Codex Model Pools.",
+    tip: "Open Token Usage for sample charts. Try Restart apps on account switch in Settings, then switch Codex accounts, or load the sample in Settings → Import backup. The demo never touches your files or apps.",
   },
   {
     id: "overlay",
@@ -57,7 +57,7 @@ const SURFACE_TABS: Array<{
   {
     id: "taskbar",
     label: "Windows Taskbar",
-    tip: "Switch between Bottom, Top, Left, and Right taskbar positions or Glass and Mono themes, hover to inspect live quota cards, click or right-click any account for the context menu, or double-click to open it in the dashboard.",
+    tip: "Switch between Bottom, Top, Left, and Right taskbar positions or Glass and Mono themes, hover a Claude card to see its sample monthly budget, click or right-click any account for the context menu, or double-click to open it in the dashboard.",
   },
 ];
 
@@ -74,6 +74,16 @@ export const DemoSection: React.FC<DemoSectionProps> = ({ coord }) => {
         </div>
 
         <div className="qs-demo-header-actions">
+          {coord.activeSurface !== "dashboard" && (
+            <button
+              type="button"
+              className="qs-btn qs-btn--secondary"
+              onClick={coord.onRefreshAll}
+              disabled={coord.isRefreshing}
+            >
+              Refresh sample quotas
+            </button>
+          )}
           <button type="button" className="qs-btn qs-btn--secondary" onClick={coord.onResetDemo}>
             Reset Demo
           </button>

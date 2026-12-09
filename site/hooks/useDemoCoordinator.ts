@@ -1,4 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useQuotaRefreshFeedback } from "../../src/hooks/app/tracking/useQuotaRefreshFeedback";
+import {
+  CLAUDE_RESET_CREDITS_CHANGED_EVENT,
+  loadClaudeResetCreditsEnabled,
+} from "../../src/utils/claude/claude-reset-credits";
 import type { CodexModelScanProgress } from "../../src/components/common/header/header-types";
 import type { ToastKind, ToastMessage } from "../../src/components/common/Toast";
 import {
@@ -17,6 +22,7 @@ import {
   readInitialDemoTheme,
   syncDemoThemeDom,
 } from "../data/demo-claude";
+import { refreshDemoClaudeState } from "../data/demo-claude-refresh";
 import { buildDemoOverlayAccounts } from "../data/build-overlay-accounts";
 import {
   cloneDefaultTrackedIds,
@@ -45,6 +51,8 @@ export function useDemoCoordinator(): DemoCoordinator {
   );
   const [claudeState, setClaudeState] = useState(() => createInitialClaudeState());
   const [refreshingClaudeIds, setRefreshingClaudeIds] = useState<Set<string>>(() => new Set());
+  const [showClaudeResetCount, setShowClaudeResetCount] = useState(loadClaudeResetCreditsEnabled);
+  const { refreshFeedback, runQuotaRefresh } = useQuotaRefreshFeedback();
   const [toast, setToast] = useState<ToastMessage | null>(null);
   const toastIdRef = useRef(1);
 
@@ -56,6 +64,12 @@ export function useDemoCoordinator(): DemoCoordinator {
   useEffect(() => {
     syncDemoThemeDom(isDarkMode);
   }, [isDarkMode]);
+
+  useEffect(() => {
+    const sync = () => setShowClaudeResetCount(loadClaudeResetCreditsEnabled());
+    window.addEventListener(CLAUDE_RESET_CREDITS_CHANGED_EVENT, sync);
+    return () => window.removeEventListener(CLAUDE_RESET_CREDITS_CHANGED_EVENT, sync);
+  }, []);
 
   const showToast = useCallback((message: string, kind: ToastKind = "info") => {
     toastIdRef.current += 1;
@@ -86,14 +100,43 @@ export function useDemoCoordinator(): DemoCoordinator {
 
   const onRefreshAll = useCallback(() => {
     patchUi({ isRefreshing: true });
-    window.setTimeout(() => {
-      const now = Date.now();
-      setAgState((p) => ({ ...p, usageCache: refreshAllAntigravityCache(p.usageCache, now) }));
-      setCodexState((p) => ({ ...p, usageCache: refreshAllCodexCache(p.usageCache, now) }));
+    const refreshed = new Promise<boolean>((resolve) =>
+      window.setTimeout(() => {
+        const now = Date.now();
+        setAgState((p) => ({ ...p, usageCache: refreshAllAntigravityCache(p.usageCache, now) }));
+        setCodexState((p) => ({ ...p, usageCache: refreshAllCodexCache(p.usageCache, now) }));
+        setClaudeState((p) =>
+          p.accountStatuses.reduce(
+            (state, status) => refreshDemoClaudeState(state, status.account.id, now),
+            p,
+          ),
+        );
+        resolve(true);
+      }, 350),
+    );
+    const targets: Array<[PlatformId, string]> = [
+      ...agState.accounts.map(({ id }): [PlatformId, string] => ["antigravity", id]),
+      ...codexState.accounts.map(({ id }): [PlatformId, string] => ["codex", id]),
+      ...claudeState.accountStatuses.map(({ account }): [PlatformId, string] => [
+        "claude",
+        account.id,
+      ]),
+    ];
+    void Promise.all([
+      refreshed,
+      ...targets.map(([provider, id]) => runQuotaRefresh(provider, id, () => refreshed)),
+    ]).then(() => {
       patchUi({ isRefreshing: false });
       showToast("Refreshed all demo quotas", "success");
-    }, 350);
-  }, [patchUi, showToast]);
+    });
+  }, [
+    agState.accounts,
+    codexState.accounts,
+    claudeState.accountStatuses,
+    patchUi,
+    runQuotaRefresh,
+    showToast,
+  ]);
 
   const onResetDemo = useCallback(() => {
     setAgState(createInitialAntigravityState());
@@ -122,11 +165,16 @@ export function useDemoCoordinator(): DemoCoordinator {
     setRefreshingClaudeIds,
     setTrackedIds,
     poolRoutingEnabled: ui.poolRoutingEnabled,
+    runQuotaRefresh,
     patchUi,
     toggleTrack,
     showToast,
   });
 
+  const claudeResetCredits = useMemo(
+    () => (showClaudeResetCount ? claudeState.resetCredits : {}),
+    [claudeState.resetCredits, showClaudeResetCount],
+  );
   const { overlayCards, primaryOverlayData } = useMemo(
     () =>
       buildDemoOverlayAccounts({
@@ -137,9 +185,10 @@ export function useDemoCoordinator(): DemoCoordinator {
         codexAccounts: codexState.accounts,
         codexUsageCache: codexState.usageCache,
         claudeAccountStatuses: claudeState.accountStatuses,
-        claudeResetCredits: claudeState.resetCredits,
+        claudeResetCredits,
+        refreshFeedback,
       }),
-    [trackedIds, agState, codexState, claudeState],
+    [trackedIds, agState, codexState, claudeState, claudeResetCredits, refreshFeedback],
   );
 
   return {
@@ -155,6 +204,7 @@ export function useDemoCoordinator(): DemoCoordinator {
     setSearchQuery: (searchQuery) => patchUi({ searchQuery }),
     setSettingsOpen: (settingsOpen) => patchUi({ settingsOpen }),
     onRefreshAll,
+    refreshFeedback,
     onToggleKeepAlive: () => setUi((p) => ({ ...p, keepAliveActive: !p.keepAliveActive })),
     onTogglePersistentWorkers: () =>
       setUi((p) => ({ ...p, persistentWorkers: !p.persistentWorkers })),
@@ -182,7 +232,7 @@ export function useDemoCoordinator(): DemoCoordinator {
     codexModelScanProgress,
     claudeMonitorStatus: claudeState.monitorStatus,
     claudeAccountStatuses: claudeState.accountStatuses,
-    claudeResetCredits: claudeState.resetCredits,
+    claudeResetCredits,
     refreshingClaudeIds,
     setClaudePollIntervalSecs: (claudePollIntervalSecs) => patchUi({ claudePollIntervalSecs }),
     setClaudeStopThresholdPct: (claudeStopThresholdPct) => patchUi({ claudeStopThresholdPct }),
