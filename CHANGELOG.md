@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [1.3.8] - 2026-12-09
+
+### Added
+
+- **Claude profile login:** The sign-in icon on a Claude profile opens an interactive Claude Code terminal with that profile selected, including signed-out cards. It does not log in automatically or modify credentials.
+
 ### Fixed
 
 - **Credit badges in hover cards:** Match the tracked account card’s Claude extra-usage amount or Codex credit balance in taskbar and overlay hovers, including the web demo. Claude follows Used/Remaining mode and keeps the last reported amount when the dashboard still displays it. An open hover updates when the amount changes or clears.
@@ -11,6 +17,7 @@ All notable changes to this project will be documented in this file.
 ### Changed
 
 - **Local token usage:** Open on the 24-hour range by default in both the app and the web demo.
+- **Release metadata and documentation:** Align app and showcase versions at 1.3.8 and update the user guide, specifications, and AI support guide.
 
 ## [1.3.7] - 2026-12-08
 
@@ -19,7 +26,6 @@ All notable changes to this project will be documented in this file.
 - **Claude monthly budget in hover cards:** Show the monthly extra-usage spending cap minus reported spend on supported hover cards. Enable **Settings → Monitoring → Show Claude reset count** to fetch it. A recent direct observation is required; unknown, stale, and desktop-fallback amounts are hidden. A known zero shows as $0.00. This is not a prepaid credit balance.
 
 - **Drag-and-drop imports:** Import credentials and Import backup now open a shared file-selection dialog before the passphrase step. Drop a single encrypted .json/.enc file or click the zone to open the native file picker, review the filename, and Continue. Invalid files or encrypted envelopes are rejected inline; Cancel returns to Settings without importing anything. No new filesystem permissions or backup format changes.
-- **Claude profile login:** The sign-in icon on a Claude profile opens an interactive Claude Code terminal with that profile selected, including signed-out cards. It does not log in automatically or modify credentials.
 - **Local AI token usage:** Add a chart button between Settings and Background Services. The dashboard shows retained local token history for detected Antigravity, ChatGPT Codex, Claude Code, and OpenCode data sources, with agent/model/reasoning-effort/cache filters, 24-hour through all-time ranges, automatic or hourly/daily/weekly/monthly/yearly grouping (UTC or device local time), summary cards, cache-hit rate, peak usage, zoom, and history navigation.
 - **Persistent local token accounting:** Save usage-only data, hashed source identities, per-file size/modification checkpoints (including the OpenCode WAL), and last scan time in QuotaShift's local data directory. First import prioritizes recent files, then older history. When a saved cache exists, app startup automatically loads it and reconciles source metadata; normal Refresh does the same. Reuse stored contributions and reparse only new or changed sources. Replace contributions instead of adding cumulative counts. A separate confirmed Full rescan rebuilds from retained source history while leaving the prior cache intact on failure. No agent hooks, remote telemetry, or continuous watcher are introduced.
 

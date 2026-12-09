@@ -21,11 +21,11 @@ Explore the interactive web showcase in your browser: **[https://the-long-ride.g
 
 The showcase mounts QuotaShift's real React components with sample account data across all three surfaces:
 
-- **Main Dashboard**: Switch between Google Antigravity, ChatGPT Codex (`Accounts` and `Model Pools`), and Claude Code tabs, inspect Background Services and Settings modals, toggle dark or light themes, explore sample Token Usage, and preview Codex switching and staged encrypted import.
+- **Main Dashboard**: Switch between Google Antigravity, ChatGPT Codex (`Accounts` and `Model Pools`), and Claude Code tabs, inspect Background Services and Settings modals, toggle dark or light themes, explore sample Token Usage (starts at **24 hours**), and preview Claude profile sign-in, Codex switching, and staged encrypted import.
 - **Desktop Overlay HUD**: Drag the floating Glass or Mono HUD across the stage, switch between Card Stack and Circle Nodes (vertical or horizontal), hover any account for its quota card, and open the context menu.
-- **Windows Taskbar**: Preview the docked taskbar strip across all four screen edges (`Bottom`, `Top`, `Left`, `Right`) with hover quota cards, a sample Claude monthly-budget badge, and context menus. Select **Refresh sample quotas** to preview the refresh feedback.
+- **Windows Taskbar**: Preview the docked taskbar strip across all four screen edges (`Bottom`, `Top`, `Left`, `Right`) with hover quota cards, sample Claude extra-usage and Codex credit badges, and context menus. Select **Refresh sample quotas** to preview the refresh feedback.
 
-The browser showcase uses sample data. It does not scan local agent history, restart processes, change accounts, or import real backups.
+The browser showcase uses sample data. It does not scan local agent history, restart processes, change accounts, launch an OS terminal, or import real backups.
 
 ---
 
@@ -70,7 +70,8 @@ The browser showcase uses sample data. It does not scan local agent history, res
 - Auto-discover profiles, add custom directories, search accounts, refresh usage, and track a profile in the desktop overlay or taskbar.
 - Optional independent 5-hour and weekly guardrails can suspend matching Claude processes, notify the user, and optionally auto-resume after all required resets.
 - Guardrails default to watching only running Claude accounts. The optional Show Claude reset count switch gates reset-credit queries and all card/overlay/taskbar badges, falling back read-only to verified same-account Claude Desktop local storage when the API cannot report saved resets (remaining unknown rather than zero when unavailable from both sources).
-- Local `statusLine` and transcript telemetry remain available without storing Claude credentials or running a proxy.
+- Use the sign-in icon beside the folder action, including on signed-out cards, to open Claude Code in a new terminal for that exact profile. Sign in there yourself. Install the `claude` command first and make it available to the terminal.
+- QuotaShift probes usage through the CLI and reads local transcript telemetry without wrapping your custom `statusLine` or running a proxy.
 
 ### Local AI token usage
 

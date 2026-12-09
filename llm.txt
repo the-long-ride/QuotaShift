@@ -1,5 +1,5 @@
 QuotaShift — AI Support Guide
-Guide verified against app version: 1.3.7
+Guide verified against app version: 1.3.8
 Repository: https://github.com/the-long-ride/QuotaShift
 Author: https://github.com/the-long-ride
 Issues: https://github.com/the-long-ride/QuotaShift/issues
@@ -27,14 +27,19 @@ Release maintenance rule:
 - Every tagged QuotaShift release should contain the llm.txt that matches that release.
 - main/llm.txt represents current repository behavior and may be newer than an installed release.
 
+V1.3.8 CLAUDE PROFILE SIGN-IN, HOVER CREDIT BADGES AND TOKEN USAGE DEFAULT
+- The sign-in icon beside a Claude card’s folder action opens the installed Claude Code CLI in a new interactive terminal for that card’s CLAUDE_CONFIG_DIR, including signed-out cards. QuotaShift does not sign in or write credentials. On Windows the command must be on PATH without PowerShell profile setup. The showcase simulates sign-in without opening a terminal.
+- Taskbar and overlay hover cards mirror the exact tracked account’s dashboard credit badge and update when its value changes or clears. Claude extra usage follows Used/Remaining, may be cached, and is not prepaid; Show Claude reset count must be enabled. Codex shows its native balance or Unlimited without conversion to dollars. Unavailable balances remain hidden.
+- Each fresh Token Usage modal opens on 24 hours, including in the browser showcase.
+
 V1.3.7 LOCAL TOKEN USAGE, CODEX RESTART ISOLATION, MONITORED DISPLAY AND IMPORTS
-- A chart button between Settings and Background Services opens Local token usage for detected Antigravity, Codex, Claude Code and OpenCode. All six filters use CommonDropdown; the range opens on 24 hours. UTC/local time is a header SVG toggle; the chart has native horizontal scrolling, a stable scale across scroll and zoom, and per-column detail dialogs. Peak week shows both interval endpoints; the chart's SVG zoom, oldest and latest buttons have tooltips and accessible labels.
+- A chart button between Settings and Background Services opens Local token usage for detected Antigravity, Codex, Claude Code and OpenCode. All six filters use CommonDropdown. UTC/local time is a header SVG toggle; the chart has native horizontal scrolling, a stable scale across scroll and zoom, and per-column detail dialogs. Peak week shows both interval endpoints; the chart's SVG zoom, oldest and latest buttons have tooltips and accessible labels.
 - Initial import prioritizes recent files and shows a skeleton/partial results. When a cache exists, later launches automatically load the saved usage-only JSON file; Refresh does the same, then check new/changed file size and modification checkpoints (including SQLite WAL). Reopening reuses the app-session cache. The header Full rescan button requires confirmation; a rebuild replaces the previous cache only after collection succeeds and can remove previously imported deleted history. Last scan time is shown. Info contains accounting notes and source warnings.
 - Local usage is separate from provider quotas. The cache is local to QuotaShift, stores usage metadata and hashed source identities only, and uses no agent hooks or continuous watcher. OpenCode SQLite requires a compatible local sqlite3 reader, database-only Antigravity history is unsupported, and copied/forked Codex records may overcount. All time covers imported local records. UTC source-hour buckets remain indivisible even in fractional-offset local zones.
 - With Restart running app on switch enabled, Codex Apply distinguishes Desktop/IDE-owned helpers from independent terminal CLI sessions. It stops only selected targets, aborts credential application if they fail to exit, restores the previously running desktop separately from CLI snapshots, and does not automatically resume --last when the normal CLI conversation cannot be matched. With neither running, neither is launched.
 - Monitored cards: Card, Circle and Windows Taskbar reuse a native in-memory display snapshot after subscribing to live updates; stale snapshot responses cannot replace newer live data. Ordered tracked identities remain intact while accounts load. Native window transitions are serialized and creation failures logged. No new quota fetch is required solely for window creation.
 - Settings > Data: Import credentials and Import backup use the same modal with drag/drop or native file picker, selected filename, inline format errors, Cancel and Continue. Exactly one nonempty encrypted .json/.enc file is accepted; authenticated decryption and restore confirmation still use the existing flow. No backup format or filesystem permission change.
-- Development build: full CI and native desktop verification are incomplete. Do not claim v1.3.7 has passed platform QA or guarantee the reported monitored-display failure is resolved.
+- The browser showcase is not a native desktop or process smoke test.
 
 V1.3.6 QUOTA REFRESH FEEDBACK AND ANTIGRAVITY CLAUDE POOL
 - Manual Refresh and Refresh All show per-account loading. Only a fresh quota result sends a light clockwise around the account's outline once in one second on dashboard, overlay, Windows taskbar, and hover cards. The Glass taskbar uses shiny white; other surfaces use burnt orange. A failure, cached-only result, or scheduled poll does not show the effect; reduced-motion mode shows a brief static outline. Codex API-key spending snapshots are separate from subscription quota windows.
