@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Changed
+
+- **Compact credit badges:** Show Claude extra usage as `$32.50` or `$17.50/$50.00` and Codex balances as a bare number or `Unlimited`. Hide exhausted, zero, or unavailable credit badges. The dashboard, taskbar and overlay hovers, and web demo use the same rules; tooltips still explain the amounts.
+
 ## [1.3.8] - 2026-12-09
 
 ### Added

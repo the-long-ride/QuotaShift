@@ -8,27 +8,26 @@ export interface ClaudeExtraUsage {
   utilization: number | null;
 }
 
-export const CLAUDE_EXTRA_USAGE_TOOLTIP = "Claude extra usage this month";
+export const CLAUDE_EXTRA_USAGE_TOOLTIP =
+  "Claude monthly extra usage: budget left in Remaining mode, spend/cap in Used mode, or spend if uncapped. Not prepaid credits; the last reported amount may be cached.";
 
 const isAmount = (value: number | null | undefined): value is number =>
   typeof value === "number" && Number.isFinite(value);
 
 /**
  * Amounts arrive in minor units (cents, USD); this is `assumed` from the API shape.
- * `whole` drops a trailing `.00` (used for the cap, e.g. `$50`).
  */
-function formatDollars(minorUnits: number, whole = false): string {
+function formatDollars(minorUnits: number): string {
   const dollars = Math.max(0, minorUnits) / 100;
-  const isWhole = Number.isInteger(dollars);
   return `$${dollars.toLocaleString("en-US", {
-    minimumFractionDigits: whole && isWhole ? 0 : 2,
+    minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   })}`;
 }
 
 /**
- * Card text for extra usage, or null when it is absent, disabled or has neither a cap nor a used amount.
- * Remaining mode: `$32.50 left`. Used mode: `$17.50 / $50 used`. No cap: `$17.50 used`.
+ * Card text for extra usage, or null when disabled, absent, exhausted, or with no displayable spend.
+ * Remaining mode: `$32.50`. Used mode: `$17.50/$50.00`. No cap: `$17.50`.
  */
 export function formatClaudeExtraUsage(
   extra: ClaudeExtraUsage | null | undefined,
@@ -39,9 +38,12 @@ export function formatClaudeExtraUsage(
   // Enabled with a cap but no used amount yet means nothing was spent: treat it as 0.
   if (!isAmount(extra.usedCredits) && limit === null) return null;
   const used = isAmount(extra.usedCredits) ? extra.usedCredits : 0;
-  if (limit === null) return `${formatDollars(used)} used`;
-  if (showUsed) return `${formatDollars(used)} / ${formatDollars(limit, true)} used`;
-  return `${formatDollars(limit - used)} left`;
+  if (limit === null) return Math.round(used) > 0 ? formatDollars(used) : null;
+  const remaining = limit - used;
+  // Hide an exhausted cap in either mode, including amounts that round to $0.00.
+  if (Math.round(remaining) <= 0) return null;
+  if (showUsed) return `${formatDollars(used)}/${formatDollars(limit)}`;
+  return formatDollars(remaining);
 }
 
 /** Reuse the dashboard's formatter for the hover chip in either display mode. */
@@ -52,8 +54,7 @@ export function buildClaudeCreditBadge(extra?: ClaudeExtraUsage | null) {
     ? {
         remaining,
         used,
-        tooltip:
-          "Claude monthly extra usage, not prepaid credits. The last reported amount may be cached.",
+        tooltip: CLAUDE_EXTRA_USAGE_TOOLTIP,
       }
     : null;
 }

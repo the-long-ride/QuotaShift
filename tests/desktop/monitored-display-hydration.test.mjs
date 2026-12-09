@@ -252,7 +252,7 @@ test("Codex keeps same-card quotas while a fetch is pending and prefers fresh qu
       accountId: "tracked",
       label: "Tracked",
       weeklyPercent: 42,
-      creditBadge: { remaining: "88 credits", used: "88 credits", tooltip: "Balance" },
+      creditBadge: { remaining: "88", used: "88", tooltip: "Balance" },
     },
   };
   const pending = buildActiveOverlayData({
@@ -272,7 +272,7 @@ test("Codex keeps same-card quotas while a fetch is pending and prefers fresh qu
       tracked: { loading: true, credits: { hasCredits: true, unlimited: false, balance: 17 } },
     },
   });
-  assert.equal(pendingBalance.payload.creditBadge?.remaining, "17 credits");
+  assert.equal(pendingBalance.payload.creditBadge?.remaining, "17");
   const pendingAccount = buildActiveOverlayData({ ...input, codexAccounts: [] });
   assert.equal(pendingAccount.payload.creditBadge, undefined);
 
