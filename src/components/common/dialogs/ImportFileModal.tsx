@@ -13,11 +13,12 @@ export type ImportKind = "backup" | "credentials";
 
 interface Props {
   kind: ImportKind;
+  demoPreview?: boolean;
   onClose: () => void;
   onImport: (content: string) => void;
 }
 
-export function ImportFileModal({ kind, onClose, onImport }: Props) {
+export function ImportFileModal({ kind, demoPreview = false, onClose, onImport }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const active = useRef(false);
@@ -51,7 +52,7 @@ export function ImportFileModal({ kind, onClose, onImport }: Props) {
   }
 
   function selectFiles(files: FileList) {
-    if (pending.current) return;
+    if (pending.current || demoPreview) return;
     const selected = Array.from(files);
     const problem = importSelectionError(selected);
     setError(problem ?? "");
@@ -105,33 +106,55 @@ export function ImportFileModal({ kind, onClose, onImport }: Props) {
         </button>
       </header>
       <p id="import-file-description" className="import-file-description">
-        {kind === "credentials"
-          ? "Choose an encrypted credentials file to restore accounts."
-          : "Choose an encrypted backup file to restore accounts and settings."}{" "}
+        {demoPreview
+          ? "Use the built-in sample. The demo does not read your files."
+          : kind === "credentials"
+            ? "Choose an encrypted credentials file to restore accounts."
+            : "Choose an encrypted backup file to restore accounts and settings."}{" "}
         You will enter the passphrase in the next step.
       </p>
-      <input
-        ref={input}
-        type="file"
-        accept=".json,.enc"
-        hidden
-        onChange={(event) => {
-          const files = event.currentTarget.files;
-          if (files?.length) selectFiles(files);
-          event.currentTarget.value = "";
-        }}
-      />
+      {!demoPreview && (
+        <input
+          ref={input}
+          type="file"
+          accept=".json,.enc"
+          hidden
+          onChange={(event) => {
+            const files = event.currentTarget.files;
+            if (files?.length) selectFiles(files);
+            event.currentTarget.value = "";
+          }}
+        />
+      )}
       <button
         type="button"
         className="import-file-drop-zone"
         data-dragging={dragging}
-        aria-label={file ? "Choose a different file" : "Choose a file"}
-        data-tooltip={file ? "Browse for another file" : "Browse for an encrypted file"}
+        aria-label={
+          demoPreview ? "Load sample backup" : file ? "Choose a different file" : "Choose a file"
+        }
+        data-tooltip={
+          demoPreview
+            ? "Use the built-in sample backup"
+            : file
+              ? "Browse for another file"
+              : "Browse for an encrypted file"
+        }
         disabled={reading}
-        onClick={() => input.current?.click()}
+        onClick={() => {
+          if (demoPreview) {
+            setFile(
+              new File(
+                ['{"salt":"sample","iv":"sample","data":"sample"}'],
+                "quotashift-sample.enc",
+              ),
+            );
+          } else input.current?.click();
+        }}
         onDragOver={(event) => {
           event.preventDefault();
-          const canDrop = !pending.current && event.dataTransfer.types.includes("Files");
+          const canDrop =
+            !demoPreview && !pending.current && event.dataTransfer.types.includes("Files");
           event.dataTransfer.dropEffect = canDrop ? "copy" : "none";
           setDragging(canDrop);
         }}
@@ -144,9 +167,15 @@ export function ImportFileModal({ kind, onClose, onImport }: Props) {
         }}
       >
         {kind === "credentials" ? <ImportCredentialsIcon /> : <ImportBackupIcon />}
-        <strong>{file ? file.name : "Drag and drop your file here"}</strong>
+        <strong>
+          {file ? file.name : demoPreview ? "Load sample backup" : "Drag and drop your file here"}
+        </strong>
         <span>
-          {file ? "Click or drop another file to replace it" : "or click to browse files"}
+          {demoPreview
+            ? "No real files are accepted"
+            : file
+              ? "Click or drop another file to replace it"
+              : "or click to browse files"}
         </span>
         <small>Encrypted .json or .enc files</small>
       </button>

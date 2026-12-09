@@ -21,9 +21,11 @@ Explore the interactive web showcase in your browser: **[https://the-long-ride.g
 
 The showcase mounts QuotaShift's real React components with sample account data across all three surfaces:
 
-- **Main Dashboard**: Switch between Google Antigravity, ChatGPT Codex (`Accounts` and `Model Pools`), and Claude Code tabs, inspect Background Services and Settings modals, and toggle dark or light themes.
+- **Main Dashboard**: Switch between Google Antigravity, ChatGPT Codex (`Accounts` and `Model Pools`), and Claude Code tabs, inspect Background Services and Settings modals, toggle dark or light themes, explore sample Token Usage, and preview Codex switching and staged encrypted import.
 - **Desktop Overlay HUD**: Drag the floating Glass or Mono HUD across the stage, switch between Card Stack and Circle Nodes (vertical or horizontal), hover any account for its quota card, and open the context menu.
-- **Windows Taskbar**: Preview the docked taskbar strip across all four screen edges (`Bottom`, `Top`, `Left`, `Right`) with hover quota cards and context menus.
+- **Windows Taskbar**: Preview the docked taskbar strip across all four screen edges (`Bottom`, `Top`, `Left`, `Right`) with hover quota cards, a sample Claude monthly-budget badge, and context menus. Select **Refresh sample quotas** to preview the refresh feedback.
+
+The browser showcase uses sample data. It does not scan local agent history, restart processes, change accounts, or import real backups.
 
 ---
 
@@ -35,6 +37,7 @@ The showcase mounts QuotaShift's real React components with sample account data 
 - Glassmorphism and Mono themes, 80%–200% scaling, and multi-monitor edge clamping.
 - Display modes None, Card, Circle, and Taskbar (Windows): the taskbar strip docks into the Windows taskbar and displays each tracked account's avatar, badges, and compact usage lines, with a rich hover card.
 - Monitored display recovery: the saved tracked order and latest display payload are reused when creating the overlay or taskbar; native display transitions are serialized, and a temporarily unavailable account retains its own loading card instead of another account's quota.
+- Claude hover cards can show **Monthly budget left** (spending cap minus reported usage, not prepaid credits) when **Show Claude reset count** is enabled and the direct report is recent.
 - Native zoom compensation ensures taskbar and hover card sizing remain crisp and unaffected by main dashboard page zoom.
 - Interactive context menus on overlay cards and taskbar items for account refresh, dashboard navigation, theme toggling, untracking, and hiding.
 - Multi-account tracking: monitor accounts from any mix of providers, with a configurable visible-card limit (1–20, default 3) and pagination. Double-click any card or taskbar item to open the dashboard with smooth scroll centering and card focus.

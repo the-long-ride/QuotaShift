@@ -110,6 +110,15 @@ export const TaskbarTooltipCard = React.forwardRef<
             <span>{formatResetCountBadge(resets)}</span>
           </span>
         ) : null}
+        {details.monthlyBudgetRemainingLabel && (
+          <span
+            className="taskbar-tooltip-chip"
+            aria-label={`Monthly budget left: ${details.monthlyBudgetRemainingLabel}`}
+            title="Monthly extra-usage spending cap minus reported usage. Not a prepaid credit balance."
+          >
+            Monthly budget left: {details.monthlyBudgetRemainingLabel}
+          </span>
+        )}
         {details.provider === "claude" && details.guardrails?.fiveHourEnabled && (
           <span className="taskbar-tooltip-chip taskbar-tooltip-chip--guardrail">
             <GuardrailShieldIcon size={10} />

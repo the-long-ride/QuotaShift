@@ -1,3 +1,4 @@
+import type { QuotaRefreshState } from "../../src/utils/common/accounts/quota-refresh-feedback";
 import type { OverlayAccountData } from "../../src/utils/common/overlay-types";
 import type {
   AntigravityAccount,
@@ -74,6 +75,7 @@ export interface DemoCoordinator {
   setSettingsOpen: (open: boolean) => void;
   isRefreshing: boolean;
   onRefreshAll: () => void;
+  refreshFeedback: QuotaRefreshState;
   keepAliveActive: boolean;
   onToggleKeepAlive: () => void;
   persistentWorkers: boolean;

@@ -11,6 +11,7 @@ export interface CodexModelScanProgress {
 }
 
 export interface HeaderProps {
+  demoPreview?: boolean;
   updateAvailable: boolean;
   updateTag: string;
   isDownloadingUpdate: boolean;

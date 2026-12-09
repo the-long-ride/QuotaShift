@@ -1,6 +1,6 @@
 # QuotaShift Specifications Index
 
-Machine-indexed and human-navigable specification suite for **QuotaShift v1.3.7**. The **2026-12-09** scoped update covers the local AI token usage dashboard and persistent cache, Codex desktop/CLI restart isolation, shared encrypted import dialogs, monitored-display recovery, and release-version alignment. New behavior is source-reviewed; full CI and native platform verification are incomplete. YAML frontmatter (`schema_version: 1`) retains the source fingerprints from each specification’s recorded verification baseline.
+Machine-indexed and human-navigable specification suite for **QuotaShift v1.3.7**. The **2026-12-09** scoped update covers the local AI token usage dashboard and persistent cache, Codex desktop/CLI restart isolation, shared encrypted import dialogs, monitored-display recovery, the Claude monthly-budget hover badge, the sample web showcase, and release-version alignment. Automated checks do not replace native window and process smoke tests. YAML frontmatter (`schema_version: 1`) retains the source fingerprints from each specification’s recorded verification baseline.
 
 Start with [README](README.md) for a brief introduction, then navigate by domain below.
 

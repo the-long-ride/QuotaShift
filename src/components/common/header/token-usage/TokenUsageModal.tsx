@@ -30,7 +30,13 @@ function options(values: string[]) {
   return [...new Set(values)].sort((a, b) => a.localeCompare(b));
 }
 
-export function TokenUsageModal({ onClose }: { onClose: () => void }) {
+export function TokenUsageModal({
+  onClose,
+  demoPreview,
+}: {
+  onClose: () => void;
+  demoPreview?: boolean;
+}) {
   const dialog = useRef<HTMLDialogElement>(null);
   const { report, error, loading, partial, complete, fullRescan } = useSyncExternalStore(
     usageCache.subscribe,
@@ -101,7 +107,12 @@ export function TokenUsageModal({ onClose }: { onClose: () => void }) {
       <header className="token-usage-header">
         <div>
           <h2 id="token-usage-title">Local token usage</h2>
-          <p>Recorded usage on this device only · {zoneLabel(zone)}</p>
+          <p>
+            {demoPreview
+              ? "Sample data only · no local history is read"
+              : "Recorded usage on this device only"}{" "}
+            · {zoneLabel(zone)}
+          </p>
         </div>
         <UsageActions
           loading={loading}
@@ -217,6 +228,7 @@ export function TokenUsageModal({ onClose }: { onClose: () => void }) {
       {aux && (
         <UsageAuxDialog
           kind={aux}
+          demoPreview={demoPreview}
           report={report}
           onClose={() => setAux(null)}
           onRescan={() => {

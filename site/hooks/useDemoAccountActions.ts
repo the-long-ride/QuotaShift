@@ -8,6 +8,15 @@ import type {
 } from "../../src/utils/common/types";
 import type { CodexModelScanProgress } from "../../src/components/common/header/header-types";
 import type { ToastKind } from "../../src/components/common/Toast";
+import {
+  buildApplyDialogMessage,
+  loadRestartOnSwitch,
+} from "../../src/utils/common/settings/restart-on-switch";
+import {
+  buildCodexRestartMessage,
+  buildCodexNoRestartMessage,
+} from "../../src/utils/codex/account/codex-restart-message";
+import type { RunQuotaRefresh } from "../../src/utils/common/accounts/quota-refresh-feedback";
 import type { PlatformId } from "../../src/utils/common/ui/platform-visibility";
 import {
   createInitialAntigravityState,
@@ -23,12 +32,12 @@ import {
 import {
   createInitialClaudeState,
   makeScanProgress,
-  markClaudeRefreshed,
   renameClaudeStatus,
   resumeClaudeByConfigDir,
   toggleSetItem,
   updateRecordEntry,
 } from "../data/demo-claude";
+import { refreshDemoClaudeState } from "../data/demo-claude-refresh";
 import {
   removeDemoTrackedId,
   reorderByIds,
@@ -52,6 +61,7 @@ interface UseDemoAccountActionsParams {
   setRefreshingClaudeIds: Dispatch<SetStateAction<Set<string>>>;
   setTrackedIds: Dispatch<SetStateAction<DemoTrackedIds>>;
   poolRoutingEnabled: boolean;
+  runQuotaRefresh: RunQuotaRefresh;
   patchUi: (patch: Partial<DemoUiState>) => void;
   toggleTrack: (provider: PlatformId, id: string, label: string) => void;
   showToast: (message: string, kind?: ToastKind) => void;
@@ -69,6 +79,7 @@ export function useDemoAccountActions({
   setRefreshingClaudeIds,
   setTrackedIds,
   poolRoutingEnabled,
+  runQuotaRefresh,
   patchUi,
   toggleTrack,
   showToast,
@@ -78,6 +89,15 @@ export function useDemoAccountActions({
       setClaudeState((p) => ({ ...p, accountStatuses: fn(p.accountStatuses) })),
     [setClaudeState],
   );
+
+  const refresh = (provider: PlatformId, id: string, label: string, update: () => void) => {
+    void runQuotaRefresh(provider, id, async () => {
+      await new Promise((resolve) => window.setTimeout(resolve, 300));
+      update();
+      showToast(label, "success");
+      return true;
+    });
+  };
 
   return {
     onApplyAntigravity: async (acc: AntigravityAccount) => {
@@ -100,13 +120,13 @@ export function useDemoAccountActions({
     onRenameAntigravity: (acc: AntigravityAccount, label: string) =>
       setAgState((p) => ({ ...p, accounts: renameById(p.accounts, acc.id, label) })),
     onTrackAntigravity: (acc: AntigravityAccount) => toggleTrack("antigravity", acc.id, acc.label),
-    onRefreshAntigravityQuota: (acc: AntigravityAccount) => {
-      setAgState((p) => ({
-        ...p,
-        usageCache: updateRecordEntry(p.usageCache, acc.id, nudgeAntigravityCacheEntry),
-      }));
-      showToast(`Refreshed ${acc.label}`, "success");
-    },
+    onRefreshAntigravityQuota: (acc: AntigravityAccount) =>
+      refresh("antigravity", acc.id, `Refreshed ${acc.label}`, () =>
+        setAgState((p) => ({
+          ...p,
+          usageCache: updateRecordEntry(p.usageCache, acc.id, nudgeAntigravityCacheEntry),
+        })),
+      ),
     onSwitchBestAntigravity: () => {
       const best = pickBestAntigravityAccount(agState.accounts, agState.usageCache);
       if (!best) return;
@@ -136,8 +156,28 @@ export function useDemoAccountActions({
     onRescanCodexAccountModels: (acc: CodexAccount) =>
       showToast(`Rescanned models for ${acc.label}`, "success"),
     onApplyCodex: (acc: CodexAccount) => {
+      const restart = loadRestartOnSwitch();
+      if (
+        !window.confirm(
+          "Simulated switch. No apps will be restarted. " +
+            buildApplyDialogMessage("codex", acc.label, restart),
+        )
+      )
+        return;
       setActiveCodexId(acc.id);
-      showToast(`Applied ${acc.label} as active Codex account`, "success");
+      const outcome = restart
+        ? buildCodexRestartMessage(
+            {
+              cliKilled: true,
+              desktopKilled: true,
+              ideExtensionKilled: true,
+              desktopRelaunched: true,
+              cliSummary: "Matched terminal conversation resumed.",
+            },
+            acc.label,
+          )
+        : buildCodexNoRestartMessage(acc.label);
+      showToast("Demo: " + outcome, "success");
     },
     onDeleteCodex: (acc: CodexAccount) => {
       setCodexState((p) => ({ ...p, accounts: p.accounts.filter((a) => a.id !== acc.id) }));
@@ -147,13 +187,13 @@ export function useDemoAccountActions({
     onRenameCodex: (acc: CodexAccount, label: string) =>
       setCodexState((p) => ({ ...p, accounts: renameById(p.accounts, acc.id, label) })),
     onTrackCodex: (acc: CodexAccount) => toggleTrack("codex", acc.id, acc.label),
-    onRefreshCodex: (acc: CodexAccount) => {
-      setCodexState((p) => ({
-        ...p,
-        usageCache: updateRecordEntry(p.usageCache, acc.id, nudgeCodexCacheEntry),
-      }));
-      showToast(`Refreshed ${acc.label}`, "success");
-    },
+    onRefreshCodex: (acc: CodexAccount) =>
+      refresh("codex", acc.id, "Refreshed " + acc.label, () =>
+        setCodexState((p) => ({
+          ...p,
+          usageCache: updateRecordEntry(p.usageCache, acc.id, nudgeCodexCacheEntry),
+        })),
+      ),
     onSwitchBestCodex: () => {
       const best = pickBestCodexAccount(codexState.accounts, codexState.usageCache);
       if (!best) return;
@@ -166,11 +206,10 @@ export function useDemoAccountActions({
       toggleTrack("claude", s.account.id, s.account.profileName),
     onRefreshClaudeAccount: (id: string) => {
       setRefreshingClaudeIds((p) => toggleSetItem(p, id, true));
-      window.setTimeout(() => {
-        setClaudeStatuses((s) => markClaudeRefreshed(s, id));
+      refresh("claude", id, "Refreshed Claude account usage", () => {
+        setClaudeState((p) => refreshDemoClaudeState(p, id));
         setRefreshingClaudeIds((p) => toggleSetItem(p, id, false));
-        showToast("Refreshed Claude account usage", "success");
-      }, 300);
+      });
     },
     onResumeClaudeAccount: (dir: string) => {
       setClaudeStatuses((s) => resumeClaudeByConfigDir(s, dir));

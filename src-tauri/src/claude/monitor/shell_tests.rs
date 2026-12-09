@@ -74,18 +74,37 @@ fn keeps_inner_quotes_of_powershell_command() {
     assert_eq!(output.trim(), "quotashift-ok");
 }
 
+// Reuse the native test executable as an EOF-sensitive echo process. This keeps
+// the stdin/quoting assertion independent of PowerShell startup and its $input
+// adapter on shared runners; the separate PowerShell quoting test stays intact.
 #[cfg(target_os = "windows")]
 #[test]
 fn forwards_stdin_to_quoted_command() {
-    let _fixture = POWERSHELL_FIXTURE.lock().unwrap_or_else(|e| e.into_inner());
-    let command = "powershell -NoProfile -NonInteractive -Command \"$input | Write-Output\"";
-    let output = run_previous_statusline_command_with_timeout(
-        command,
-        "{\"session_id\":\"s1\"}",
-        POWERSHELL_FIXTURE_TIMEOUT,
-    )
-    .unwrap();
-    assert_eq!(output.trim(), "{\"session_id\":\"s1\"}");
+    let executable = std::env::current_exe().expect("test executable path");
+    let command = format!(
+        "\"{}\" --exact claude::monitor::shell_tests::statusline_stdin_child --ignored --nocapture --test-threads=1",
+        executable.display()
+    );
+    let payload = r#"{"session_id":"s1"}"#;
+    let output =
+        run_previous_statusline_command_with_timeout(&command, payload, POWERSHELL_FIXTURE_TIMEOUT)
+            .unwrap();
+    let expected = format!("STATUSLINE_STDIN:{payload}");
+    assert!(output.lines().any(|line| line == expected));
+}
+
+#[cfg(target_os = "windows")]
+#[test]
+#[ignore = "subprocess fixture for forwards_stdin_to_quoted_command"]
+fn statusline_stdin_child() {
+    use std::io::{IsTerminal, Read};
+
+    let mut stdin = std::io::stdin();
+    assert!(!stdin.is_terminal(), "fixture requires piped stdin");
+    let mut received = String::new();
+    stdin.read_to_string(&mut received).expect("read until EOF");
+    // Serial libtest prints the test name before executing this fixture.
+    println!("\nSTATUSLINE_STDIN:{received}");
 }
 
 #[test]

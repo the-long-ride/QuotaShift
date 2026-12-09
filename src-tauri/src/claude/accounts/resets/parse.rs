@@ -28,6 +28,9 @@ pub struct ClaudeResetCredits {
     /// Extra-usage credit summary; absent in old cache entries.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub extra_usage: Option<ClaudeExtraUsage>,
+    /// Timestamp of a direct OAuth observation. Desktop and legacy fallbacks omit this.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub extra_usage_observed_at: Option<i64>,
 }
 
 /// One active grant and its remaining reset count, without provider grant identifiers.
@@ -58,6 +61,7 @@ impl ClaudeResetCredits {
             stale: false,
             retry_after_at: None,
             extra_usage: None,
+            extra_usage_observed_at: None,
         }
     }
 
@@ -145,6 +149,7 @@ pub fn prune_expired_grants(
         stale: credits.stale,
         retry_after_at: credits.retry_after_at,
         extra_usage: credits.extra_usage.clone(),
+        extra_usage_observed_at: credits.extra_usage_observed_at,
     }
 }
 
@@ -217,6 +222,7 @@ pub fn parse_reset_credits(body: &Value, now: DateTime<Utc>) -> ClaudeResetCredi
             stale: false,
             retry_after_at: None,
             extra_usage: None,
+            extra_usage_observed_at: None,
         };
     }
 
@@ -251,12 +257,14 @@ pub fn parse_reset_credits(body: &Value, now: DateTime<Utc>) -> ClaudeResetCredi
         stale: false,
         retry_after_at: None,
         extra_usage: None,
+        extra_usage_observed_at: None,
     }
 }
 
 pub fn parse_reset_credits_outcome(body: &Value, now: DateTime<Utc>) -> ClaudeResetCreditsOutcome {
     let mut credits = parse_reset_credits(body, now);
     credits.extra_usage = parse_extra_usage(body.get("extra_usage"));
+    credits.extra_usage_observed_at = credits.extra_usage.as_ref().map(|_| now.timestamp());
     ClaudeResetCreditsOutcome {
         credits,
         five_hour: parse_usage_window(body.get("five_hour")),

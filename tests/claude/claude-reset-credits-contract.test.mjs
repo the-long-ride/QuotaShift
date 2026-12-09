@@ -110,7 +110,8 @@ test("Settings > Monitoring offers an off-by-default opt-in with a risk note", (
   assert.match(icon, /M983\.902 815\.94/);
   assert.doesNotMatch(row, /Experimental/);
   assert.match(row, /unofficial/i);
-  assert.match(row, /OFF stops all reset-count queries/);
+  assert.match(row, /OFF stops all reset-count queries and hides the budget badge/);
+  assert.match(row, /monthly budget on hover cards when available/);
   assert.doesNotMatch(row, /<ExperimentalTag \/>/);
   assert.match(row, /useState\(\(\) => loadClaudeResetCreditsEnabled\(\)\)/);
   assert.match(row, /saveClaudeResetCreditsEnabled\(next\)/);

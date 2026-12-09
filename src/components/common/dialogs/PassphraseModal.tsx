@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from "react";
 
 interface PassphraseModalProps {
+  demoPreview?: boolean;
   mode: "create" | "unlock" | "export" | "import" | "migrate";
   onSubmit: (passphrase: string) => void;
   onCancel?: () => void;
@@ -10,6 +11,7 @@ interface PassphraseModalProps {
 
 export const PassphraseModal: React.FC<PassphraseModalProps> = ({
   mode,
+  demoPreview,
   onSubmit,
   onCancel,
   error,
@@ -22,9 +24,7 @@ export const PassphraseModal: React.FC<PassphraseModalProps> = ({
   const [localError, setLocalError] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    inputRef.current?.focus();
-  }, []);
+  useEffect(() => void inputRef.current?.focus(), []);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onCancel?.();
@@ -62,7 +62,6 @@ export const PassphraseModal: React.FC<PassphraseModalProps> = ({
   };
 
   const displayError = error || localError;
-
   let title = "Unlock QuotaShift";
   let description = "Enter your passphrase to decrypt and access your stored data.";
   let submitLabel = "Unlock";
@@ -79,7 +78,9 @@ export const PassphraseModal: React.FC<PassphraseModalProps> = ({
     submitLabel = "Export Backup";
   } else if (mode === "import") {
     title = "Decrypt Import Backup";
-    description = "Enter the passphrase that was used to encrypt this backup file.";
+    description = demoPreview
+      ? "Use the sample passphrase demo. Do not enter a real passphrase. Nothing is saved."
+      : "Enter the passphrase that was used to encrypt this backup file.";
     submitLabel = "Decrypt & Import";
   } else if (mode === "migrate") {
     title = "Migrate to Plaintext Storage";

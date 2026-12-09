@@ -58,6 +58,7 @@ V1.3.3 TIER PRECISION, CODEX ISOLATION, AUTO BACKUP & RESET 429 PROTECTION
 - Stale-usage and pool display rules: Claude `statusLine` usage windows that are expired, older than the stored window, or lower within the same window are ignored; the retired Antigravity Argon pool is hidden via `HIDDEN_POOLS`, Free/Plus plans show only a weekly Gemini lane, Gemini-only accounts drop family labels, and the weekly short label is `7D`.
 - Immediate `~/.quotashift/claude-profiles` cards: Auto-discovers QuotaShift-managed Claude profiles, displays newly created non-gateway profiles immediately as "Not signed in" cards with copyable launcher commands (`claude-<name>`) and folder access (skipping polling/resets until signed in and hiding Model-Pool gateway-only profiles), rescans on creation/close, and upgrades seamlessly in-place after sign-in (including OAuth profiles with `subscriptionType: null`).
 - Claude extra-usage credit: with Show Claude reset count ON, the shared `/api/oauth/usage` request (without `skip_spend`, 3-hour cache) also yields the `extra_usage` credit, shown on the Claude card as `$X left` (Remaining), `$X / $Y used` (Used) or `$X used` (no cap), hidden when disabled or absent, and kept through desktop-fallback and 429/stale paths. Amounts are assumed USD cents.
+- Claude monthly hover budget: cap minus reported spend, not prepaid credit. The badge needs the reset-count opt-in and a recent, non-stale direct observation. Known zero stays visible.
 - Codex credit balance: the `credits` object of `wham/usage` is shown on the Codex card as `N credits` or `Unlimited`, hidden when the account has no credits, and ignores the Remaining/Used setting.
 - Reset-credit HTTP 429 resilience: Codex and Claude reset credits now use 3-hour persistent token-free caches (`~/.quotashift/codex-reset-cache.json` with `>=80% -> <=20%` sharp-drop/expiry early refresh, and `~/.quotashift/claude-reset-cache.json` with staggered visibility-aware sweeps and `token_expired`-only mtime invalidation), parse `Retry-After` (300s minimum floor, 6h cap) with `15m->30m->1h->2h->4h` exponential backoff and shared circuit breaking, preserve last-known valid counts as stale with retry timestamps, and fix `CodexTab` opening cached reset-credit dialogs.
 
@@ -366,7 +367,7 @@ Monitoring:
   - Restart running app on switch (experimental): restarts running desktop apps and `agy` CLI in a new terminal after account switch.
 - Claude Code:
   - Reduce frequency refresh claude code usage: resource saver when usage is low.
-  - Show Claude reset count: default OFF; enables/disables reset-credit fetching and card/overlay/taskbar badges. The source is unofficial and may omit saved desktop resets.
+  - Show Claude reset count: default OFF; enables/disables reset-credit fetching, card/overlay/taskbar badges, and monthly budget hover information. The source is unofficial and may omit saved desktop resets.
 
 Appearance:
 - Card View: Compact or Expanded.
