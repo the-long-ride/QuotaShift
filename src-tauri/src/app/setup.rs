@@ -86,6 +86,7 @@ pub fn init(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
         }
     }
 
+    crate::window::monitored_snapshot::register_monitored_snapshot(app.handle());
     crate::window::secondary_windows::register_tooltip_lifecycle(app.handle().clone());
 
     logger::log_info("app", "QuotaShift setup finished successfully");

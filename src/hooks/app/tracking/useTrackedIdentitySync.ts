@@ -13,12 +13,12 @@ import {
 export function useTrackedIdentitySync(
   ensureTracked: (provider: TrackedProvider, accountId: string) => void,
 ) {
-  const [trackedProvider, setTrackedProvider] = useState<"antigravity" | "codex" | "claude" | null>(
-    () => (localStorage.getItem(OVERLAY_TRACKED_PROVIDER_KEY) as any) || null,
+  const [trackedProvider, setTrackedProvider] = useState<TrackedProvider | null>(
+    () => loadTrackedList()[0]?.provider ?? null,
   );
 
-  const [trackedAccountId, setTrackedAccountId] = useState<string | null>(() =>
-    localStorage.getItem(OVERLAY_TRACKED_ACCOUNT_ID_KEY),
+  const [trackedAccountId, setTrackedAccountId] = useState<string | null>(
+    () => loadTrackedList()[0]?.id ?? null,
   );
 
   const trackedProviderRef = useRef(trackedProvider);
@@ -27,9 +27,7 @@ export function useTrackedIdentitySync(
   const trackedAccountIdRef = useRef(trackedAccountId);
   trackedAccountIdRef.current = trackedAccountId;
 
-  const persistedTrackedProviderRef = useRef<string | null>(
-    localStorage.getItem(OVERLAY_TRACKED_PROVIDER_KEY),
-  );
+  const persistedTrackedProviderRef = useRef<string | null>(trackedProvider);
 
   const syncTrackedIdentityState = (
     provider: "antigravity" | "codex" | "claude",
@@ -65,6 +63,7 @@ export function useTrackedIdentitySync(
         setTrackedAccountId(list[0].id);
       }
     };
+    if (loadTrackedList().length) handleTrackedChanged();
     window.addEventListener(TRACKED_IDS_CHANGED_EVENT, handleTrackedChanged);
     return () => window.removeEventListener(TRACKED_IDS_CHANGED_EVENT, handleTrackedChanged);
   }, []);

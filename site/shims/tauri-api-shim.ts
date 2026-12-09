@@ -2,6 +2,10 @@ import { handleDemoAgentApiInvoke } from "./demo-agent-api-shim";
 
 export type UnlistenFn = () => void;
 
+export class Channel<T> {
+  constructor(public onmessage: (message: T) => void = () => {}) {}
+}
+
 export interface Event<T = unknown> {
   event: string;
   id: number;
@@ -59,6 +63,9 @@ export async function emitTo<T = unknown>(
 }
 
 const INVOKE_DEFAULTS: Record<string, () => unknown> = {
+  has_local_token_usage_cache: () => false,
+  get_monitored_overlay_snapshot: () => null,
+  get_local_token_usage: () => ({ sources: [], buckets: [] }),
   get_codex_router_status: () => ({
     running: false,
     host: "127.0.0.1",
@@ -120,7 +127,7 @@ export async function invoke<T = unknown>(
   return null as T;
 }
 
-export const getVersion = async (): Promise<string> => "1.3.6";
+export const getVersion = async (): Promise<string> => "1.3.7";
 export const getName = async (): Promise<string> => "QuotaShift";
 
 export class LogicalSize {

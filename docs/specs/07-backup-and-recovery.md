@@ -6,9 +6,9 @@ kind: workflow
 status: verified
 summary: "Passphrase-encrypted Full Backup v3, Credentials Backup v1, scheduled Auto Backup in Settings > Data, 54-key settings allowlist, v1-v3 compatibility merge rules, and Codex/CLI pool restore parity."
 tags: ["backup", "recovery", "encryption", "settings", "migration", "auto-backup"]
-source_paths: ["src-tauri/src/app/auto_backup.rs", "src-tauri/src/app/auto_backup/tests.rs", "src-tauri/src/storage/secure_storage/ops.rs", "src/components/common/settings/AutoBackupPasswordRow.tsx", "src/components/common/settings/AutoBackupSection.tsx", "src/hooks/app/useAppBackups.ts", "src/hooks/app/useAutoBackup.ts", "src/styles/settings/auto-backup.css", "src/utils/auth/crypto.ts", "src/utils/cli-pools/restore.ts", "src/utils/codex/pools/codex-pools-v2-migration.ts", "src/utils/common/backup/app-backup-merge.ts", "src/utils/common/backup/app-backup.ts", "src/utils/common/backup/app-constants.ts", "src/utils/common/backup/app-storage.ts", "src/utils/common/backup/auto-backup-schedule.ts", "src/utils/common/backup/auto-backup.ts", "src/utils/common/backup/backup-payload-extract.ts", "src/utils/common/backup/credential-freshness.ts", "src/utils/common/backup/credentials-backup.ts", "src/utils/common/backup/settings-backup.ts"]
+source_paths: ["src-tauri/src/app/auto_backup.rs", "src-tauri/src/app/auto_backup/tests.rs", "src-tauri/src/local_usage/store.rs", "src-tauri/src/storage/secure_storage/ops.rs", "src-tauri/tauri.conf.json", "src/components/common/dialogs/ImportFileModal.tsx", "src/components/common/header/Header.tsx", "src/components/common/settings/AutoBackupPasswordRow.tsx", "src/components/common/settings/AutoBackupSection.tsx", "src/components/common/settings/SettingsModal.tsx", "src/hooks/app/useAppBackups.ts", "src/hooks/app/useAutoBackup.ts", "src/styles/settings/auto-backup.css", "src/utils/auth/crypto.ts", "src/utils/cli-pools/restore.ts", "src/utils/codex/pools/codex-pools-v2-migration.ts", "src/utils/common/backup/app-backup-merge.ts", "src/utils/common/backup/app-backup.ts", "src/utils/common/backup/app-constants.ts", "src/utils/common/backup/app-storage.ts", "src/utils/common/backup/auto-backup-schedule.ts", "src/utils/common/backup/auto-backup.ts", "src/utils/common/backup/backup-payload-extract.ts", "src/utils/common/backup/credential-freshness.ts", "src/utils/common/backup/credentials-backup.ts", "src/utils/common/backup/import-file.ts", "src/utils/common/backup/settings-backup.ts", "tests/shared/import-file.test.mjs", "tests/ui/import-file-modal.test.mjs"]
 related_specs: ["architecture.system-overview", "architecture.security-credentials", "interface.settings-configuration", "feature.codex-routing-pools", "feature.agent-api-cli-failover"]
-last_doc_update_at: "2026-11-30T05:22:09Z"
+last_doc_update_at: "2026-12-09T03:13:00Z"
 last_verified_at: "2026-11-30T05:22:09Z"
 last_verified_code_commit: 80c5d4d050ce8fe9b052216377cf9523c8e344ca
 last_source_change_commit: 67dacc4d9722adf1998eed9b1b20b5d80faf2f4d
@@ -74,6 +74,8 @@ Both backup formats serialize JSON and encrypt via Web Crypto (`src/utils/auth/c
 - random 12-byte IV;
 - JSON bundle fields `salt`, `iv`, and `data` (base64).
 
+Manual import begins with a shared `ImportFileModal` for credentials or full backups. Picker and drag/drop use the same single-file, extension and nonempty-file checks; Continue reads the selected file and verifies its encrypted JSON envelope (`salt`, `iv`, `data`) before forwarding unchanged ciphertext to `useAppBackups`. This is only a format check: the existing passphrase and authenticated decryption remain required. Cancel and Escape return to Settings without invoking restore. The modal shows the filename and inline validation errors; a failed selection or read can be retried without entering the passphrase. No new filesystem permissions or backup schema changes are introduced.
+
 A wrong passphrase or tampered ciphertext fails authenticated decryption without mutating state. `PassphraseModal` surfaces passphrase/decryption errors inline (`"Invalid passphrase or corrupted backup"`), and successful exports surface `"Backup Exported Successfully"` with a file-manager reveal action (`open_path_in_file_manager`).
 
 ## Restore compatibility
@@ -114,6 +116,10 @@ A wrong passphrase or tampered ciphertext fails authenticated decryption without
 ## v1.3.0–v1.3.3 backup additions
 
 The 54-key allowlist includes `QUOTA_POLLING_DISABLED_KEY`, used/remaining quota percentage mode (`QUOTA_PERCENT_MODE_KEY`), max monitored account cards (`MAX_MONITORED_CARDS_KEY`), auto-monitor-on-Apply (`AUTO_MONITOR_ON_APPLY_KEY`), same-provider removal on apply (`UNMONITOR_SAME_PROVIDER_ON_APPLY_KEY`), persistent exact workers (`PERSISTENT_WORKER_KEY`), Untrack All in-app shortcut, and zoom shortcuts (`Zoom in`, `Zoom out`, `Reset zoom`). Account Credentials Backup (`quotashift_credentials_backup`, v1) provides credential-only export/import without modifying settings or pools, and v1.3.3 adds scheduled Auto Backup (Full or Credentials Only) with `QSF1`-stored passphrases, atomic Rust file writes, and missed-schedule catch-up. Tracked account IDs, Auto Backup config/secret, and Agent API runtime/write-permission keys (`quotashift_agent_api_enabled_v1`, `quotashift_agent_api_port_v1`, `quotashift_agent_api_write_v2`) remain excluded; Agent API and Auto Backup secrets stay in OS-backed secure storage. On Windows, uninstaller guidance points users to **Settings > Data** to export an encrypted backup prior to full app-data removal.
+
+## Local token usage and backup boundaries (v1.3.7)
+
+The local token-usage dashboard stores `QuotaShift/local-token-usage-v1.json` separately in the OS local-data directory. It contains usage metadata and hashed source checkpoints, not transcripts or credentials. It is outside the existing account/settings backup payload and does not change backup versions, allowlists, or restore rules. A confirmed full rescan can rebuild it from remaining agent history.
 
 ## Code map
 

@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { PhysicalPosition } from "@tauri-apps/api/dpi";
-import { listen } from "@tauri-apps/api/event";
 import { OverlayAccountData } from "./OverlayApp";
 import {
   clampPositionToScreen,
@@ -10,22 +9,29 @@ import {
 } from "./overlay-position";
 import { availableMonitors } from "@tauri-apps/api/window";
 import { STORAGE_OVERLAY_POS_KEY } from "./useOverlayDrag";
+import {
+  readCachedMonitoredData,
+  useMonitoredOverlayData,
+} from "../../hooks/desktop/useMonitoredOverlayData";
 
-export const STORAGE_OVERLAY_DATA_KEY = "quotashift_overlay_data";
+export { STORAGE_OVERLAY_DATA_KEY } from "../../hooks/desktop/useMonitoredOverlayData";
+
+const LOADING_DATA: OverlayAccountData = {
+  provider: "antigravity",
+  label: "Loading...",
+  loading: true,
+};
 
 export function loadInitialOverlayData(): OverlayAccountData {
-  try {
-    const raw = localStorage.getItem(STORAGE_OVERLAY_DATA_KEY);
-    if (raw) return JSON.parse(raw);
-  } catch {}
-  return { provider: "antigravity", label: "Loading...", loading: true };
+  return readCachedMonitoredData() ?? LOADING_DATA;
 }
 
 export function useOverlayDataAndWindow(
   lastWindowPosRef: React.MutableRefObject<{ x: number; y: number } | null>,
   updateMonitorBounds: () => Promise<void>,
 ) {
-  const [data, setData] = useState<OverlayAccountData>(loadInitialOverlayData);
+  const { data: monitoredData, setData } = useMonitoredOverlayData();
+  const data = monitoredData ?? LOADING_DATA;
   const [avatarError, setAvatarError] = useState(false);
 
   useEffect(() => {
@@ -58,7 +64,7 @@ export function useOverlayDataAndWindow(
       }
       await updateMonitorBounds();
     };
-    initPos();
+    void initPos().catch((error) => console.warn("Overlay position initialization failed:", error));
 
     let cancelled = false;
     let unlistenMoved: (() => void) | undefined, saveTimeout: number | undefined;
@@ -80,30 +86,6 @@ export function useOverlayDataAndWindow(
         else unlistenMoved = u;
       })
       .catch(() => {});
-
-    let unlistenData: (() => void) | undefined;
-    listen<OverlayAccountData>("overlay-data-update", (event) => {
-      if (event.payload) {
-        setData(event.payload);
-        try {
-          localStorage.setItem(STORAGE_OVERLAY_DATA_KEY, JSON.stringify(event.payload));
-        } catch {}
-      }
-    })
-      .then((u) => {
-        if (cancelled) u();
-        else unlistenData = u;
-      })
-      .catch(() => {});
-
-    const handleStorage = (e: StorageEvent) => {
-      if (e.key === STORAGE_OVERLAY_DATA_KEY && e.newValue) {
-        try {
-          setData(JSON.parse(e.newValue));
-        } catch {}
-      }
-    };
-    window.addEventListener("storage", handleStorage);
 
     let lastTopologyKey = "";
     const checkMonitorTopology = async () => {
@@ -154,8 +136,6 @@ export function useOverlayDataAndWindow(
         document.removeEventListener("visibilitychange", handleVisibilityChange);
       }
       if (unlistenMoved) unlistenMoved();
-      if (unlistenData) unlistenData();
-      window.removeEventListener("storage", handleStorage);
     };
   }, []);
 

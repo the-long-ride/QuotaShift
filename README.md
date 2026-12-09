@@ -33,10 +33,11 @@ The showcase mounts QuotaShift's real React components with sample account data 
 
 - Compact HUD for Antigravity, ChatGPT Codex, and Claude Code with usage and reset details. Settings can show Remaining (default) or Used percentages consistently across cards, overlay and taskbar without changing warning thresholds.
 - Glassmorphism and Mono themes, 80%–200% scaling, and multi-monitor edge clamping.
-- Display modes None, Overlay, and Taskbar (Windows): the taskbar strip docks into the Windows taskbar and displays each tracked account's avatar, badges, and compact usage lines, with a rich hover card.
+- Display modes None, Card, Circle, and Taskbar (Windows): the taskbar strip docks into the Windows taskbar and displays each tracked account's avatar, badges, and compact usage lines, with a rich hover card.
+- Monitored display recovery: the saved tracked order and latest display payload are reused when creating the overlay or taskbar; native display transitions are serialized, and a temporarily unavailable account retains its own loading card instead of another account's quota.
 - Native zoom compensation ensures taskbar and hover card sizing remain crisp and unaffected by main dashboard page zoom.
 - Interactive context menus on overlay cards and taskbar items for account refresh, dashboard navigation, theme toggling, untracking, and hiding.
-- Experimental multi-account tracking: monitor up to three accounts from any mix of providers. Double-click any card or taskbar item to open the dashboard with smooth scroll centering and card focus.
+- Multi-account tracking: monitor accounts from any mix of providers, with a configurable visible-card limit (1–20, default 3) and pagination. Double-click any card or taskbar item to open the dashboard with smooth scroll centering and card focus.
 - Header Untrack All button and configurable Ctrl/Cmd+Shift+U shortcut unpin monitored accounts only after confirmation. Optional Auto-monitor on Apply adds a successful Antigravity/Codex account to the monitored list (up to three) without evicting other providers; an explicit setting can untrack same-provider accounts.
 - Claude quota keeps the last known values (marked stale) when usage cannot be read, for example when offline or behind a VPN.
 
@@ -52,7 +53,7 @@ The showcase mounts QuotaShift's real React components with sample account data 
 - Monitor saved accounts and their available usage windows across dedicated `Accounts` and `Model Pools` subtabs.
 - Discover shared model support and group accounts into local routing pools with automatic failover.
 - Switch credentials safely, multi-account OAuth keep-alive with token rotation, restore provider config on exit, and persist account order by drag or Sort menu.
-- Optional experimental restart on switch: restarts the running Codex desktop app (including Microsoft Store packaged builds) while stopping CLI and IDE extension processes.
+- Optional experimental restart on switch: separates running ChatGPT Desktop (including Microsoft Store packaged builds), IDE-owned helpers, and independent terminal CLI sessions. Stops selected processes before applying credentials, aborts if they fail to exit, and restores only the previously running desktop and independent CLI sessions. Unknown app-servers are left alone; an unidentified ordinary CLI conversation requires manual resume rather than automatic `--last`.
 
 ### AI Agent API & Background Services
 
@@ -68,11 +69,15 @@ The showcase mounts QuotaShift's real React components with sample account data 
 - Guardrails default to watching only running Claude accounts. The optional Show Claude reset count switch gates reset-credit queries and all card/overlay/taskbar badges, falling back read-only to verified same-account Claude Desktop local storage when the API cannot report saved resets (remaining unknown rather than zero when unavailable from both sources).
 - Local `statusLine` and transcript telemetry remain available without storing Claude credentials or running a proxy.
 
+### Local AI token usage
+
+The header chart button opens local token analytics for detected Antigravity, ChatGPT Codex, Claude Code, and OpenCode. Filter with QuotaShift's shared dropdowns, toggle UTC/local time, view peak interval ranges and detailed chart-column breakdowns, and scroll history horizontally with a stable scale. SVG zoom and oldest/latest controls navigate the chart. Recent history loads first; when a cache exists, subsequent launches automatically load it and reconcile new or changed files. Refresh is incremental; reopening reuses the session cache. A separate confirmed full rescan rebuilds the persistent usage-only JSON cache from retained source history. Info explains source limitations, including the optional local `sqlite3` reader for OpenCode, unavailable database-only Antigravity history, and possible Codex fork overcounting. No agent hooks or continuous watcher are installed.
+
 ### Dashboard and backups
 
 - Search all providers, use responsive compact/expanded card layouts, and persist main-window zoom.
 - Configure monitoring, appearance, shortcuts, data, logs, help, and tracked/idle poll rates from the 6-tab Settings modal.
-- Export/import AES-256-GCM encrypted backups of accounts, pools and all settings, and reveal them in the native file manager.
+- Export/import AES-256-GCM encrypted backups of accounts, pools and settings, and reveal them in the native file manager. In Settings > Data, both Import credentials and Import backup open a file-drop dialog: drop one encrypted `.json`/`.enc` file or click the zone for the OS picker, then Continue to the existing passphrase flow.
 - Last-used tracking, confirmation dialogs, tray usage tooltips, and installed-version-aware AI support are built in.
 
 ---

@@ -1,5 +1,4 @@
-import React, { useRef, useState, useEffect } from "react";
-import { invoke } from "@tauri-apps/api/core";
+import React, { useState, useEffect } from "react";
 import { emitTo } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import logoDarkTheme from "../../../../assets/icons/quota-shift-logo-512.png";
@@ -12,10 +11,12 @@ import {
   HeaderSearchClearIcon,
 } from "./HeaderIcons";
 import { SettingsModal } from "../settings/SettingsModal";
+import { ImportFileModal, type ImportKind } from "../dialogs/ImportFileModal";
 import { WindowControls } from "./WindowControls";
 import { WindowResizeHandles } from "./WindowResizeHandles";
 import { QuitButton } from "./QuitButton";
 import { BackgroundStatusButton } from "./BackgroundStatusButton";
+import { TokenUsageButton } from "./TokenUsageButton";
 import { UntrackAllButton } from "./UntrackAllButton";
 import { useHeaderWindowActions } from "./useHeaderWindowActions";
 import { useMainWindowZoom } from "../../../hooks/desktop/useMainWindowZoom";
@@ -84,8 +85,7 @@ export const Header: React.FC<HeaderProps> = ({
   onPlatformVisibilityChange,
 }) => {
   useMainWindowZoom();
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const importKindRef = useRef<"backup" | "credentials">("backup");
+  const [importKind, setImportKind] = useState<ImportKind | null>(null);
   const shortcuts = useShortcutPreferences();
   const [internalSearchQuery, setInternalSearchQuery] = useState("");
   const [uiAdjustment, setUiAdjustment] = useState<UiAdjustmentPreferences>(() =>
@@ -143,47 +143,22 @@ export const Header: React.FC<HeaderProps> = ({
     saveIdlePollIntervalPreference(val);
     propOnIdlePollIntervalChange?.(val);
   };
+  // File drops outside an import zone must never navigate the main webview.
   useEffect(() => {
-    const input = fileInputRef.current;
-    if (!input) return;
-    const onCancel = () => {
-      invoke("show_dashboard").catch(() => {});
+    const preventFileNavigation = (event: DragEvent) => {
+      const transfer = event.dataTransfer;
+      if (!transfer?.types.includes("Files") && !transfer?.files.length) return;
+      event.preventDefault();
+      if (event.type === "dragover" && transfer) transfer.dropEffect = "none";
     };
-    input.addEventListener("cancel", onCancel);
-    return () => input.removeEventListener("cancel", onCancel);
+    window.addEventListener("dragover", preventFileNavigation, true);
+    window.addEventListener("drop", preventFileNavigation, true);
+    return () => {
+      window.removeEventListener("dragover", preventFileNavigation, true);
+      window.removeEventListener("drop", preventFileNavigation, true);
+    };
   }, []);
   const { handleHeaderMouseDown, handleHeaderDoubleClick } = useHeaderWindowActions(win);
-  const handleImportClick = () => {
-    if (!fileInputRef.current) return;
-    importKindRef.current = "backup";
-    fileInputRef.current.value = "";
-    fileInputRef.current.click();
-  };
-  const handleImportCredentialsClick = () => {
-    if (!fileInputRef.current) return;
-    importKindRef.current = "credentials";
-    fileInputRef.current.value = "";
-    fileInputRef.current.click();
-  };
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const isCredentials = importKindRef.current === "credentials";
-    const reader = new FileReader();
-    reader.onload = async (evt) => {
-      const content = evt.target?.result as string;
-      if (!content) return;
-      try {
-        await invoke("show_dashboard");
-      } catch {}
-      if (isCredentials) {
-        onImportCredentials?.(content);
-      } else {
-        onImportBackup(content);
-      }
-    };
-    reader.readAsText(file);
-  };
   return (
     <header
       className="app-header"
@@ -260,6 +235,7 @@ export const Header: React.FC<HeaderProps> = ({
         >
           <GearIcon />
         </button>
+        <TokenUsageButton />
         <BackgroundStatusButton
           routerStatus={routerStatus}
           poolRoutingBusy={poolRoutingBusy}
@@ -268,13 +244,6 @@ export const Header: React.FC<HeaderProps> = ({
           onOpenModelRouting={onOpenModelRouting}
         />
         <QuitButton shortcut={shortcuts.quitApp} />
-        <input
-          type="file"
-          ref={fileInputRef}
-          onChange={handleFileChange}
-          accept=".json,.enc"
-          style={{ display: "none" }}
-        />
         <div className="window-controls-divider" aria-hidden="true" />
         <WindowControls />
       </div>
@@ -304,18 +273,12 @@ export const Header: React.FC<HeaderProps> = ({
           onExportBackup();
           onCloseSettings();
         }}
-        onImportBackup={() => {
-          handleImportClick();
-          onCloseSettings();
-        }}
+        onImportBackup={() => setImportKind("backup")}
         onExportCredentials={() => {
           onExportCredentials?.();
           onCloseSettings();
         }}
-        onImportCredentials={() => {
-          handleImportCredentialsClick();
-          onCloseSettings();
-        }}
+        onImportCredentials={onImportCredentials ? () => setImportKind("credentials") : undefined}
         cardLayoutMode={cardLayoutMode}
         onCardLayoutModeChange={onCardLayoutModeChange}
         platformVisibility={platformVisibility}
@@ -323,6 +286,19 @@ export const Header: React.FC<HeaderProps> = ({
         uiAdjustment={uiAdjustment}
         onUiAdjustmentChange={setUiAdjustment}
       />
+      {importKind && (
+        <ImportFileModal
+          key={importKind}
+          kind={importKind}
+          onClose={() => setImportKind(null)}
+          onImport={(content) => {
+            const handler = importKind === "credentials" ? onImportCredentials : onImportBackup;
+            setImportKind(null);
+            onCloseSettings();
+            handler?.(content);
+          }}
+        />
+      )}
       <WindowResizeHandles />
     </header>
   );

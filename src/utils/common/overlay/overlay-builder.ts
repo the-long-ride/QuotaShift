@@ -10,7 +10,8 @@ import {
   buildAntigravityOverlayPayload,
   buildAntigravityOverlayRows,
   buildCodexOverlayPayload,
-} from "./app-overlay-helpers";
+} from "./app-overlay-quota-builders.js";
+import { listOverlayAccounts } from "./overlay-extra-accounts.js";
 import { selectDisplayedAntigravityQuotas } from "../../antigravity/quota/antigravity-image-quota.js";
 
 export interface BuildActiveOverlayDataParams {
@@ -33,6 +34,36 @@ export interface BuildActiveOverlayDataResult {
   syncIdentity?: {
     provider: "antigravity" | "codex";
     accountId: string;
+  };
+}
+
+function previousCard(
+  previous: OverlayAccountData | null,
+  provider: OverlayAccountData["provider"],
+  accountId: string | null,
+): OverlayAccountData | null {
+  return (
+    listOverlayAccounts(previous).find(
+      (card) => card.provider === provider && card.accountId === accountId,
+    ) ?? null
+  );
+}
+
+function pendingCard(
+  previous: OverlayAccountData | null,
+  provider: "antigravity" | "codex",
+  accountId: string,
+): BuildActiveOverlayDataResult {
+  const cached = previousCard(previous, provider, accountId);
+  return {
+    payload: {
+      ...(cached ?? {
+        provider,
+        accountId,
+        label: provider === "codex" ? "Codex" : "Antigravity",
+      }),
+      loading: true,
+    },
   };
 }
 
@@ -60,13 +91,20 @@ export function buildActiveOverlayData({
   if (!isCodexTracked) {
     const isExplicitLocal =
       effectiveAccountId === "local" || effectiveAccountId === "local-antigravity-session";
-    const acc = !isExplicitLocal
-      ? ((effectiveAccountId
-          ? antigravityAccounts.find((a) => a.id === effectiveAccountId)
-          : null) ??
+    const selected = antigravityAccounts.find((a) => a.id === effectiveAccountId);
+    if (
+      effectiveAccountId &&
+      !isExplicitLocal &&
+      !selected &&
+      savedTrackedProvider === "antigravity"
+    ) {
+      return pendingCard(prevOverlayData, "antigravity", effectiveAccountId);
+    }
+    const acc = isExplicitLocal
+      ? undefined
+      : (selected ??
         antigravityAccounts.find((a) => a.id === activeAntigravityId) ??
-        antigravityAccounts[0])
-      : undefined;
+        antigravityAccounts[0]);
 
     const syncIdentity =
       acc && savedTrackedProvider === "antigravity"
@@ -84,31 +122,34 @@ export function buildActiveOverlayData({
     const payload = buildAntigravityOverlayPayload(
       acc,
       quotaRows,
-      prevOverlayData && prevOverlayData.provider === "antigravity" ? prevOverlayData : null,
+      previousCard(prevOverlayData, "antigravity", acc?.id ?? effectiveAccountId),
       localAntigravitySession,
       acc ? antigravityUsageCache[acc.id]?.planTier : localAntigravitySession?.planTier,
     );
+    if (isExplicitLocal && effectiveAccountId) payload.accountId = effectiveAccountId;
     if (acc && antigravityUsageCache[acc.id]?.loading !== undefined) {
       payload.loading = antigravityUsageCache[acc.id].loading;
     }
     return { payload, syncIdentity };
   }
 
-  const acc =
-    (effectiveAccountId ? codexAccounts.find((a) => a.id === effectiveAccountId) : null) ??
-    codexAccounts.find((a) => a.id === activeCodexId) ??
-    codexAccounts[0];
+  const selected = codexAccounts.find((a) => a.id === effectiveAccountId);
+  if (effectiveAccountId && !selected && savedTrackedProvider === "codex") {
+    return pendingCard(prevOverlayData, "codex", effectiveAccountId);
+  }
+  const acc = selected ?? codexAccounts.find((a) => a.id === activeCodexId) ?? codexAccounts[0];
 
   const syncIdentity =
     acc && savedTrackedProvider === "codex"
       ? { provider: "codex" as const, accountId: acc.id }
       : undefined;
-  const cache = (acc ? codexUsageCache[acc.id] : null) || ({} as any);
-  const payload = buildCodexOverlayPayload(
-    acc,
-    cache,
-    prevOverlayData && prevOverlayData.provider === "codex" ? prevOverlayData : null,
-  );
+  const cache = acc ? codexUsageCache[acc.id] : undefined;
+  const previous = previousCard(prevOverlayData, "codex", acc?.id ?? effectiveAccountId);
+  if (acc && previous && (!cache || (cache.loading && !cache.rate_limit))) {
+    return { payload: { ...previous, loading: true }, syncIdentity };
+  }
+  const payload = buildCodexOverlayPayload(acc, cache ?? {}, previous);
+  payload.loading = !cache || Boolean(cache.loading);
   return { payload, syncIdentity };
 }
 

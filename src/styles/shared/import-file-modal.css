@@ -1,0 +1,122 @@
+.import-file-modal {
+  width: min(420px, calc(100vw - 32px));
+  min-height: auto;
+  margin: auto;
+  gap: 12px;
+  text-align: left;
+  color: var(--text-primary);
+}
+
+.import-file-modal:not([open]) {
+  display: none;
+}
+
+.import-file-modal::backdrop {
+  background: rgba(0, 0, 0, 0.72);
+  backdrop-filter: blur(3px);
+}
+
+.import-file-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.import-file-header h2 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.import-file-close {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  flex-shrink: 0;
+}
+
+.import-file-close svg {
+  width: 13px;
+  height: 13px;
+}
+
+.import-file-description,
+.import-file-status {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.import-file-drop-zone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  width: 100%;
+  min-height: 132px;
+  padding: 18px 12px;
+  box-sizing: border-box;
+  border: 1px dashed var(--border-hover);
+  border-radius: 8px;
+  background: var(--bg-color);
+  color: var(--text-secondary);
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+}
+
+.import-file-drop-zone > * {
+  pointer-events: none;
+}
+
+.import-file-drop-zone svg {
+  width: 28px;
+  height: 28px;
+  margin-bottom: 4px;
+  color: var(--text-secondary);
+}
+
+.import-file-drop-zone strong {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  color: var(--text-primary);
+  font-size: 12px;
+}
+
+.import-file-drop-zone span,
+.import-file-drop-zone small {
+  font-size: 10px;
+}
+
+.import-file-drop-zone small {
+  opacity: 0.8;
+}
+
+.import-file-drop-zone:hover:not(:disabled),
+.import-file-drop-zone[data-dragging="true"] {
+  background: var(--codex-accent-dim);
+  border-color: var(--codex-accent);
+}
+
+.import-file-drop-zone:focus-visible,
+.import-file-close:focus-visible {
+  outline: 2px solid var(--text-primary);
+  outline-offset: 2px;
+}
+
+.import-file-modal button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.import-file-error {
+  margin: 0;
+  color: #ef4444;
+  font-size: 11px;
+  line-height: 1.4;
+}

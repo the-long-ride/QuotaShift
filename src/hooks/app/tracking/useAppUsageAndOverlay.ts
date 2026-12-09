@@ -141,9 +141,14 @@ export function useAppUsageAndOverlay(params: UseAppUsageAndOverlayParams) {
   };
 
   const publishOverlayUpdate = useCallback(() => {
+    const primary = trackedListRef.current[0];
+    if (!primary) {
+      clearMonitoredOverlayState();
+      return;
+    }
     const prevOverlayData = readPreviousOverlayData();
-    const savedTrackedProvider = persistedTrackedProviderRef.current;
-    let savedTrackedAccountId = trackedAccountIdRef.current;
+    const savedTrackedProvider = primary.provider;
+    let savedTrackedAccountId = primary.id;
     const isClaudeTracked = savedTrackedProvider === "claude";
     if (
       isClaudeTracked &&
@@ -158,16 +163,7 @@ export function useAppUsageAndOverlay(params: UseAppUsageAndOverlayParams) {
         localStorage.setItem(OVERLAY_TRACKED_ACCOUNT_ID_KEY, savedTrackedAccountId);
       }
     }
-    const isCodexTracked =
-      savedTrackedProvider === "codex" ||
-      (savedTrackedProvider !== "antigravity" &&
-        savedTrackedProvider !== "claude" &&
-        Boolean(lastFullStatus?.monitoredCodex));
-
-    if (!trackedListRef.current.length) {
-      clearMonitoredOverlayState();
-      return;
-    }
+    const isCodexTracked = savedTrackedProvider === "codex";
 
     let payload = resolvePrimaryPayload({
       isClaudeTracked,
@@ -190,6 +186,7 @@ export function useAppUsageAndOverlay(params: UseAppUsageAndOverlayParams) {
       antigravityUsageCache,
       codexUsageCache,
       resetCreditsByAccountId,
+      prevOverlayData,
     });
 
     payload = attachQuotaRefreshFeedback(payload, refreshFeedback);
@@ -197,8 +194,12 @@ export function useAppUsageAndOverlay(params: UseAppUsageAndOverlayParams) {
       console.warn,
     );
 
-    emit("overlay-data-update", payload);
-    localStorage.setItem("quotashift_overlay_data", JSON.stringify(payload));
+    try {
+      localStorage.setItem("quotashift_overlay_data", JSON.stringify(payload));
+    } catch {
+      // Native IPC still works if browser storage is unavailable.
+    }
+    void emit("overlay-data-update", payload).catch(console.warn);
   }, [
     antigravityAccounts,
     codexAccounts,

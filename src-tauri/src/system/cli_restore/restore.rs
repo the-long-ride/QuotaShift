@@ -98,6 +98,20 @@ async fn restore_one(snap: &CliSnapshot) -> RestoreOutcome {
     let prompt = super::continuation::take_for(snap);
     let mut prompt_valid = prompt.is_some();
     let flags = kept_flags(snap.kind, &snap.args);
+    // --last can select a desktop/IDE rollout from the shared Codex home.
+    // If we could not match a conversation, leave the choice with the user.
+    if snap.kind == CliKind::Codex && snap.conversation.is_none() && prompt.is_none() {
+        let mut argv = vec!["codex".to_owned(), "resume".to_owned()];
+        argv.extend(flags);
+        return RestoreOutcome {
+            kind: snap.kind,
+            folder: snap.cwd.clone(),
+            method: RestoreMethod::NotRestored,
+            conversation: ConversationMatch::Latest,
+            command: render_line(quote_style(snap.shell.as_ref()), &argv),
+            error: Some("The original CLI conversation could not be identified safely".into()),
+        };
+    }
     let argv = if let Some(ref prompt) = prompt {
         let provider = match snap.kind {
             super::CliKind::Codex => crate::cli_pools::types::CliProvider::Codex,

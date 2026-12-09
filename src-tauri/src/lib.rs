@@ -11,6 +11,7 @@ pub mod auth;
 pub mod claude;
 pub mod cli_pools;
 pub mod codex;
+mod local_usage;
 pub mod logger;
 pub mod quota;
 pub mod storage;
@@ -137,6 +138,8 @@ pub fn run() {
         .manage(codex_router::CodexRouterManager::default())
         .manage(codex::siwc::commands::SiwcSignInState::default())
         .invoke_handler(tauri::generate_handler![
+            local_usage::get_local_token_usage,
+            local_usage::has_local_token_usage_cache,
             cli_pools::runtime::cli_pool_preflight_auto_rotation,
             cli_pools::continuation_commands::cli_pool_arm_continuation,
             cli_pools::continuation_commands::cli_pool_continuation_succeeded,
@@ -254,6 +257,7 @@ pub fn run() {
             open_path_in_file_manager,
             set_overlay_visible,
             window::secondary_windows::take_pending_overlay_tooltip,
+            window::monitored_snapshot::get_monitored_overlay_snapshot,
             window::taskbar_dock::set_display_mode,
             window::taskbar_dock::set_taskbar_content_size,
             window::taskbar_dock::get_taskbar_edge,

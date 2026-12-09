@@ -6,7 +6,10 @@ import type {
 } from "./useAppUsageAndOverlay.types";
 import { buildTrackedClaudeOverlayPayload } from "../../../utils/common/overlay/app-overlay-helpers";
 import { buildActiveOverlayData } from "../../../utils/common/overlay/overlay-builder";
-import { attachAdditionalAccounts } from "../../../utils/common/overlay/overlay-extra-accounts";
+import {
+  attachAdditionalAccounts,
+  listOverlayAccounts,
+} from "../../../utils/common/overlay/overlay-extra-accounts";
 import {
   loadClaudeResetCreditsEnabled,
   type ClaudeResetCredits,
@@ -30,6 +33,7 @@ export interface TrackedExtrasContext {
   antigravityUsageCache: Record<string, AntigravityUsageCacheEntry>;
   codexUsageCache: ReturnType<typeof useCodexUsageFetcher>["codexUsageCache"];
   resetCreditsByAccountId: ReturnType<typeof useClaudeResetCredits>["resetCreditsByAccountId"];
+  prevOverlayData: OverlayAccountData | null;
 }
 
 /** Builds a card for each other tracked account, from any provider (max 3 cards total). */
@@ -41,13 +45,16 @@ export function attachTrackedExtras(
   const { params, antigravityUsageCache, codexUsageCache, resetCreditsByAccountId } = ctx;
   // Cards always get reset counts; the overlay/taskbar badge stays behind the opt-in setting.
   const showResets = loadClaudeResetCreditsEnabled();
-  return attachAdditionalAccounts(payload, entries, ({ provider, id }) =>
-    provider === "claude"
+  const previousCards = listOverlayAccounts(ctx.prevOverlayData);
+  return attachAdditionalAccounts(payload, entries, ({ provider, id }) => {
+    const previous =
+      previousCards.find((card) => card.provider === provider && card.accountId === id) ?? null;
+    return provider === "claude"
       ? buildTrackedClaudeOverlayPayload({
           trackedAccountId: id,
           accountStatuses: params.claudeAccountStatuses,
           monitorStatus: params.claudeMonitorStatus,
-          prev: null,
+          prev: previous,
           resetCredits: showResets ? (resetCreditsByAccountId[id] ?? null) : null,
         })
       : buildActiveOverlayData({
@@ -58,9 +65,9 @@ export function attachTrackedExtras(
           antigravityUsageCache,
           codexUsageCache,
           localAntigravitySession: params.localAntigravitySession,
-          prevOverlayData: null,
-        }).payload,
-  );
+          prevOverlayData: previous,
+        }).payload;
+  });
 }
 
 export function resolveFallbackClaudeAccountId(

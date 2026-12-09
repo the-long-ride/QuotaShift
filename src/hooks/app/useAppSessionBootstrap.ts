@@ -56,7 +56,6 @@ export interface UseAppSessionBootstrapParams {
   fetchAccountUsage: (account: CodexAccount, force?: boolean) => Promise<any>;
   refreshTrackedAccountOnly: (payload: any) => Promise<void>;
   setActiveTab: (tab: "antigravity" | "codex" | "claude") => void;
-  overlayEnabled: boolean;
   showToast: (message: string, kind?: ToastKind) => void;
   lastFullStatus?: FullStatus | null;
   setLastFullStatus?: (status: FullStatus | null) => void;
@@ -81,7 +80,6 @@ export function useAppSessionBootstrap({
   fetchAccountUsage,
   refreshTrackedAccountOnly,
   setActiveTab,
-  overlayEnabled,
   showToast,
   lastFullStatus: externalLastFullStatus,
   setLastFullStatus: setExternalLastFullStatus,
@@ -201,10 +199,6 @@ export function useAppSessionBootstrap({
     }
     checkForUpdates();
   }, []);
-
-  useEffect(() => {
-    if (overlayEnabled) invoke("set_overlay_visible", { visible: true }).catch(() => {});
-  }, [overlayEnabled]);
 
   return {
     updateAvailable,

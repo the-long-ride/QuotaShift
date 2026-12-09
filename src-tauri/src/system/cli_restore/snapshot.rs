@@ -66,13 +66,14 @@ fn row_base(row: &ProcRow) -> String {
     basename(row.exe.as_deref().unwrap_or(&row.name))
 }
 
-fn is_cli(kind: CliKind, row: &ProcRow) -> bool {
+fn is_cli(kind: CliKind, row: &ProcRow, by_pid: &HashMap<u32, &ProcRow>) -> bool {
     if shell_kind(&row_base(row)).is_some() {
         return false;
     }
     match kind {
         CliKind::Codex => {
-            crate::codex::process::is_codex_cli_process(&row.name, &row.args.join(" "))
+            crate::codex::process::ownership::owner(row, by_pid)
+                == crate::codex::process::ownership::Owner::Cli
         }
         CliKind::Agy => is_agy_executable(row.exe.as_deref().unwrap_or(&row.name)),
     }
@@ -144,11 +145,11 @@ fn classify_hosts(by_pid: &HashMap<u32, &ProcRow>, root: &ProcRow) -> Hosts {
 pub fn build_snapshots(kind: CliKind, rows: &[ProcRow]) -> Vec<CliSnapshot> {
     let by_pid: HashMap<u32, &ProcRow> = rows.iter().map(|r| (r.pid, r)).collect();
     let mut snapshots = Vec::new();
-    for root in rows.iter().filter(|r| is_cli(kind, r)) {
+    for root in rows.iter().filter(|r| is_cli(kind, r, &by_pid)) {
         let parent_is_cli = root
             .parent
             .and_then(|pid| by_pid.get(&pid))
-            .is_some_and(|parent| is_cli(kind, parent));
+            .is_some_and(|parent| is_cli(kind, parent, &by_pid));
         if parent_is_cli {
             continue;
         }
@@ -158,7 +159,7 @@ pub fn build_snapshots(kind: CliKind, rows: &[ProcRow]) -> Vec<CliSnapshot> {
             let current = pids[index];
             for child in rows
                 .iter()
-                .filter(|r| r.parent == Some(current) && is_cli(kind, r))
+                .filter(|r| r.parent == Some(current) && is_cli(kind, r, &by_pid))
             {
                 if !pids.contains(&child.pid) {
                     pids.push(child.pid);

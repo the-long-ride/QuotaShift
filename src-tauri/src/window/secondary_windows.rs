@@ -13,7 +13,6 @@ const TOOLTIP_IDLE_DESTROY_SECS: u64 = 20;
 
 static PENDING_TOOLTIP_PAYLOAD: Mutex<Option<serde_json::Value>> = Mutex::new(None);
 static TOOLTIP_IDLE_GEN: AtomicU64 = AtomicU64::new(0);
-static DISPLAY_MODE_GEN: AtomicU64 = AtomicU64::new(0);
 static WINDOW_CREATE_LOCK: AsyncMutex<()> = AsyncMutex::const_new(());
 
 /// Returns an existing secondary window or creates it asynchronously from `tauri.conf.json`.
@@ -33,15 +32,21 @@ pub async fn ensure_secondary_window(app: &AppHandle, label: &str) -> Option<Web
         .find(|w| w.label == label)?
         .clone();
     let app_clone = app.clone();
-    let window = tauri::async_runtime::spawn_blocking(move || {
-        WebviewWindowBuilder::from_config(&app_clone, &config)
-            .ok()?
-            .build()
-            .ok()
+    let window = match tauri::async_runtime::spawn_blocking(move || {
+        WebviewWindowBuilder::from_config(&app_clone, &config)?.build()
     })
     .await
-    .ok()
-    .flatten()?;
+    {
+        Ok(Ok(window)) => window,
+        Ok(Err(error)) => {
+            crate::logger::log_error("window", &format!("Failed to create {label}: {error}"));
+            return None;
+        }
+        Err(error) => {
+            crate::logger::log_error("window", &format!("Window creation task failed: {error}"));
+            return None;
+        }
+    };
     match label {
         "overlay" => crate::app_setup::configure_overlay_window(&window),
         "taskbar" => crate::app_setup::configure_taskbar_window(&window),
@@ -109,14 +114,13 @@ pub fn register_tooltip_lifecycle(app: AppHandle) {
     });
 }
 
-/// Applies `overlay` / `taskbar` / `overlay-tooltip` creation or teardown for a display mode.
-/// Returns `true` if `taskbar` stayed active and its dock watcher should be started.
-pub async fn apply_display_mode_windows(
+/// Called with the display transition lock held. A later request cannot destroy a
+/// newly created window until this transition has completed.
+pub(super) async fn apply_display_mode_windows(
     app: &AppHandle,
     overlay_on: bool,
     taskbar_on: bool,
-) -> bool {
-    let gen_id = DISPLAY_MODE_GEN.fetch_add(1, Ordering::SeqCst) + 1;
+) -> Result<bool, String> {
     destroy_secondary_window(app, TOOLTIP_LABEL);
     if !overlay_on {
         destroy_secondary_window(app, "overlay");
@@ -125,23 +129,17 @@ pub async fn apply_display_mode_windows(
         destroy_secondary_window(app, "taskbar");
     }
     if overlay_on {
-        if let Some(overlay) = ensure_secondary_window(app, "overlay").await {
-            if DISPLAY_MODE_GEN.load(Ordering::SeqCst) == gen_id {
-                let _ = overlay.show();
-            } else {
-                destroy_secondary_window(app, "overlay");
-            }
-        }
-        return false;
+        let overlay = ensure_secondary_window(app, "overlay")
+            .await
+            .ok_or("Could not create the overlay window")?;
+        overlay.show().map_err(|error| error.to_string())?;
+    } else if taskbar_on {
+        ensure_secondary_window(app, "taskbar")
+            .await
+            .ok_or("Could not create the taskbar window")?;
+        return Ok(true);
     }
-    if taskbar_on {
-        let _ = ensure_secondary_window(app, "taskbar").await;
-        if DISPLAY_MODE_GEN.load(Ordering::SeqCst) == gen_id {
-            return true;
-        }
-        destroy_secondary_window(app, "taskbar");
-    }
-    false
+    Ok(false)
 }
 
 #[tauri::command]

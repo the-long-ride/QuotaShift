@@ -1,7 +1,11 @@
 import React, { useEffect, useRef, useState } from "react";
 import { shortcutKeycaps } from "../../utils/common/settings/shortcuts";
 
-export const Tooltip: React.FC = () => {
+interface TooltipProps {
+  scope?: React.RefObject<HTMLElement | null>;
+}
+
+export const Tooltip: React.FC<TooltipProps> = ({ scope }) => {
   const [text, setText] = useState<string | null>(null);
   const [shortcut, setShortcut] = useState<string | null>(null);
   const [position, setPosition] = useState<{ left: number; top: number } | null>(null);
@@ -9,6 +13,14 @@ export const Tooltip: React.FC = () => {
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    const root = scope ? scope.current : document.body;
+    if (!root) return;
+    const owns = (target: HTMLElement) =>
+      target.closest("[data-tooltip-scope]") === (scope ? root : null);
+    const getTarget = (event: Event) => {
+      const target = (event.target as Element | null)?.closest<HTMLElement>("[data-tooltip]");
+      return target && owns(target) ? target : null;
+    };
     let activeTarget: HTMLElement | null = null;
     let hoverTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -18,10 +30,11 @@ export const Tooltip: React.FC = () => {
 
       setText(tooltipText);
       setShortcut(overrideText ? null : target.getAttribute("data-shortcut"));
+      setPosition(null);
       setVisible(true);
 
       requestAnimationFrame(() => {
-        if (!ref.current) return;
+        if (!ref.current || activeTarget !== target || !target.isConnected) return;
         const rect = target.getBoundingClientRect();
         const tooltipRect = ref.current.getBoundingClientRect();
 
@@ -45,13 +58,15 @@ export const Tooltip: React.FC = () => {
         let left = targetLeft + (targetWidth - tooltipRect.width) / 2;
         let top = rect.top - tooltipRect.height - 6;
 
-        if (left < 6) left = 6;
-        if (left + tooltipRect.width > window.innerWidth - 6) {
-          left = window.innerWidth - tooltipRect.width - 6;
-        }
-        if (top < 6) top = rect.bottom + 6;
-        if (top + tooltipRect.height > window.innerHeight - 6) {
-          top = Math.max(6, window.innerHeight - tooltipRect.height - 6);
+        const bounds = scope ? root.getBoundingClientRect() : null;
+        const minLeft = (bounds?.left ?? 0) + 6;
+        const maxRight = bounds ? bounds.right - 6 : window.innerWidth - 6;
+        const minTop = (bounds?.top ?? 0) + 6;
+        const maxBottom = bounds ? bounds.bottom - 6 : window.innerHeight - 6;
+        left = Math.max(minLeft, Math.min(left, maxRight - tooltipRect.width));
+        if (top < minTop) top = rect.bottom + 6;
+        if (top + tooltipRect.height > maxBottom) {
+          top = Math.max(minTop, maxBottom - tooltipRect.height);
         }
 
         setPosition({ left, top });
@@ -68,7 +83,7 @@ export const Tooltip: React.FC = () => {
     };
 
     const handleMouseOver = (event: MouseEvent) => {
-      const target = (event.target as HTMLElement).closest("[data-tooltip]") as HTMLElement;
+      const target = getTarget(event);
       if (!target) {
         if (hoverTimer) {
           clearTimeout(hoverTimer);
@@ -93,7 +108,7 @@ export const Tooltip: React.FC = () => {
     };
 
     const handleMouseOut = (event: MouseEvent) => {
-      const target = (event.target as HTMLElement).closest("[data-tooltip]") as HTMLElement;
+      const target = getTarget(event);
       if (target && target === activeTarget) {
         const related = event.relatedTarget as HTMLElement;
         if (!related || !target.contains(related)) hideTooltip();
@@ -102,9 +117,19 @@ export const Tooltip: React.FC = () => {
 
     const handleMouseDown = () => hideTooltip();
 
+    const handleFocusIn = (event: FocusEvent) => {
+      const target = getTarget(event);
+      if (!target?.matches(":focus-visible")) return;
+      hideTooltip();
+      activeTarget = target;
+      showTooltip(target);
+    };
+
+    const handleFocusOut = () => hideTooltip();
+
     const handleShowCustomTooltip = (event: Event) => {
       const customEvent = event as CustomEvent<{ target?: HTMLElement; text?: string }>;
-      if (customEvent.detail?.target) {
+      if (customEvent.detail?.target && owns(customEvent.detail.target)) {
         if (hoverTimer) {
           clearTimeout(hoverTimer);
           hoverTimer = null;
@@ -114,19 +139,29 @@ export const Tooltip: React.FC = () => {
       }
     };
 
-    document.body.addEventListener("mouseover", handleMouseOver);
-    document.body.addEventListener("mouseout", handleMouseOut);
-    document.body.addEventListener("mousedown", handleMouseDown);
+    root.addEventListener("mouseover", handleMouseOver);
+    root.addEventListener("mouseout", handleMouseOut);
+    root.addEventListener("mousedown", handleMouseDown);
+    if (scope) {
+      root.addEventListener("scroll", hideTooltip, true);
+      root.addEventListener("focusin", handleFocusIn);
+      root.addEventListener("focusout", handleFocusOut);
+    }
     window.addEventListener("show-tooltip", handleShowCustomTooltip);
 
     return () => {
       if (hoverTimer) clearTimeout(hoverTimer);
-      document.body.removeEventListener("mouseover", handleMouseOver);
-      document.body.removeEventListener("mouseout", handleMouseOut);
-      document.body.removeEventListener("mousedown", handleMouseDown);
+      root.removeEventListener("mouseover", handleMouseOver);
+      root.removeEventListener("mouseout", handleMouseOut);
+      root.removeEventListener("mousedown", handleMouseDown);
+      if (scope) {
+        root.removeEventListener("scroll", hideTooltip, true);
+        root.removeEventListener("focusin", handleFocusIn);
+        root.removeEventListener("focusout", handleFocusOut);
+      }
       window.removeEventListener("show-tooltip", handleShowCustomTooltip);
     };
-  }, []);
+  }, [scope]);
 
   if (!text) return null;
 

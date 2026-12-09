@@ -127,8 +127,12 @@ pub fn take_pending() -> Vec<CliSnapshot> {
 
 /// Every running instance of `kind`, read before anything is stopped.
 pub fn capture(kind: CliKind) -> Vec<CliSnapshot> {
-    let rows = snapshot::live_rows();
-    let mut snapshots = snapshot::build_snapshots(kind, &rows);
+    capture_from_rows(kind, &snapshot::live_rows())
+}
+
+/// Reuse the same inventory used by the termination planner.
+pub(crate) fn capture_from_rows(kind: CliKind, rows: &[snapshot::ProcRow]) -> Vec<CliSnapshot> {
+    let mut snapshots = snapshot::build_snapshots(kind, rows);
     conversation::assign(kind, &mut snapshots);
     snapshots
 }

@@ -80,6 +80,7 @@ export const useAppThemeAndOverlay = (onNoTrackedAccounts?: () => void) => {
     // The overlay context menu "Hide" emits false: treat it as switching the display off.
     listen<boolean>("overlay-visibility-changed", (event) => {
       if (event.payload === false && displayModeRef.current !== "none") {
+        displayModeRef.current = "none";
         setDisplayMode("none");
         saveDisplayMode("none");
       }
@@ -117,13 +118,16 @@ export const useAppThemeAndOverlay = (onNoTrackedAccounts?: () => void) => {
   };
 
   useEffect(() => {
-    invoke("set_display_mode", { mode: displayModeRef.current }).catch(() => {});
+    void invoke("set_display_mode", { mode: displayModeRef.current }).catch((error) => {
+      console.warn("Could not restore monitored display:", error);
+    });
   }, []);
 
   useEffect(() => {
     const handleTrackedChanged = () => {
       const hasTracked = loadTrackedList().length > 0;
       if (!hasTracked && displayModeRef.current !== "none") {
+        displayModeRef.current = "none";
         setDisplayMode("none");
         saveDisplayMode("none");
         void emit(DISPLAY_MODE_EVENT, "none").catch(() => {});
@@ -143,10 +147,12 @@ export const useAppThemeAndOverlay = (onNoTrackedAccounts?: () => void) => {
     if (!hasTracked && requested !== "none") onNoTrackedAccountsRef.current?.();
     const target = hasTracked ? requested : "none";
     const next = effectiveDisplayMode(target, currentPlatform(), hasTracked);
+    displayModeRef.current = next;
     setDisplayMode(next);
     saveDisplayMode(next);
+    // A failed event broadcast must not prevent the native window from opening.
+    void emit(DISPLAY_MODE_EVENT, next).catch(console.warn);
     try {
-      await emit(DISPLAY_MODE_EVENT, next);
       await invoke("set_display_mode", { mode: next });
     } catch (e) {
       console.warn("Display mode change failed:", e);

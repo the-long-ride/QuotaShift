@@ -259,18 +259,28 @@ test("Export contracts: success shows dialog with Open in Explorer and target pa
   assert.match(appSrc, /invoke\("open_path_in_file_manager",\s*\{\s*path:\s*target\s*\}\)/);
 });
 
-test("Import contracts: selecting a file triggers show_dashboard so dashboard panel opens immediately", async () => {
-  const fs = await import("node:fs");
-  const path = await import("node:path");
-  const appSrc = readWithCssImports("src/App.tsx");
-  const headerSrc = fs.readFileSync(path.resolve("src/components/common/header/Header.tsx"), "utf-8");
+test("Import contracts: Continue opens the dashboard for passphrase entry; cancel restores focus", () => {
+  const backups = readWithCssImports("src/hooks/app/useAppBackups.ts");
+  const header = readWithCssImports("src/components/common/header/Header.tsx");
+  const modal = readWithCssImports("src/components/common/dialogs/ImportFileModal.tsx");
 
-  // App.tsx handles import with show_dashboard
-  assert.match(appSrc, /handleImportBackup\s*=\s*async[^{]*\{[\s\S]*?invoke\("show_dashboard"\)/);
-
-  // Header.tsx triggers show_dashboard when reader finishes and on cancel
-  assert.match(headerSrc, /handleFileChange\s*=\s*[\s\S]*?invoke\("show_dashboard"\)/);
-  assert.match(headerSrc, /addEventListener\("cancel",[\s\S]*?invoke\("show_dashboard"\)/);
+  for (const kind of ["Backup", "Credentials"]) {
+    const handler = backups.match(
+      new RegExp(`const handleImport${kind} = async[\\s\\S]*?^  \\};`, "m"),
+    );
+    assert.ok(handler, `Missing import handler for ${kind}`);
+    assert.match(
+      handler[0],
+      /invoke\("show_dashboard"\)[\s\S]*?setPendingBackup\(content\)[\s\S]*?setPassOpen\(true\)/,
+    );
+  }
+  assert.match(header, /<ImportFileModal[\s\S]*?handler\?\.\(content\)/);
+  assert.match(
+    modal,
+    /async function continueImport\(\)[\s\S]*?readEncryptedImportFile\(file\)[\s\S]*?onImport\(content\)/,
+  );
+  assert.match(modal, /const onPickerCancel = \(\) => \{\s*void invoke\("show_dashboard"\)/);
+  assert.match(modal, /addEventListener\("cancel", onPickerCancel\)/);
 });
 
 test("Backend contracts: open_path_in_file_manager is cross-platform for Windows, Linux, and macOS", async () => {
