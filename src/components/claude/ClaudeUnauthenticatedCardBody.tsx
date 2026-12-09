@@ -53,8 +53,8 @@ export const ClaudeUnauthenticatedCardBody: React.FC<ClaudeUnauthenticatedCardBo
       </button>
       <div className="claude-card-unauth-hint">
         {account.launcherCommand
-          ? `Run ${account.launcherCommand} in terminal to sign in`
-          : "Sign in with this profile to track quota"}
+          ? `Use the login icon, or run ${account.launcherCommand} in a terminal.`
+          : "Use the login icon to open this profile in a terminal."}
       </div>
     </>
   );

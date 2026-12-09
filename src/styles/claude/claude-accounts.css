@@ -231,6 +231,26 @@
   font-size: 9.5px;
 }
 
+.claude-profile-terminal {
+  display: inline-flex;
+  position: relative;
+}
+
+.claude-terminal-error {
+  position: absolute;
+  z-index: 2;
+  top: calc(100% + 4px);
+  right: 0;
+  width: max-content;
+  max-width: 210px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: var(--dialog-bg, #222);
+  color: var(--text-primary);
+  font-size: 10px;
+  white-space: normal;
+}
+
 .claude-account-folder-btn {
   display: none;
   align-self: center;
@@ -249,6 +269,10 @@
     color 0.15s ease,
     border-color 0.15s ease,
     background 0.15s ease;
+}
+
+.claude-account-folder-btn.claude-profile-terminal-btn {
+  display: inline-flex;
 }
 
 .claude-account-folder-btn:hover {

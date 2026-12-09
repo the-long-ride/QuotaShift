@@ -157,3 +157,7 @@ Before resuming via `resume_claude_account_processes`, QuotaShift verifies that 
 | Process Guardrails & Auto-Resume | `src-tauri/src/claude/{process,process/*,ide_process}.rs` | PID + `start_time` + profile verification, `NtSuspendProcess`/`SIGSTOP`, `claude-suspensions.json`, 30s auto-resume worker |
 | Profiles, Launchers & Gateway Connect | `src-tauri/src/claude/{inventory,connect}/**` | Managed `.quotashift/claude-profiles`, `.cmd` launchers, `launch-once` & `persistent-profile` bindings |
 | Claude Frontend UI, Hooks & Utils | `src/components/claude/**`, `src/hooks/claude/**`, `src/utils/claude/**` | Profile cards, `claude-extra-usage.ts` credit meta, `RC?` badge & `ClaudeResetCreditsDialog`, adaptive/low-usage polling, retention cache, Connect Wizard |
+
+### Profile terminal sign-in
+
+The login icon on a Claude account card opens a new OS terminal and runs the installed Claude Code CLI with that card’s absolute config directory as CLAUDE_CONFIG_DIR. QuotaShift passes the folder as child-process data instead of evaluating the card’s display alias, does not edit profiles or manage login, and does not relaunch other sessions. Sign in interactively in that terminal. The website presents a demo notice instead of launching the OS terminal.

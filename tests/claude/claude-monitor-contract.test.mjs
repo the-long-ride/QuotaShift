@@ -382,7 +382,7 @@ test("Claude guardrails use account-scoped suspend/resume instead of process ter
   assert.doesNotMatch(hook, /kill_claude_processes|process\.kill\(/);
 });
 
-test("ClaudeTab keeps usage-only account cards without switching or credential actions", () => {
+test("ClaudeTab keeps usage-only account cards without switching or automatic credential actions", () => {
   assert.equal(exists("src/components/claude/ClaudeTab.tsx"), true, "ClaudeTab.tsx must exist");
   const tab = read("src/components/claude/ClaudeTab.tsx");
   const cards = read("src/components/claude/ClaudeAccountCards.tsx");
@@ -392,7 +392,8 @@ test("ClaudeTab keeps usage-only account cards without switching or credential a
   assert.match(cards, /fullLabel="5h"/);
   assert.match(cards, /fullLabel="Weekly"/);
   assert.match(cards, /MonitoredHeartbeatIcon/);
-  assert.doesNotMatch(tab + cards, /switch account|onApply|Apply best|onDelete|login/i);
+  assert.doesNotMatch(tab + cards, /switch account|onApply|Apply best|onDelete|auth login/i);
+  assert.match(cards, /ClaudeProfileTerminalButton/);
   assert.match(tab, /onRenameAccount/);
   assert.match(cards, /onRename/);
 });
