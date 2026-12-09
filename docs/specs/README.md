@@ -1,6 +1,6 @@
 # QuotaShift Software Specifications
 
-Engineering and AI-agent reference for the current source tree. Incrementally synchronized for **v1.3.7** on **2026-12-09**. See [INDEX.md](INDEX.md) for the machine-indexed specification graph.
+Engineering and AI-agent reference for the current source tree. Incrementally synchronized for **v1.3.8** on **2026-12-09**. See [INDEX.md](INDEX.md) for the machine-indexed specification graph.
 
 | # | File | Scope |
 | --- | --- | --- |
@@ -21,6 +21,11 @@ Engineering and AI-agent reference for the current source tree. Incrementally sy
 The v1.3.7 scoped documentation update covers local AI token usage, persistent history and chart controls, Codex process-ownership isolation, shared encrypted import dialogs, monitored-display recovery, and release-version alignment. Prior source-verification metadata is retained until full CI and native process testing are complete. The prior whole-repository inventory remains recorded separately in `.sync-state.json`; this scoped update does not advance its global baseline. When documentation and source disagree, the current source is authoritative.
 
 **Reading order:** [INDEX](INDEX.md) → 01 → 09. **User setup/manual:** `GUIDELINE.md`.
+
+## v1.3.8 implementation status
+
+- [Claude profiles](05-claude-guardrails-and-process-lifecycle.md#profile-terminal-sign-in-v138): the sign-in icon opens the installed Claude Code CLI in a new terminal for the selected profile. It also works on signed-out cards. The web showcase shows a simulation notice instead.
+- [Desktop shell](04-desktop-shell-and-overlay.md): taskbar and overlay hovers mirror the exact tracked account’s dashboard credit badge, including updates and clearing while the hover is open. Claude shows extra usage in USD; Codex shows its native credits. Token Usage starts on **24 hours** in the desktop app and showcase.
 
 ## v1.3.7 implementation status
 

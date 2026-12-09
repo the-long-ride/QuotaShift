@@ -1,6 +1,6 @@
 # QuotaShift Specifications Index
 
-Machine-indexed and human-navigable specification suite for **QuotaShift v1.3.7**. The **2026-12-09** scoped update covers the local AI token usage dashboard and persistent cache, Codex desktop/CLI restart isolation, shared encrypted import dialogs, monitored-display recovery, the Claude monthly-budget hover badge, the sample web showcase, and release-version alignment. Automated checks do not replace native window and process smoke tests. YAML frontmatter (`schema_version: 1`) retains the source fingerprints from each specification’s recorded verification baseline.
+Machine-indexed and human-navigable specification suite for **QuotaShift v1.3.8**. The **2026-12-09** scoped update covers profile-specific Claude terminal sign-in, tracked-account hover credit parity, the 24-hour Token Usage default, and desktop/showcase version alignment. Automated checks do not replace native window and process smoke tests. YAML frontmatter (`schema_version: 1`) retains the source fingerprints from each specification’s recorded verification baseline.
 
 Start with [README](README.md) for a brief introduction, then navigate by domain below.
 
@@ -25,7 +25,7 @@ Start with [README](README.md) for a brief introduction, then navigate by domain
 - **Vault encryption, keyring, OAuth scope audit, Dependency advisories**: [02 — Security and Credentials](02-security-and-credentials.md)
 - **Antigravity exact workers, Image Generation quota, Argon pools, restart/apply recovery, native capture**: [03 — Provider Monitoring and Switching](03-provider-monitoring-and-switching.md)
 - **Tray, Windows taskbar strip, monitored-card recovery, overlay scaling/clamping, shortcuts HUD**: [04 — Desktop Shell and Overlay](04-desktop-shell-and-overlay.md)
-- **Claude profile discovery, `cedar_ember` / Desktop LevelDB resets, suspension/resume**: [05 — Claude Guardrails and Process Lifecycle](05-claude-guardrails-and-process-lifecycle.md)
+- **Claude profile discovery, profile terminal sign-in, `cedar_ember` / Desktop LevelDB resets, suspension/resume**: [05 — Claude Guardrails and Process Lifecycle](05-claude-guardrails-and-process-lifecycle.md)
 - **Preference storage keys, default values, keybindings, usage color tones**: [06 — Settings and Configuration](06-settings-and-configuration.md)
 - **Backup export/import, passphrase crypto, merge compatibility**: [07 — Backup and Recovery](07-backup-and-recovery.md)
 - **Codex Model Pools V2, SIWC auth, `/v1/responses` & `/v1/messages` router, telemetry**: [08 — Codex Account Sync, SIWC, and Model Pool Routing](08-codex-routing-and-pools.md)
