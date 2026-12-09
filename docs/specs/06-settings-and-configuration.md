@@ -81,7 +81,7 @@ The Monitoring tab (`activeTab === "poll"`) contains:
   - **Use Codex Model Routing** (`quotashift_codex_model_routing_v1`, default `false`): gates Codex Model Pools subtabs, Model Routing authorization on Codex cards, and Claude's **Connect to QuotaShift** action.
 - **Claude Code**:
   - **Reduce frequency refresh claude code usage**: throttles usage probes when usage is below 10%.
-  - **Show Claude reset count**: non-experimental, default OFF. Gates Claude reset-count fetching, card and overlay/taskbar count badges, and the optional monthly extra-usage budget on hover cards. The budget needs a recent direct observation of both the cap and spend; it is not prepaid credit. Unknown provider data is not zero.
+  - **Show Claude reset count**: non-experimental, default OFF. Gates the existing Claude reset-count and extra-usage request, reset count badges, and the extra-usage amount on dashboard and hover cards. Unknown provider data is not zero; Claude extra usage is not prepaid credit.
 
 ## Appearance
 

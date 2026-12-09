@@ -5,10 +5,10 @@ import { buildClaudeGuardrailOverlayState } from "./claude-overlay-sync";
 import { formatClaudeModelName } from "../../claude/claude-formatters";
 import { resolveClaudeDisplayTier } from "../../claude/claude-tier-summary";
 import {
-  getClaudeMonthlyBudgetRemainingUsd,
   resetCreditsToOverlayFields,
   type ClaudeResetCredits,
 } from "../../claude/claude-reset-credits";
+import { buildClaudeCreditBadge } from "../../claude/claude-extra-usage";
 import { epochToIso } from "../ui/reset-label";
 
 export {
@@ -84,6 +84,8 @@ export const buildClaudeAccountOverlayPayload = (
 ): OverlayAccountData => {
   const preferences = loadClaudePreferences();
   const account = status.account;
+  const creditBadge =
+    account.authenticated === false ? null : buildClaudeCreditBadge(resetCredits?.extraUsage);
   const remaining = (used: number | null | undefined) =>
     used == null ? null : Math.max(0, Math.min(100, 100 - Math.round(used)));
   const fivePct = remaining(status.fiveHour?.usedPercentage);
@@ -121,8 +123,7 @@ export const buildClaudeAccountOverlayPayload = (
     ],
     claudeGuardrails: buildClaudeGuardrailOverlayState(preferences),
     ...resetCreditsToOverlayFields(resetCredits),
-    monthlyBudgetRemainingUsd:
-      account.authenticated === false ? null : getClaudeMonthlyBudgetRemainingUsd(resetCredits),
+    ...(creditBadge ? { creditBadge } : {}),
     loading: false,
   };
 };

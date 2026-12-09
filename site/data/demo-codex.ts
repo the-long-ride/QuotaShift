@@ -5,6 +5,7 @@ import type {
   CodexModelPoolV2,
   CodexRouterStatus,
 } from "../../src/utils/common/types";
+import type { CodexCreditBalance } from "../../src/utils/codex/codex-credit-balance";
 import type { CodexResetCreditsData } from "../../src/utils/codex/codex-reset-credits";
 import {
   buildCodexResetCredits,
@@ -31,6 +32,7 @@ export interface DemoCodexUsageCacheEntry {
   loading?: boolean;
   error?: string;
   fetchedAt: number;
+  credits?: CodexCreditBalance;
   resetCredits: CodexResetCreditsData;
   rate_limit: {
     primary_window: DemoCodexRateWindow;
@@ -98,6 +100,7 @@ export function createInitialCodexState(now: number = Date.now()): {
       planName: "ChatGPT Pro",
       fetchedAt: now - 20_000,
       resetCredits: proResets,
+      credits: { hasCredits: true, unlimited: false, balance: 75.5 },
       rate_limit: {
         primary_window: {
           window_duration_mins: 300,

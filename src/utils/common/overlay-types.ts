@@ -42,8 +42,8 @@ export interface OverlayAccountData {
   claudeGuardrails?: OverlayClaudeGuardrails;
   loading?: boolean;
   refreshFeedback?: QuotaRefreshFeedback;
-  /** USD left under the monthly extra-usage spending cap, not prepaid credits. */
-  monthlyBudgetRemainingUsd?: number | null;
+  /** Display-only credit labels, in the same units as the matching account card. */
+  creditBadge?: { remaining: string; used: string; tooltip: string };
   resetCount?: number | null;
   resetNearestExpiresAt?: string | null;
   /** Other tracked accounts of the same provider (multi-track, max 2 extra). */

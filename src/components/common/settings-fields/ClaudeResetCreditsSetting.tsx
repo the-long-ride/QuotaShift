@@ -20,7 +20,7 @@ export const ClaudeResetCreditsSetting: React.FC = () => {
     <SettingsSwitchRow
       icon={<ClaudeResetCreditsIcon />}
       label={<>Show Claude reset count</>}
-      description="Shows Claude reset badges and the monthly budget on hover cards when available. OFF stops all reset-count queries and hides the budget badge. Uses an unofficial, read-only Claude endpoint that Anthropic may change or restrict."
+      description="Shows Claude reset badges and extra-usage amounts on account and hover cards when available. OFF stops these queries and hides the badges. Uses an unofficial, read-only Claude endpoint that Anthropic may change or restrict."
       checked={enabled}
       onToggle={toggle}
     />

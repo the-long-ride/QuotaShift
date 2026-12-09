@@ -5,10 +5,7 @@ import {
   TASKBAR_TOOLTIP_LEAVE_GRACE_MS,
 } from "../../src/components/taskbar/TaskbarTooltipCard";
 import type { CircleOrientation } from "../../src/utils/common/overlay/circle-layout";
-import {
-  buildTaskbarColumns,
-  type TaskbarTooltipDetails,
-} from "../../src/utils/common/ui/taskbar-columns";
+import { buildTaskbarColumns } from "../../src/utils/common/ui/taskbar-columns";
 import {
   computeAnchoredPanelPosition,
   type PanelPlacement,
@@ -22,12 +19,15 @@ export interface StageTooltipPosition {
 }
 
 export interface UseStageOverlayTooltipOptions {
+  cards: readonly OverlayAccountData[];
   stageRef: RefObject<HTMLElement | null>;
   cardRef: RefObject<HTMLDivElement | null>;
   orientation: CircleOrientation;
   suppressed: boolean;
   repositionDeps: readonly unknown[];
 }
+
+const cardKey = (card: OverlayAccountData) => `${card.provider}:${card.accountId ?? card.label}`;
 
 const GAP_PX = 6;
 const MARGIN_PX = 8;
@@ -80,6 +80,7 @@ function computeStageTooltipPos(
 }
 
 export function useStageOverlayTooltip({
+  cards,
   stageRef,
   cardRef,
   orientation,
@@ -88,7 +89,6 @@ export function useStageOverlayTooltip({
 }: UseStageOverlayTooltipOptions) {
   const [hoverItem, setHoverItem] = useState<{
     key: string;
-    details: TaskbarTooltipDetails;
     element: HTMLElement;
   } | null>(null);
   const [leaving, setLeaving] = useState(false);
@@ -118,11 +118,9 @@ export function useStageOverlayTooltip({
       if (suppressed) return;
       clearTimers();
       setLeaving((prev) => (prev ? false : prev));
-      const details = buildTaskbarColumns(card)[0]?.details;
-      if (!details) return;
-      const key = `${card.provider}:${card.accountId ?? card.label ?? ""}`;
+      const key = cardKey(card);
       setHoverItem((prev) =>
-        prev && prev.key === key && prev.element === element ? prev : { key, details, element },
+        prev && prev.key === key && prev.element === element ? prev : { key, element },
       );
     },
     [suppressed, clearTimers],
@@ -169,8 +167,9 @@ export function useStageOverlayTooltip({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hoverItem, orientation, stageRef, cardRef, clearImmediate, ...repositionDeps]);
 
+  const current = hoverItem && cards.find((card) => cardKey(card) === hoverItem.key);
   return {
-    tooltipDetails: hoverItem?.details ?? null,
+    tooltipDetails: current ? (buildTaskbarColumns(current)[0]?.details ?? null) : null,
     leaving,
     pos,
     onHover,

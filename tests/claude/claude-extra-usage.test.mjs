@@ -1,11 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  claudeExtraUsageRemainingUsd,
+  buildClaudeCreditBadge,
   formatClaudeExtraUsage,
 } from "../../.test-build/claude/claude-extra-usage.js";
-
-import { getClaudeMonthlyBudgetRemainingUsd } from "../../.test-build/claude/claude-reset-credits.js";
 
 // Amounts are minor units (cents, USD); the cap is 5000 cents = $50, used 1750 = $17.50.
 const capped = { isEnabled: true, monthlyLimit: 5000, usedCredits: 1750, utilization: 35 };
@@ -51,33 +49,19 @@ test("an enabled cap with a null used amount counts as nothing spent", () => {
   assert.equal(formatClaudeExtraUsage(unused, true), "$0.00 / $50 used");
 });
 
-test("the monthly budget requires both an enabled nonnegative cap and known nonnegative spend", () => {
-  assert.equal(claudeExtraUsageRemainingUsd(capped), 32.5);
-  assert.equal(claudeExtraUsageRemainingUsd({ ...capped, usedCredits: null }), null);
-  assert.equal(claudeExtraUsageRemainingUsd({ ...capped, usedCredits: 6000 }), 0);
-  assert.equal(claudeExtraUsageRemainingUsd({ ...capped, monthlyLimit: null }), null);
-  assert.equal(claudeExtraUsageRemainingUsd({ ...capped, isEnabled: false }), null);
-  assert.equal(claudeExtraUsageRemainingUsd({ ...capped, usedCredits: 0 }), 50);
-  assert.equal(claudeExtraUsageRemainingUsd({ ...capped, usedCredits: -1 }), null);
-  assert.equal(claudeExtraUsageRemainingUsd({ ...capped, usedCredits: Infinity }), null);
-  assert.equal(claudeExtraUsageRemainingUsd({ ...capped, monthlyLimit: -1 }), null);
-  assert.equal(claudeExtraUsageRemainingUsd({ ...capped, monthlyLimit: 0, usedCredits: 0 }), 0);
-  assert.equal(claudeExtraUsageRemainingUsd(), null);
-});
-
-test("hover budget requires a recent direct observation and omits stale or fallback data", () => {
-  const now = 1_786_000_000;
-  const credits = { extraUsage: capped, extraUsageObservedAt: now };
-  assert.equal(getClaudeMonthlyBudgetRemainingUsd(credits, now), 32.5);
-  assert.equal(getClaudeMonthlyBudgetRemainingUsd(credits, now + 10_799), 32.5);
-  assert.equal(getClaudeMonthlyBudgetRemainingUsd(credits, now + 10_800), null);
-  assert.equal(getClaudeMonthlyBudgetRemainingUsd(credits, now - 1), null);
-  assert.equal(getClaudeMonthlyBudgetRemainingUsd({ ...credits, stale: true }, now), null);
-  assert.equal(
-    getClaudeMonthlyBudgetRemainingUsd({ ...credits, extraUsageObservedAt: NaN }, now),
-    null,
-  );
-  assert.equal(getClaudeMonthlyBudgetRemainingUsd({ extraUsage: capped }, now), null);
-  assert.equal(getClaudeMonthlyBudgetRemainingUsd({ ...credits, extraUsage: null }, now), null);
-  assert.equal(getClaudeMonthlyBudgetRemainingUsd(), null);
+test("hover badges reuse both dashboard labels for capped, uncapped and unknown amounts", () => {
+  for (const extra of [
+    capped,
+    { ...capped, monthlyLimit: null },
+    { ...capped, usedCredits: null },
+    { ...capped, usedCredits: 6000 },
+  ]) {
+    const badge = buildClaudeCreditBadge(extra);
+    assert.equal(badge?.remaining, formatClaudeExtraUsage(extra, false));
+    assert.equal(badge?.used, formatClaudeExtraUsage(extra, true));
+    assert.match(badge?.tooltip, /may be cached/);
+  }
+  assert.equal(buildClaudeCreditBadge({ ...capped, isEnabled: false }), null);
+  assert.equal(buildClaudeCreditBadge({ ...capped, monthlyLimit: null, usedCredits: null }), null);
+  assert.equal(buildClaudeCreditBadge(), null);
 });
