@@ -1,6 +1,6 @@
 # QuotaShift Software Specifications
 
-Engineering and AI-agent reference for the current source tree. Incrementally synchronized for **v1.3.8** on **2026-12-09**. See [INDEX.md](INDEX.md) for the machine-indexed specification graph.
+Engineering and AI-agent reference for the current source tree. Incrementally synchronized for **v1.3.9** on **2026-12-13**. See [INDEX.md](INDEX.md) for the machine-indexed specification graph.
 
 | # | File | Scope |
 | --- | --- | --- |
@@ -21,6 +21,11 @@ Engineering and AI-agent reference for the current source tree. Incrementally sy
 The v1.3.7 scoped documentation update covers local AI token usage, persistent history and chart controls, Codex process-ownership isolation, shared encrypted import dialogs, monitored-display recovery, and release-version alignment. Prior source-verification metadata is retained until full CI and native process testing are complete. The prior whole-repository inventory remains recorded separately in `.sync-state.json`; this scoped update does not advance its global baseline. When documentation and source disagree, the current source is authoritative.
 
 **Reading order:** [INDEX](INDEX.md) → 01 → 09. **User setup/manual:** `GUIDELINE.md`.
+
+## v1.3.9 implementation status
+
+- [Claude CLI `/usage` parser & usage credits](05-claude-guardrails-and-process-lifecycle.md#usage-sources-and-frontend-retention-cache): `claude -p /usage` now parses both legacy single-line and updated multi-line `/usage` output (`Current session`, `Current week (all models)`, and `Usage credits` / `Extra usage`), resolves time-only 5-hour reset timestamps (rolling to the next local calendar day when already passed) and date-only credit reset timestamps, ignores `What's contributing to your usage?` / `Subagents` percentages, and feeds CLI `extraUsage` to Claude cards, the retention cache, and hover/overlay credit badges (`status.extraUsage ?? resetCredits?.extraUsage`).
+- [Compact credit badges](04-desktop-shell-and-overlay.md#tracked-trayoverlay-state-and-quota-presentation): Claude extra usage renders as `$X` (Remaining), `$X/$Y` (Used), or `$X` (uncapped spend), and Codex balances render as bare numbers or `Unlimited`, without word suffixes; exhausted, zero, and unavailable balances remain hidden across dashboard cards, taskbar/overlay hovers, and the showcase.
 
 ## v1.3.8 implementation status
 

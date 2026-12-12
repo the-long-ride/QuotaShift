@@ -1,6 +1,6 @@
 # QuotaShift Specifications Index
 
-Machine-indexed and human-navigable specification suite for **QuotaShift v1.3.8**. The **2026-12-09** scoped update covers profile-specific Claude terminal sign-in, tracked-account hover credit parity, the 24-hour Token Usage default, and desktop/showcase version alignment. Automated checks do not replace native window and process smoke tests. YAML frontmatter (`schema_version: 1`) retains the source fingerprints from each specification’s recorded verification baseline.
+Machine-indexed and human-navigable specification suite for **QuotaShift v1.3.9**. The **2026-12-13** scoped update covers Claude Code's updated multi-line `/usage` format, time-only 5-hour reset resolution, CLI `Usage credits` extraction into cards, cache, and hover/overlay badges, compact credit badge formatting (hiding exhausted, zero, and unavailable balances), and desktop/showcase version alignment. Automated checks do not replace native window and process smoke tests. YAML frontmatter (`schema_version: 1`) retains the source fingerprints from each specification’s recorded verification baseline.
 
 Start with [README](README.md) for a brief introduction, then navigate by domain below.
 

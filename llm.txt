@@ -1,5 +1,5 @@
 QuotaShift — AI Support Guide
-Guide verified against app version: 1.3.8
+Guide verified against app version: 1.3.9
 Repository: https://github.com/the-long-ride/QuotaShift
 Author: https://github.com/the-long-ride
 Issues: https://github.com/the-long-ride/QuotaShift/issues
@@ -27,8 +27,10 @@ Release maintenance rule:
 - Every tagged QuotaShift release should contain the llm.txt that matches that release.
 - main/llm.txt represents current repository behavior and may be newer than an installed release.
 
-UNRELEASED CREDIT BADGE FORMATTING
-- Dashboard and taskbar/overlay hover badges, including the showcase, omit word suffixes. Claude uses `$32.50` for remaining budget, `$17.50/$50.00` for spend/cap, or spend alone if uncapped. Codex shows a number or Unlimited, not dollars. Hide exhausted or unavailable balances, including zero. In Claude Used mode, zero spend against a positive available cap still shows spend/cap. Tooltips explain what the values mean.
+V1.3.9 CLAUDE /USAGE MULTILINE PARSER, USAGE CREDITS AND COMPACT CREDIT BADGES
+- `claude -p /usage` parsing supports the updated multi-line Claude Code output (`Current session`, `Current week (all models)`, and `Usage credits` / `Extra usage`), time-only 5-hour reset timestamps (for example `Resets 1:30am (Asia/Ho_Chi_Minh) · 4h 19m of 5h`, rolling over to the next local calendar day if the time has already passed), date-only credit reset timestamps, and ANSI escape sequences while ignoring `What's contributing to your usage?` and `Subagents` percentages.
+- Parsed `Usage credits` (`$spent / $limit spent` or uncapped `$spent`) are retained in the Claude usage cache and shown on Claude account cards and hover/overlay credit badges, preferring the CLI snapshot and falling back to `/api/oauth/usage` when `Show Claude reset count` is enabled.
+- Dashboard and taskbar/overlay hover credit badges, including the showcase, omit word suffixes. Claude uses `$32.50` for remaining budget, `$17.50/$50.00` for spend/cap, or spend alone if uncapped. Codex shows a bare number or `Unlimited`, not dollars. Exhausted, zero, or unavailable balances are hidden; in Claude Used mode, zero spend against a positive available cap still shows `$0.00/$cap`. Tooltips explain what the values mean.
 
 V1.3.8 CLAUDE PROFILE SIGN-IN, HOVER CREDIT BADGES AND TOKEN USAGE DEFAULT
 - The sign-in icon beside a Claude card’s folder action opens the installed Claude Code CLI in a new interactive terminal for that card’s CLAUDE_CONFIG_DIR, including signed-out cards. QuotaShift does not sign in or write credentials. On Windows the command must be on PATH without PowerShell profile setup. The showcase simulates sign-in without opening a terminal.
