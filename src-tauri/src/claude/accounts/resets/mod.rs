@@ -24,6 +24,7 @@ use crate::system::retry_after::{load_json_cache, quotashift_cache_path, save_js
 #[cfg(test)]
 pub(crate) use crate::system::retry_after::PROVIDER_CIRCUIT_BREAKER_SECS;
 pub(crate) use cache::{build_cached_outcome, record_remote_outcome, ClaudeResetDiskCache};
+pub use extra_usage::ClaudeExtraUsage;
 pub use parse::{ClaudeResetCredits, ClaudeResetCreditsOutcome};
 
 const CLAUDE_RESET_CACHE_FILE: &str = "claude-reset-cache.json";

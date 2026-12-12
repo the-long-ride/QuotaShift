@@ -1,5 +1,6 @@
 pub mod bridge;
 pub mod cli;
+mod cli_reset_time;
 pub mod login_notice;
 pub mod payload;
 pub mod profile_snapshots;
@@ -124,38 +125,8 @@ pub fn extract_cli_usage_from_output(
     output: &str,
     now: DateTime<Utc>,
 ) -> (Option<ClaudeRateLimitWindow>, Option<ClaudeRateLimitWindow>) {
-    let session_re = regex::Regex::new(
-        r"(?i)Current\s+session\s*:\s*(\d+(?:\.\d+)?)\s*%\s*used(?:\s*[·\s]\s*resets\s*([^\r\n]+))?",
-    ).ok();
-    let week_re = regex::Regex::new(
-        r"(?i)Current\s+week(?:\s*\([^)]*\))?\s*:\s*(\d+(?:\.\d+)?)\s*%\s*used(?:\s*[·\s]\s*resets\s*([^\r\n]+))?",
-    ).ok();
-
-    let session_window = session_re.as_ref().and_then(|re| {
-        let caps = re.captures(output)?;
-        let pct: f64 = caps.get(1)?.as_str().parse().ok()?;
-        let resets_at = caps
-            .get(2)
-            .and_then(|m| cli::parse_cli_reset_timestamp(m.as_str().trim(), now));
-        Some(ClaudeRateLimitWindow {
-            used_percentage: Some(pct),
-            resets_at,
-        })
-    });
-
-    let week_window = week_re.as_ref().and_then(|re| {
-        let caps = re.captures(output)?;
-        let pct: f64 = caps.get(1)?.as_str().parse().ok()?;
-        let resets_at = caps
-            .get(2)
-            .and_then(|m| cli::parse_cli_reset_timestamp(m.as_str().trim(), now));
-        Some(ClaudeRateLimitWindow {
-            used_percentage: Some(pct),
-            resets_at,
-        })
-    });
-
-    (session_window, week_window)
+    let snapshot = cli::extract_cli_usage_snapshot(output, now);
+    (snapshot.five_hour, snapshot.seven_day)
 }
 
 pub fn run_claude_cli_usage() -> Result<String, String> {
@@ -230,6 +201,8 @@ pub fn run_claude_statusline_bridge() -> Result<(), String> {
 mod bridge_removal_tests;
 #[cfg(test)]
 mod bridge_tests;
+#[cfg(test)]
+mod cli_tests;
 #[cfg(test)]
 mod shell_tests;
 #[cfg(test)]
