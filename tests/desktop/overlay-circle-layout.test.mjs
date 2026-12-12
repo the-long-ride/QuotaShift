@@ -673,6 +673,16 @@ test("the shared hover card renders the tracked account's displayable credits", 
     stale: true,
     extraUsage: { isEnabled: true, monthlyLimit: 5000, usedCredits: 3275 },
   };
+  const cliPreferred = buildClaudeAccountOverlayPayload(
+    {
+      account,
+      extraUsage: { isEnabled: true, monthlyLimit: 2500, usedCredits: 1275, utilization: 51 },
+    },
+    null,
+    cachedCredits,
+  );
+  assert.equal(cliPreferred.creditBadge?.remaining, "$12.25");
+  assert.equal(cliPreferred.creditBadge?.used, "$12.75/$25.00");
   const claude = buildClaudeAccountOverlayPayload({ account }, null, cachedCredits);
   const codex = buildCodexOverlayPayload(
     { id: "separate", label: "Other Codex" },
@@ -688,13 +698,12 @@ test("the shared hover card renders the tracked account's displayable credits", 
     ...claude,
     additionalAccounts: [codex, missing],
   });
-  assert.equal(work.details.creditBadge?.remaining, "$17.25 left");
-  assert.equal(work.details.creditBadge?.used, "$32.75 / $50 used");
-  assert.equal(other.details.creditBadge?.remaining, "0 credits");
-  assert.equal(other.details.creditBadge?.used, "0 credits");
+  assert.equal(work.details.creditBadge?.remaining, "$17.25");
+  assert.equal(work.details.creditBadge?.used, "$32.75/$50.00");
+  assert.equal(other.details.creditBadge, undefined);
   assert.equal(signedOut.details.creditBadge, undefined);
   const render = (details) =>
     renderToStaticMarkup(React.createElement(TaskbarTooltipCard, { details }));
-  assert.match(render(work.details), /taskbar-tooltip-chip[^>]*>\$32\.75 \/ \$50 used<\/span>/);
-  assert.match(render(other.details), /taskbar-tooltip-chip[^>]*>0 credits<\/span>/);
+  assert.match(render(work.details), /taskbar-tooltip-chip[^>]*>\$32\.75\/\$50\.00<\/span>/);
+  assert.doesNotMatch(render(other.details), /title="Codex credit balance/);
 });

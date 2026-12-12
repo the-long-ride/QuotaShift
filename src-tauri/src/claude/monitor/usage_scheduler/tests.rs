@@ -43,8 +43,11 @@ fn failed_probe_preserves_last_good_usage_and_records_error() {
     let key = "c:/profiles/a".to_string();
     state.complete_success(
         &key,
-        Some(window(91.0, 1000)),
-        Some(window(70.0, 2000)),
+        CliUsageSnapshot {
+            five_hour: Some(window(91.0, 1000)),
+            seven_day: Some(window(70.0, 2000)),
+            extra_usage: None,
+        },
         900,
         Instant::now(),
     );
@@ -66,7 +69,13 @@ fn slow_completion_schedules_from_completion_time() {
     let key = "c:/profiles/a".to_string();
     let completed = Instant::now();
 
-    state.complete_success_with_interval(&key, None, None, 900, completed, Duration::from_secs(20));
+    state.complete_success_with_interval(
+        &key,
+        CliUsageSnapshot::default(),
+        900,
+        completed,
+        Duration::from_secs(20),
+    );
 
     assert!(state.profile(&key).unwrap().next_due_at >= completed + Duration::from_secs(20));
 }
@@ -116,7 +125,12 @@ fn a_slow_probe_does_not_push_the_next_poll_to_every_other_tick() {
     let key = state.request_profile(path.clone(), interval, false, t0);
     state.take_next();
     // The probe takes 6s; the frontend polls again exactly one interval after it asked.
-    state.complete_success(&key, None, None, 900, t0 + Duration::from_secs(6));
+    state.complete_success(
+        &key,
+        CliUsageSnapshot::default(),
+        900,
+        t0 + Duration::from_secs(6),
+    );
     state.request_profile(path, interval, false, t0 + interval);
 
     assert_eq!(state.queue.len(), 1);
@@ -131,10 +145,38 @@ fn a_poll_inside_the_interval_does_not_start_another_probe() {
 
     let key = state.request_profile(path.clone(), interval, false, t0);
     state.take_next();
-    state.complete_success(&key, None, None, 900, t0 + Duration::from_secs(6));
+    state.complete_success(
+        &key,
+        CliUsageSnapshot::default(),
+        900,
+        t0 + Duration::from_secs(6),
+    );
     state.request_profile(path, interval, false, t0 + Duration::from_secs(19));
 
     assert!(state.queue.is_empty());
+}
+
+#[test]
+fn complete_success_stores_extra_usage_on_snapshot() {
+    let mut state = SchedulerState::default();
+    let key = "c:/profiles/a".to_string();
+    let extra = ClaudeExtraUsage {
+        is_enabled: true,
+        monthly_limit: Some(2500.0),
+        used_credits: Some(1275.0),
+        utilization: Some(51.0),
+    };
+    state.complete_success(
+        &key,
+        CliUsageSnapshot {
+            five_hour: Some(window(57.0, 1000)),
+            seven_day: Some(window(48.0, 2000)),
+            extra_usage: Some(extra.clone()),
+        },
+        900,
+        Instant::now(),
+    );
+    assert_eq!(state.snapshot(&key).unwrap().extra_usage, Some(extra));
 }
 
 #[test]

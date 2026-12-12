@@ -24,13 +24,13 @@ export function normalizeCodexCredits(raw: unknown): CodexCreditBalance | null {
   };
 }
 
-/** Card text: `120 credits`, `Unlimited`, or null when there is nothing to show. */
+/** Card text: `120`, `Unlimited`, or null when there is nothing to show. */
 export function formatCodexCreditBalance(
   credits: CodexCreditBalance | null | undefined,
 ): string | null {
   if (!credits?.hasCredits) return null;
   if (credits.unlimited) return "Unlimited";
-  if (credits.balance === null) return null;
+  if (credits.balance === null || credits.balance <= 0) return null;
   const amount = credits.balance.toLocaleString("en-US", { maximumFractionDigits: 2 });
-  return `${amount} credits`;
+  return amount === "0" ? null : amount;
 }

@@ -157,8 +157,8 @@ test("Codex overlay uses the selected account's credit units and omits absent cr
   const account = { id: "codex-a", label: "Codex A" };
   const credits = { hasCredits: true, unlimited: false, balance: 42.25 };
   const payload = buildCodexOverlayPayload(account, { credits }, null);
-  assert.equal(payload.creditBadge?.remaining, "42.25 credits");
-  assert.equal(payload.creditBadge?.used, "42.25 credits");
+  assert.equal(payload.creditBadge?.remaining, "42.25");
+  assert.equal(payload.creditBadge?.used, "42.25");
   assert.equal(
     buildCodexOverlayPayload(account, { credits: { ...credits, hasCredits: false } }, payload)
       .creditBadge,

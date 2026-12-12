@@ -1,4 +1,5 @@
 import type { ClaudeAccountUsageStatus } from "./claude-account-types";
+import type { ClaudeExtraUsage } from "./claude-extra-usage";
 import type { ClaudeRateLimitWindow } from "../common/types";
 
 /**
@@ -12,6 +13,7 @@ export const CLAUDE_USAGE_CACHE_MAX_AGE_SECS = 7 * 24 * 60 * 60;
 interface CachedUsage {
   fiveHour: ClaudeRateLimitWindow | null;
   sevenDay: ClaudeRateLimitWindow | null;
+  extraUsage?: ClaudeExtraUsage | null;
   fetchedAt: number | null;
 }
 
@@ -57,13 +59,22 @@ export function mergeClaudeUsageCache(
     const cached = entry && !tooOld ? entry : undefined;
     const fiveHour = status.fiveHour ?? stillValid(cached?.fiveHour, nowSecs);
     const sevenDay = status.sevenDay ?? stillValid(cached?.sevenDay, nowSecs);
+    const extraUsage = status.extraUsage ?? cached?.extraUsage ?? null;
     const usageFetchedAt = status.usageFetchedAt ?? cached?.fetchedAt ?? null;
-    if (status.fiveHour || status.sevenDay) {
-      cache[id] = { fiveHour, sevenDay, fetchedAt: usageFetchedAt };
+    if (status.fiveHour || status.sevenDay || status.extraUsage) {
+      cache[id] = { fiveHour, sevenDay, extraUsage, fetchedAt: usageFetchedAt };
       changed = true;
     }
-    if ((status.fiveHour && status.sevenDay) || (!fiveHour && !sevenDay)) return status;
-    return { ...status, fiveHour, sevenDay, usageFetchedAt };
+    const needsWindows = !(status.fiveHour && status.sevenDay) && Boolean(fiveHour || sevenDay);
+    const needsExtra = status.extraUsage == null && extraUsage != null;
+    if (!needsWindows && !needsExtra) return status;
+    return {
+      ...status,
+      fiveHour,
+      sevenDay,
+      ...(extraUsage ? { extraUsage } : {}),
+      usageFetchedAt,
+    };
   });
   if (changed) {
     try {

@@ -7,7 +7,7 @@ mod types;
 
 pub use discovery::{candidate_dirs, candidate_dirs_at};
 pub use metadata::{normalize_config_dir_key, scan_claude_accounts_at};
-pub use resets::ClaudeResetCredits;
+pub use resets::{ClaudeExtraUsage, ClaudeResetCredits};
 pub use types::{ClaudeAccount, ClaudeAccountUsageStatus};
 
 use chrono::Utc;
@@ -205,6 +205,7 @@ pub fn get_claude_account_statuses(
                 account,
                 five_hour: usage.five_hour,
                 seven_day: usage.seven_day,
+                extra_usage: usage.extra_usage,
                 usage_fresh,
                 usage_fetched_at: usage.fetched_at,
                 active: active_profile_keys.contains(&key),

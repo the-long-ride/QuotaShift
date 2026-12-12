@@ -6,8 +6,8 @@ use std::time::{Duration, Instant};
 use tauri::Emitter;
 use tokio::sync::Notify;
 
-use super::{probe_cli_usage_for_config, ClaudeRateLimitWindow};
-use crate::claude::accounts::normalize_config_dir_key;
+use super::{probe_cli_usage_snapshot_for_config, ClaudeRateLimitWindow, CliUsageSnapshot};
+use crate::claude::accounts::{normalize_config_dir_key, ClaudeExtraUsage};
 
 mod control;
 mod manual;
@@ -17,6 +17,7 @@ mod stale_guard;
 pub struct ClaudeUsageSnapshot {
     pub five_hour: Option<ClaudeRateLimitWindow>,
     pub seven_day: Option<ClaudeRateLimitWindow>,
+    pub extra_usage: Option<ClaudeExtraUsage>,
     pub fetched_at: Option<i64>,
     pub error: Option<String>,
 }
@@ -123,8 +124,7 @@ impl SchedulerState {
     fn complete_success(
         &mut self,
         key: &str,
-        five_hour: Option<ClaudeRateLimitWindow>,
-        seven_day: Option<ClaudeRateLimitWindow>,
+        usage: CliUsageSnapshot,
         fetched_at: i64,
         completed_at: Instant,
     ) {
@@ -133,21 +133,13 @@ impl SchedulerState {
             .get(key)
             .map(|profile| profile.requested_interval)
             .unwrap_or_else(|| Duration::from_secs(60));
-        self.complete_success_with_interval(
-            key,
-            five_hour,
-            seven_day,
-            fetched_at,
-            completed_at,
-            interval,
-        );
+        self.complete_success_with_interval(key, usage, fetched_at, completed_at, interval);
     }
 
     fn complete_success_with_interval(
         &mut self,
         key: &str,
-        five_hour: Option<ClaudeRateLimitWindow>,
-        seven_day: Option<ClaudeRateLimitWindow>,
+        usage: CliUsageSnapshot,
         fetched_at: i64,
         completed_at: Instant,
         interval: Duration,
@@ -157,8 +149,9 @@ impl SchedulerState {
             .entry(key.to_string())
             .or_insert_with(|| ProfileState::new(PathBuf::from(key), interval, completed_at));
         profile.snapshot = ClaudeUsageSnapshot {
-            five_hour,
-            seven_day,
+            five_hour: usage.five_hour,
+            seven_day: usage.seven_day,
+            extra_usage: usage.extra_usage,
             fetched_at: Some(fetched_at),
             error: None,
         };
@@ -225,7 +218,7 @@ impl ClaudeUsageScheduler {
                 key
             );
             let result = tauri::async_runtime::spawn_blocking(move || {
-                probe_cli_usage_for_config(Some(&config_dir))
+                probe_cli_usage_snapshot_for_config(Some(&config_dir))
             })
             .await
             .map_err(|error| error.to_string())
@@ -237,17 +230,16 @@ impl ClaudeUsageScheduler {
                 .lock()
                 .unwrap_or_else(|poisoned| poisoned.into_inner());
             match &result {
-                Ok((five_hour, seven_day)) => {
+                Ok(usage) => {
                     crate::log_eprintln!(
                         "[claude_usage] fetched usage OK for profile={}: 5h={:?}% 7d={:?}%",
                         key,
-                        five_hour.as_ref().and_then(|w| w.used_percentage),
-                        seven_day.as_ref().and_then(|w| w.used_percentage)
+                        usage.five_hour.as_ref().and_then(|w| w.used_percentage),
+                        usage.seven_day.as_ref().and_then(|w| w.used_percentage)
                     );
                     state.complete_success(
                         &key,
-                        five_hour.clone(),
-                        seven_day.clone(),
+                        usage.clone(),
                         Utc::now().timestamp(),
                         completed_at,
                     );
@@ -262,7 +254,7 @@ impl ClaudeUsageScheduler {
                 }
             }
             let receipt = match result {
-                Ok((five_hour, seven_day)) if five_hour.is_some() || seven_day.is_some() => Ok(()),
+                Ok(usage) if usage.five_hour.is_some() || usage.seven_day.is_some() => Ok(()),
                 Ok(_) => Err("Claude returned no quota windows".to_string()),
                 Err(error) => Err(error),
             };

@@ -23,7 +23,7 @@ The showcase mounts QuotaShift's real React components with sample account data 
 
 - **Main Dashboard**: Switch between Google Antigravity, ChatGPT Codex (`Accounts` and `Model Pools`), and Claude Code tabs, inspect Background Services and Settings modals, toggle dark or light themes, explore sample Token Usage (starts at **24 hours**), and preview Claude profile sign-in, Codex switching, and staged encrypted import.
 - **Desktop Overlay HUD**: Drag the floating Glass or Mono HUD across the stage, switch between Card Stack and Circle Nodes (vertical or horizontal), hover any account for its quota card, and open the context menu.
-- **Windows Taskbar**: Preview the docked taskbar strip across all four screen edges (`Bottom`, `Top`, `Left`, `Right`) with hover quota cards, sample Claude extra-usage and Codex credit badges, and context menus. Select **Refresh sample quotas** to preview the refresh feedback.
+- **Windows Taskbar**: Preview the docked taskbar strip across all four screen edges (`Bottom`, `Top`, `Left`, `Right`) with hover quota cards, sample Claude extra-usage and Codex credit badges (amounts only, with details in tooltips), and context menus. Select **Refresh sample quotas** to preview the refresh feedback.
 
 The browser showcase uses sample data. It does not scan local agent history, restart processes, change accounts, launch an OS terminal, or import real backups.
 

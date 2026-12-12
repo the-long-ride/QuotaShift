@@ -255,7 +255,10 @@ export const ClaudeAccountCards: React.FC<ClaudeAccountCardsProps> = ({
                       {email}
                     </span>
                     <AccountCreditMeta
-                      text={formatClaudeExtraUsage(resetCredits?.extraUsage, showUsed)}
+                      text={formatClaudeExtraUsage(
+                        status.extraUsage ?? resetCredits?.extraUsage,
+                        showUsed,
+                      )}
                       tooltip={CLAUDE_EXTRA_USAGE_TOOLTIP}
                     />
                   </div>

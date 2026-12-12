@@ -1,3 +1,4 @@
+use super::ClaudeExtraUsage;
 use crate::claude_monitor::ClaudeRateLimitWindow;
 use serde::{Deserialize, Serialize};
 
@@ -30,6 +31,8 @@ pub struct ClaudeAccountUsageStatus {
     pub account: ClaudeAccount,
     pub five_hour: Option<ClaudeRateLimitWindow>,
     pub seven_day: Option<ClaudeRateLimitWindow>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub extra_usage: Option<ClaudeExtraUsage>,
     pub usage_fresh: bool,
     pub usage_fetched_at: Option<i64>,
     #[serde(default)]
