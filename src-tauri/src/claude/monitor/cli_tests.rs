@@ -1,6 +1,7 @@
 use chrono::{DateTime, Local, TimeZone, Utc};
 
 use super::cli::{extract_cli_usage_snapshot, parse_cli_reset_timestamp, parse_cli_usage_snapshot};
+use crate::claude::accounts::{ClaudeAccount, ClaudeAccountUsageStatus, ClaudeExtraUsage};
 
 fn local_utc(year: i32, month: u32, day: u32, hour: u32, min: u32, sec: u32) -> DateTime<Utc> {
     Local
@@ -147,4 +148,94 @@ fn parses_uncapped_comma_formatted_and_disabled_extra_usage() {
     assert!(!extra_disabled.is_enabled);
     assert_eq!(extra_disabled.used_credits, None);
     assert_eq!(extra_disabled.monthly_limit, None);
+}
+
+#[test]
+fn rejects_invalid_and_empty_reset_timestamps() {
+    let now = local_utc(2026, 12, 13, 10, 0, 0);
+    for raw in [
+        "",
+        "   ",
+        "(Asia/Ho_Chi_Minh)",
+        "0:30am (UTC)",
+        "13:00pm (UTC)",
+        "1:99am (UTC)",
+        "soon",
+    ] {
+        assert_eq!(
+            parse_cli_reset_timestamp(raw, now),
+            None,
+            "expected None for {raw:?}"
+        );
+    }
+}
+
+#[test]
+fn parses_zero_spend_and_comma_formatted_capped_usage_credits() {
+    let now = local_utc(2026, 12, 13, 10, 0, 0);
+
+    let zero = "Current session\n5% used\n\nUsage credits\n0% used\n$0.00 / $25.00 spent";
+    let zero_extra = extract_cli_usage_snapshot(zero, now)
+        .extra_usage
+        .expect("zero spend extra usage");
+    assert!(zero_extra.is_enabled);
+    assert_eq!(zero_extra.used_credits, Some(0.0));
+    assert_eq!(zero_extra.monthly_limit, Some(2500.0));
+    assert_eq!(zero_extra.utilization, Some(0.0));
+
+    let large = "Current session\n5% used\n\nUsage credits\n49% used\n$1,234.56 / $2,500.00 spent";
+    let large_extra = extract_cli_usage_snapshot(large, now)
+        .extra_usage
+        .expect("large capped extra usage");
+    assert!(large_extra.is_enabled);
+    assert_eq!(large_extra.used_credits, Some(123_456.0));
+    assert_eq!(large_extra.monthly_limit, Some(250_000.0));
+    assert_eq!(large_extra.utilization, Some(49.0));
+}
+
+#[test]
+fn account_usage_status_serializes_extra_usage_as_camel_case_and_omits_when_none() {
+    let account = ClaudeAccount {
+        id: "claude-1".to_string(),
+        config_dir: "C:/profiles/a".to_string(),
+        profile_name: "A".to_string(),
+        subscription_type: Some("team".to_string()),
+        rate_limit_tier: Some("default_raven".to_string()),
+        expires_at: None,
+        expired: None,
+        email: None,
+        organization_name: None,
+        source: "profile".to_string(),
+        authenticated: true,
+        launcher_command: None,
+    };
+    let with_extra = ClaudeAccountUsageStatus {
+        account: account.clone(),
+        five_hour: None,
+        seven_day: None,
+        extra_usage: Some(ClaudeExtraUsage {
+            is_enabled: true,
+            monthly_limit: Some(2500.0),
+            used_credits: Some(1275.0),
+            utilization: Some(51.0),
+        }),
+        usage_fresh: true,
+        usage_fetched_at: Some(1000),
+        active: false,
+        suspended: false,
+        suspended_process_count: 0,
+        error: None,
+    };
+    let with_json = serde_json::to_value(&with_extra).expect("serializes with extraUsage");
+    assert_eq!(with_json["extraUsage"]["isEnabled"], true);
+    assert_eq!(with_json["extraUsage"]["monthlyLimit"], 2500.0);
+    assert_eq!(with_json["extraUsage"]["usedCredits"], 1275.0);
+    assert_eq!(with_json["extraUsage"]["utilization"], 51.0);
+
+    let without_extra = ClaudeAccountUsageStatus {
+        extra_usage: None,
+        ..with_extra
+    };
+    let without_json = serde_json::to_value(&without_extra).expect("serializes without extraUsage");
+    assert!(without_json.get("extraUsage").is_none());
 }

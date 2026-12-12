@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { createPollingHookHarness } from "../helpers/polling-hook-harness.mjs";
 import {
   buildClaudeCreditBadge,
   formatClaudeExtraUsage,
@@ -83,4 +84,60 @@ test("hover badges reuse both dashboard labels when an amount is displayable", (
   assert.equal(buildClaudeCreditBadge({ ...capped, isEnabled: false }), null);
   assert.equal(buildClaudeCreditBadge({ ...capped, monthlyLimit: null, usedCredits: null }), null);
   assert.equal(buildClaudeCreditBadge(), null);
+});
+
+test("ClaudeAccountCards prefers CLI status.extraUsage and falls back to resetCredits.extraUsage", () => {
+  const harness = createPollingHookHarness();
+  const jsx = (type, props) => ({ type, props });
+  const jsxRuntime = { jsx, jsxs: jsx };
+  const AccountCreditMeta = (props) => ({ type: "credit-meta", props });
+  let showUsed = false;
+  const { ClaudeAccountCards } = harness.transpileAndLoadModule(
+    "src/components/claude/ClaudeAccountCards.tsx",
+    {
+      react: { useState: (initial) => [initial, () => {}] },
+      "react/jsx-runtime": jsxRuntime,
+      "../../hooks/accounts/useAccountCardGridColumns": { useAccountCardGridColumns: () => ({}) },
+      "../../hooks/accounts/useAccountRename": { useAccountRename: () => ({}) },
+      "../../hooks/desktop/useQuotaPercentMode": { useQuotaPercentMode: () => showUsed },
+      "../../utils/claude/claude-tier-summary": { resolveClaudeDisplayTier: () => "OTHER" },
+      "../../utils/claude/claude-tier-tooltip": { buildClaudeTierTooltip: () => "" },
+      "../../utils/claude/claude-extra-usage": {
+        CLAUDE_EXTRA_USAGE_TOOLTIP: "Claude extra usage this month",
+        formatClaudeExtraUsage,
+      },
+      "../../utils/common/accounts/account-initial": { accountInitial: () => "C" },
+      "../common/accounts/AccountCreditMeta": { AccountCreditMeta },
+    },
+  );
+
+  const findCreditMeta = (element) => {
+    if (element?.type === AccountCreditMeta) return element;
+    const children = element?.props?.children;
+    return (Array.isArray(children) ? children.flat(Infinity) : [children])
+      .filter((child) => child?.props)
+      .map(findCreditMeta)
+      .find(Boolean);
+  };
+
+  const resetCreditsByAccountId = {
+    work: { extraUsage: { isEnabled: true, monthlyLimit: 5000, usedCredits: 3275, utilization: 65 } },
+  };
+  const cliExtra = { isEnabled: true, monthlyLimit: 2500, usedCredits: 1275, utilization: 51 };
+
+  const renderCreditText = (extraUsage) => {
+    const tree = ClaudeAccountCards({
+      accounts: [{ account: { id: "work", configDir: "fixture" }, extraUsage }],
+      resetCreditsByAccountId,
+    });
+    return findCreditMeta(tree).props.text;
+  };
+
+  showUsed = false;
+  assert.equal(renderCreditText(cliExtra), "$12.25 left");
+  assert.equal(renderCreditText(null), "$17.25 left");
+
+  showUsed = true;
+  assert.equal(renderCreditText(cliExtra), "$12.75 / $25 used");
+  assert.equal(renderCreditText(undefined), "$32.75 / $50 used");
 });

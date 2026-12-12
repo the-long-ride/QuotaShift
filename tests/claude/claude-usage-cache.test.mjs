@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
   CLAUDE_USAGE_CACHE_KEY,
+  CLAUDE_USAGE_CACHE_MAX_AGE_SECS,
   mergeClaudeUsageCache,
 } from "../../.test-build/claude/claude-usage-cache.js";
 
@@ -126,4 +127,49 @@ test("CLI extraUsage is cached and restored across offline statuses", () => {
   const [merged] = mergeClaudeUsageCache([status("a", { error: "offline" })], storage, NOW);
   assert.deepEqual(merged.extraUsage, extraUsage);
   assert.equal(merged.fiveHour?.usedPercentage, 57);
+});
+
+test("live disabled extraUsage overrides cached balance and expires after 7 days", () => {
+  const storage = memory();
+  const enabledExtra = {
+    isEnabled: true,
+    monthlyLimit: 2500,
+    usedCredits: 1275,
+    utilization: 51,
+  };
+  mergeClaudeUsageCache(
+    [
+      status("a", {
+        fiveHour: win(57),
+        sevenDay: win(48),
+        extraUsage: enabledExtra,
+        usageFetchedAt: 500,
+      }),
+    ],
+    storage,
+    NOW,
+  );
+
+  const disabledExtra = {
+    isEnabled: false,
+    monthlyLimit: null,
+    usedCredits: null,
+    utilization: null,
+  };
+  const [disabledNow] = mergeClaudeUsageCache(
+    [status("a", { fiveHour: win(10), sevenDay: win(10), extraUsage: disabledExtra })],
+    storage,
+    NOW,
+  );
+  assert.deepEqual(disabledNow.extraUsage, disabledExtra);
+
+  const storage2 = memory();
+  mergeClaudeUsageCache(
+    [status("b", { fiveHour: win(20), extraUsage: enabledExtra, usageFetchedAt: 500 })],
+    storage2,
+    NOW,
+  );
+  const expiredAt = 500 + CLAUDE_USAGE_CACHE_MAX_AGE_SECS + 1;
+  const [expired] = mergeClaudeUsageCache([status("b")], storage2, expiredAt);
+  assert.equal(expired.extraUsage, undefined);
 });
