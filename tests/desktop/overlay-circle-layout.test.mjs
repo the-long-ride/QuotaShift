@@ -681,8 +681,8 @@ test("the shared hover card renders the tracked account's displayable credits", 
     null,
     cachedCredits,
   );
-  assert.equal(cliPreferred.creditBadge?.remaining, "$12.25 left");
-  assert.equal(cliPreferred.creditBadge?.used, "$12.75 / $25 used");
+  assert.equal(cliPreferred.creditBadge?.remaining, "$12.25");
+  assert.equal(cliPreferred.creditBadge?.used, "$12.75/$25.00");
   const claude = buildClaudeAccountOverlayPayload({ account }, null, cachedCredits);
   const codex = buildCodexOverlayPayload(
     { id: "separate", label: "Other Codex" },

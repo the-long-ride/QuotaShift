@@ -134,10 +134,10 @@ test("ClaudeAccountCards prefers CLI status.extraUsage and falls back to resetCr
   };
 
   showUsed = false;
-  assert.equal(renderCreditText(cliExtra), "$12.25 left");
-  assert.equal(renderCreditText(null), "$17.25 left");
+  assert.equal(renderCreditText(cliExtra), "$12.25");
+  assert.equal(renderCreditText(null), "$17.25");
 
   showUsed = true;
-  assert.equal(renderCreditText(cliExtra), "$12.75 / $25 used");
-  assert.equal(renderCreditText(undefined), "$32.75 / $50 used");
+  assert.equal(renderCreditText(cliExtra), "$12.75/$25.00");
+  assert.equal(renderCreditText(undefined), "$32.75/$50.00");
 });
