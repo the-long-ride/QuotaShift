@@ -4,9 +4,20 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [1.3.9] - 2026-12-13
+
+### Added
+
+- **Claude CLI usage credits:** Parse the `Usage credits` / `Extra usage` section (`$spent / $limit spent` and uncapped `$spent`) from `claude -p /usage` and surface it on Claude account cards, the renderer retention cache, and hover/overlay credit badges (falling back to `/api/oauth/usage` when absent).
+
+### Fixed
+
+- **Claude Code `/usage` parser:** Support the updated multi-line `/usage` output format (heading, progress bar, and `Resets ...` on separate lines), time-only 5-hour session reset timestamps (e.g., `Resets 1:30am (Asia/Ho_Chi_Minh) · 4h 19m of 5h`, rolling over to the next local calendar day when the time has already passed), date-only credit reset timestamps, and ANSI escape sequences while ignoring percentages in `What's contributing to your usage?` and `Subagents`.
+
 ### Changed
 
 - **Compact credit badges:** Show Claude extra usage as `$32.50` or `$17.50/$50.00` and Codex balances as a bare number or `Unlimited`. Hide exhausted, zero, or unavailable credit badges. The dashboard, taskbar and overlay hovers, and web demo use the same rules; tooltips still explain the amounts.
+- **Release metadata and documentation:** Align app and showcase versions at 1.3.9 and synchronize specifications and the AI support guide.
 
 ## [1.3.8] - 2026-12-09
 
