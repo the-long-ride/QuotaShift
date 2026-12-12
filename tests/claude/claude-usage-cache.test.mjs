@@ -109,3 +109,21 @@ test("monitor merges the cache and the overlay bars fall back to the last values
   assert.match(helpers, /\{ label: "5H", percent: fiveHourPercent, resetAt: fiveHourResetAt \}/);
   assert.match(helpers, /\{ label: "7D", percent: weeklyPercent, resetAt: weeklyResetAt \}/);
 });
+
+test("CLI extraUsage is cached and restored across offline statuses", () => {
+  const storage = memory();
+  const extraUsage = {
+    isEnabled: true,
+    monthlyLimit: 2500,
+    usedCredits: 1275,
+    utilization: 51,
+  };
+  mergeClaudeUsageCache(
+    [status("a", { fiveHour: win(57), sevenDay: win(48), extraUsage, usageFetchedAt: 500 })],
+    storage,
+    NOW,
+  );
+  const [merged] = mergeClaudeUsageCache([status("a", { error: "offline" })], storage, NOW);
+  assert.deepEqual(merged.extraUsage, extraUsage);
+  assert.equal(merged.fiveHour?.usedPercentage, 57);
+});

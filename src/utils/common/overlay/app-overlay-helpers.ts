@@ -85,7 +85,9 @@ export const buildClaudeAccountOverlayPayload = (
   const preferences = loadClaudePreferences();
   const account = status.account;
   const creditBadge =
-    account.authenticated === false ? null : buildClaudeCreditBadge(resetCredits?.extraUsage);
+    account.authenticated === false
+      ? null
+      : buildClaudeCreditBadge(status.extraUsage ?? resetCredits?.extraUsage);
   const remaining = (used: number | null | undefined) =>
     used == null ? null : Math.max(0, Math.min(100, 100 - Math.round(used)));
   const fivePct = remaining(status.fiveHour?.usedPercentage);

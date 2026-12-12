@@ -1,4 +1,5 @@
 import type { ClaudeRateLimitWindow } from "../common/types";
+import type { ClaudeExtraUsage } from "./claude-extra-usage";
 
 export interface ClaudeAccount {
   id: string;
@@ -19,6 +20,7 @@ export interface ClaudeAccountUsageStatus {
   account: ClaudeAccount;
   fiveHour: ClaudeRateLimitWindow | null;
   sevenDay: ClaudeRateLimitWindow | null;
+  extraUsage?: ClaudeExtraUsage | null;
   usageFresh: boolean;
   usageFetchedAt: number | null;
   active?: boolean;
