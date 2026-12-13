@@ -2742,11 +2742,37 @@
     ],
     "src-tauri/Cargo.lock": [
       "architecture.system-overview"
+    ],
+    "src-tauri/src/auth/credential_store/install.rs": [
+      "architecture.security-credentials"
+    ],
+    "src-tauri/src/quota/refresh_tests.rs": [
+      "feature.provider-monitoring-switching"
+    ],
+    "src-tauri/src/system/session/store/paths.rs": [
+      "architecture.security-credentials",
+      "feature.provider-monitoring-switching"
+    ],
+    "src-tauri/src/system/session/store/unified.rs": [
+      "architecture.security-credentials",
+      "feature.provider-monitoring-switching"
+    ],
+    "src-tauri/src/system/session/store/unified_tests.rs": [
+      "architecture.security-credentials",
+      "feature.provider-monitoring-switching"
+    ],
+    "src-tauri/src/system/session/store/unix_keyring.rs": [
+      "architecture.security-credentials",
+      "feature.provider-monitoring-switching"
+    ],
+    "tests/antigravity/antigravity-unified-session.test.mjs": [
+      "feature.provider-monitoring-switching"
     ]
   },
   "uncovered_source_paths": [],
   "skipped_source_paths": [],
   "notes": [
+    "2026-12-13 v1.3.10 scoped sync against 645609e988b2c1dbc1d9e85ebbad44cbc58ea5a9: document Antigravity 2.40+ Unified Login dual-slot keyring switching and capture (gemini:antigravity-unified + ~/.gemini/antigravity-unified-session), id_token_email fallback, language_server binary OAuth credential discovery, flexible-api refresh consumer auth_method preservation, Claude profile terminal button tooltip update, and v1.3.10 version alignment. Recomputed source fingerprints for 01, 02, 03, and 05; global inventory baseline preserved.",
     "2026-12-09 v1.3.8 scoped sync against d23c131a2afa08dfc50f0b8de8d1f5bf894667d9: document the post-v1.3.7-tag Claude profile terminal, tracked-account hover credit parity, and 24-hour Token Usage default; align app and showcase versions. Historical source-verification fingerprints and global inventory baseline are unchanged.",
     "2026-12-09 v1.3.7 full PR documentation audit against 6b601044b84c3bf8402b84c419fa2868ef72b13c: README, changelog, AI support guide, design notes, spec index and canonical domain/source mappings reconciled for persistent usage, chart navigation, import modal, Codex restart and monitored-display recovery. CI #1024 failed formatting; no verification or global inventory baseline advanced.",
     "v1.3.7 monitored-display recovery: serialize native mode changes, retain a native card snapshot, subscribe before hydration, preserve tracked identities and add startup/race regression coverage. Verification baseline unchanged pending CI.",

@@ -8,17 +8,17 @@ summary: "Cross-platform Tauri architecture, multi-window React frontend, Rust b
 tags: ["architecture", "tauri", "frontend", "rust", "overview"]
 source_paths: ["llm.txt", "package.json", "scripts/check-coverage.mjs", "scripts/check-loc.mjs", "scripts/clean-build-artifacts.js", "scripts/copy-release.js", "scripts/dev.mjs", "scripts/prettier.mjs", "scripts/test-rust-windows.ps1", "scripts/test.mjs", "site/shims/tauri-api-shim.ts", "src-tauri/Cargo.lock", "src-tauri/Cargo.toml", "src-tauri/src/app/auto_backup.rs", "src-tauri/src/app/commands.rs", "src-tauri/src/app/commands/keep_alive.rs", "src-tauri/src/app/commands/logs.rs", "src-tauri/src/app/commands/oauth.rs", "src-tauri/src/app/mod.rs", "src-tauri/src/app/setup.rs", "src-tauri/src/lib.rs", "src-tauri/src/local_usage/inventory.rs", "src-tauri/src/local_usage/mod.rs", "src-tauri/src/local_usage/store.rs", "src-tauri/src/logger.rs", "src-tauri/src/main.rs", "src-tauri/src/python/delete_cred.py", "src-tauri/src/python/delete_session.py", "src-tauri/src/python/read_adc.py", "src-tauri/src/python/read_cred_mgr.py", "src-tauri/src/python/read_vscdb.py", "src-tauri/src/python/write_cred_mgr.py", "src-tauri/src/python/write_vscdb.py", "src-tauri/src/python/write_worker_vscdb.py", "src-tauri/src/system/explorer.rs", "src-tauri/src/system/http_client.rs", "src-tauri/src/system/mod.rs", "src-tauri/src/system/notification.rs", "src-tauri/src/system/process.rs", "src-tauri/src/system/process/query.rs", "src-tauri/src/system/process/tests.rs", "src-tauri/src/system/retry_after.rs", "src-tauri/src/system/run_cmd.rs", "src-tauri/src/types.rs", "src-tauri/tauri.conf.json", "src/App.tsx", "src/components/app/AppModals.tsx", "src/components/app/AppTabBar.tsx", "src/components/app/index.ts", "src/components/common/header/token-usage/usageSession.ts", "src/components/common/settings/HelpSettingsSection.tsx", "src/components/index.ts", "src/hooks/README.md", "src/hooks/app/useAppAccountOperations.ts", "src/hooks/app/useAppCoordinator.ts", "src/hooks/app/useAppEventListeners.ts", "src/hooks/app/useAppEventListeners.types.ts", "src/hooks/app/useAppEventListenersRefs.ts", "src/hooks/app/useAppInAppShortcuts.ts", "src/hooks/app/useAppModalState.ts", "src/hooks/app/useAppNavigation.ts", "src/hooks/app/useAppSessionBootstrap.ts", "src/hooks/app/useAppUpdateCheck.ts", "src/hooks/app/useAutoBackup.ts", "src/hooks/app/useKeepAliveStateSync.ts", "src/main.tsx", "src/styles.css", "src/styles/README.md", "src/styles/accounts/account-auth.css", "src/styles/accounts/account-card-actions.css", "src/styles/accounts/account-card-flow.css", "src/styles/accounts/account-sort-menu.css", "src/styles/accounts/account-tier-badges.css", "src/styles/accounts/quota-polling-switch.css", "src/styles/accounts/reset-credits-dialog.css", "src/styles/antigravity/antigravity.css", "src/styles/claude/claude-accounts.css", "src/styles/claude/claude-guardrails.css", "src/styles/claude/claude-pool-wizard.css", "src/styles/claude/claude-profile-dialog.css", "src/styles/claude/claude.css", "src/styles/common/cli-pool-editor.css", "src/styles/common/cli-pools.css", "src/styles/common/common-dropdown.css", "src/styles/desktop/compact-mode.css", "src/styles/desktop/native-zoom.css", "src/styles/desktop/ui-adjustment.css", "src/styles/desktop/ui-polish.css", "src/styles/desktop/window-controls.css", "src/styles/settings/auto-backup.css", "src/styles/settings/help-settings.css", "src/styles/settings/logs-settings.css", "src/styles/settings/settings-experimental.css", "src/styles/settings/settings-modal.css", "src/styles/settings/settings-platform.css", "src/styles/settings/settings-segment-motion.css", "src/styles/shared/background-status.css", "src/styles/shared/base.css", "src/styles/shared/modals.css", "src/styles/shared/panel.css", "src/utils/common/app-toast.ts", "src/utils/common/index.ts", "src/utils/common/logger.tsx", "src/utils/common/types.ts", "src/utils/common/update-policy.ts", "src/utils/common/usage/usage-cache.ts", "src/utils/index.ts", "src/utils/types.ts", "src/vite-env.d.ts", "tests/ui/help-settings.test.mjs", "tsconfig.site.json", "vite.site.config.ts"]
 related_specs: ["architecture.security-credentials", "feature.provider-monitoring-switching", "architecture.desktop-shell-overlay", "workflow.claude-guardrails-lifecycle", "interface.settings-configuration", "workflow.backup-recovery", "feature.codex-routing-pools", "feature.agent-api-cli-failover"]
-last_doc_update_at: "2026-12-13T00:58:00Z"
-last_verified_at: "2026-12-02T04:54:30Z"
-last_verified_code_commit: 6e422f0370179b10c19e97e590dab8e28cdf9b58
-last_source_change_commit: 4bee69d3740623cea4afb3a27a4c84469e988f9a
-last_source_change_at: "2026-11-30T15:19:15+07:00"
-source_fingerprint: "sha256:c90b50c2f6709237f9ad751596914c7bbd13acddb956d2cfe4ff3cc9769b7e51"
+last_doc_update_at: "2026-12-13T15:10:00Z"
+last_verified_at: "2026-12-13T15:10:00Z"
+last_verified_code_commit: 645609e988b2c1dbc1d9e85ebbad44cbc58ea5a9
+last_source_change_commit: 29e7d6bd1d0b33febb471f73f98886527fd08af3
+last_source_change_at: "2026-12-13T02:34:46+07:00"
+source_fingerprint: "sha256:61514590f0f750a9f877e2022f700093434fae785b455325d6618eda0a3f272b"
 ---
 
 # 01 — System Overview
 
-**Audience:** engineers & AI agents · **Updated for:** `1.3.9` · **Date:** 2026-12-13
+**Audience:** engineers & AI agents · **Updated for:** `1.3.10` · **Date:** 2026-12-13
 
 QuotaShift is a cross-platform Tauri desktop application for monitoring AI-provider quota, switching supported provider accounts, routing OpenAI Codex model traffic through local account pools, and supervising Claude Code quota guardrails. Claude Code credentials remain monitor-only.
 
@@ -47,7 +47,7 @@ QuotaShift is a cross-platform Tauri desktop application for monitoring AI-provi
 - `codex/router*` runs the authenticated loopback Codex router on `127.0.0.1` using an ephemeral port (or configured fixed port) and random bearer secret. It records aggregate token/cache telemetry, hourly history (up to 90 days), and per-model totals locally without retaining request or response payloads.
 - Codex routing keeps session requests account-affine when possible and derives stable SHA-256 prompt-cache keys scoped by binding and pool.
 - `codex/sync*` safely applies/restores Codex provider configuration for routing.
-- `system/session/` reads the shared Antigravity 2.0/agy keyring session and older IDE SQLite profiles. Capture imports distinct local identities through the Add Account modal; account applying remains a separate action. Secrets passed to SQLite-writing helpers travel through JSON stdin, not process arguments.
+- `system/session/` reads and updates Antigravity's active dual-slot OS keyring session (`gemini:antigravity-unified` when `~/.gemini/antigravity-unified-session` is present, or legacy `gemini:antigravity` when absent) alongside older IDE SQLite profiles. Capture imports distinct local identities through the Add Account modal; account applying remains a separate action. Secrets passed to Credential Manager and SQLite-writing helpers travel through JSON stdin, not process arguments.
 - `claude/` discovers profiles, monitors local usage/status, and suspends/resumes only Claude-owned processes under guardrail rules.
 - `agent_api/` provides the opt-in loopback HTTP API (`127.0.0.1`), OS-keyring API key lifecycle, async account rotation operations, user-scope terminal setup launcher, and per-agent managed skill installation (`quotashift-rotation`).
 
@@ -110,6 +110,6 @@ Primary entrypoints, build/verification scripts, and system glue covered by this
 
 ## Version alignment
 
-v1.3.9 is aligned across `package.json`, `src-tauri/Cargo.toml`, `src-tauri/Cargo.lock`, `src-tauri/tauri.conf.json`, and `site/shims/tauri-api-shim.ts`.
+v1.3.10 is aligned across `package.json`, `src-tauri/Cargo.toml`, `src-tauri/Cargo.lock`, `src-tauri/tauri.conf.json`, and `site/shims/tauri-api-shim.ts`.
 
 **Next →** [02 — Security and Credentials](02-security-and-credentials.md)

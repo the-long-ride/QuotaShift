@@ -1,5 +1,5 @@
 QuotaShift — AI Support Guide
-Guide verified against app version: 1.3.9
+Guide verified against app version: 1.3.10
 Repository: https://github.com/the-long-ride/QuotaShift
 Author: https://github.com/the-long-ride
 Issues: https://github.com/the-long-ride/QuotaShift/issues
@@ -26,6 +26,13 @@ Version resolution protocol for AI assistants:
 Release maintenance rule:
 - Every tagged QuotaShift release should contain the llm.txt that matches that release.
 - main/llm.txt represents current repository behavior and may be newer than an installed release.
+
+V1.3.10 ANTIGRAVITY UNIFIED LOGIN SESSION SWITCHING & CAPTURE
+- Antigravity 2.40+ stores Unified Google Login sessions in the OS keyring slot `gemini:antigravity-unified` paired with the `~/.gemini/antigravity-unified-session` marker file, while legacy sessions use `gemini:antigravity` (and `state.vscdb` for older IDE builds).
+- Capture (`read_antigravity_sessions` / `read_antigravity_session`) reads the active slot matching `~/.gemini/antigravity-unified-session`, falls back to `id_token_email` when `id_token` is omitted, and preserves `unified: true` on captured accounts.
+- Apply (`switch_antigravity_account` / `write_antigravity_session`) writes the target slot (`gemini:antigravity-unified` or `gemini:antigravity`), clears the opposite slot's stale keyring entry, and creates or removes `~/.gemini/antigravity-unified-session` so Antigravity/agy loads the newly applied account instead of retaining the old unified session.
+- OAuth credential resolution falls back to the installed `language_server` binary when `app/out/main.js` is absent, and token refresh preserves `"consumer"` `auth_method` for `flexible-api` unified sessions.
+- The Claude profile terminal sign-in button tooltip now reads `Open Claude Code CLI with profile <profileName> in Terminal` (falling back to `this profile` when unnamed).
 
 V1.3.9 CLAUDE /USAGE MULTILINE PARSER, USAGE CREDITS AND COMPACT CREDIT BADGES
 - `claude -p /usage` parsing supports the updated multi-line Claude Code output (`Current session`, `Current week (all models)`, and `Usage credits` / `Extra usage`), time-only 5-hour reset timestamps (for example `Resets 1:30am (Asia/Ho_Chi_Minh) · 4h 19m of 5h`, rolling over to the next local calendar day if the time has already passed), date-only credit reset timestamps, and ANSI escape sequences while ignoring `What's contributing to your usage?` and `Subagents` percentages.
