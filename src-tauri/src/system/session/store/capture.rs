@@ -2,14 +2,11 @@ use serde::Serialize;
 use serde_json::{Map, Value};
 
 use super::unified::valid_session;
-use super::{get_antigravity_db_paths, python_command, READ_VSCDB_PY};
-
-#[cfg(any(target_os = "macos", target_os = "linux", test))]
-use super::unified::parse_keyring_secret;
 #[cfg(any(target_os = "macos", target_os = "linux"))]
 use super::unified::{is_unified_session_active, LEGACY_KEYRING_USER, UNIFIED_KEYRING_USER};
 #[cfg(any(target_os = "macos", target_os = "linux"))]
 use super::unix_keyring::read_unix_keyring_slot;
+use super::{get_antigravity_db_paths, python_command, READ_VSCDB_PY};
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -129,7 +126,7 @@ pub async fn read_antigravity_sessions() -> Result<Vec<CapturedAntigravitySessio
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use super::super::unified::parse_keyring_secret;
 
     #[test]
     fn keyring_capture_accepts_shared_antigravity_credentials() {

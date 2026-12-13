@@ -13,7 +13,7 @@ last_verified_at: "2026-12-13T15:10:00Z"
 last_verified_code_commit: 645609e988b2c1dbc1d9e85ebbad44cbc58ea5a9
 last_source_change_commit: 29e7d6bd1d0b33febb471f73f98886527fd08af3
 last_source_change_at: "2026-12-13T02:34:46+07:00"
-source_fingerprint: "sha256:3edeec3681052498d1fdeec61b79bdbf05c5ab8108dbba9b76ac13f2c37f4e4f"
+source_fingerprint: "sha256:5bc3758eff6c085cb4c7a501ec53dafbdeca9f2488ab57770f49fcea3eddcf5c"
 ---
 
 # 03 — Provider Monitoring and Switching

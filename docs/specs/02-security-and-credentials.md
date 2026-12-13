@@ -13,7 +13,7 @@ last_verified_at: "2026-12-13T15:10:00Z"
 last_verified_code_commit: 645609e988b2c1dbc1d9e85ebbad44cbc58ea5a9
 last_source_change_commit: 29e7d6bd1d0b33febb471f73f98886527fd08af3
 last_source_change_at: "2026-12-13T02:34:46+07:00"
-source_fingerprint: "sha256:1ba7106a5c2f25ffbec1748222b0ae3c7b6589681d979d0aeb405d83c3a9d925"
+source_fingerprint: "sha256:577b599c0d2f4459661eeef8ff665dcc4cc8c54df5c78b82d13e751d9ef935c7"
 ---
 
 # 02 — Security and Credentials

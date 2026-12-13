@@ -69,26 +69,25 @@ pub(crate) fn run_python_json(script: &str, payload: &Value) -> Result<Output, S
 }
 
 pub async fn read_antigravity_session() -> Result<Value, String> {
-    #[allow(unused_mut)]
-    let mut credential_manager_map = None;
-
     #[cfg(target_os = "windows")]
-    {
+    let credential_manager_map = {
         let output = python_command()
             .args(["-c", READ_CRED_MGR_PY])
             .output()
             .map_err(|e| format!("Failed to run python: {}", e))?;
         if output.status.success() {
             let stdout_str = String::from_utf8_lossy(&output.stdout);
-            credential_manager_map = serde_json::from_str::<Value>(stdout_str.trim())
+            serde_json::from_str::<Value>(stdout_str.trim())
                 .ok()
-                .and_then(|value| value.as_object().cloned());
+                .and_then(|value| value.as_object().cloned())
+        } else {
+            None
         }
-    }
+    };
     #[cfg(any(target_os = "macos", target_os = "linux"))]
-    {
-        credential_manager_map = unix_keyring::read_active_unix_keyring_session();
-    }
+    let credential_manager_map = unix_keyring::read_active_unix_keyring_session();
+    #[cfg(not(any(target_os = "windows", target_os = "macos", target_os = "linux")))]
+    let credential_manager_map = None;
 
     let db_paths = get_antigravity_db_paths();
     let paths_str = db_paths
