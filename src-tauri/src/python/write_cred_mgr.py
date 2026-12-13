@@ -1,6 +1,9 @@
 import base64, ctypes, ctypes.wintypes, json, sys, datetime
 CRED_TYPE_GENERIC = 1
-TARGET = "gemini:antigravity"
+LEGACY_TARGET = "gemini:antigravity"
+UNIFIED_TARGET = "gemini:antigravity-unified"
+LEGACY_USER = "antigravity"
+UNIFIED_USER = "antigravity-unified"
 
 def read_input():
     try:
@@ -16,7 +19,13 @@ def read_input():
         email = value.get("email")
         if email is not None and not isinstance(email, str):
             raise ValueError
-        return value["token"], refresh or None, id_token or None, email or None
+        auth_method = value.get("auth_method")
+        if auth_method is not None and not isinstance(auth_method, str):
+            raise ValueError
+        unified = value.get("unified", False)
+        if not isinstance(unified, bool):
+            raise ValueError
+        return value["token"], refresh or None, id_token or None, email or None, (auth_method or None), unified
     except Exception:
         print("ERROR: invalid writer input", file=sys.stderr)
         sys.exit(2)
@@ -33,11 +42,21 @@ def id_token_claim_email(id_token):
     except Exception:
         return None
 
-def merge_credential(existing, new_token, new_refresh_token, new_id_token, target_email, now):
+def merge_credential(existing, new_token, new_refresh_token, new_id_token, target_email, now, auth_method=None, unified=False):
     if not isinstance(existing, dict):
         existing = {"auth_method": "consumer", "token": {}}
     if "token" not in existing or not isinstance(existing["token"], dict):
         existing["token"] = {}
+
+    if auth_method:
+        existing["auth_method"] = auth_method
+    elif not existing.get("auth_method"):
+        existing["auth_method"] = "consumer"
+
+    if unified:
+        existing["unified"] = True
+    else:
+        existing.pop("unified", None)
 
     existing["token"]["access_token"] = new_token
     existing["token"]["token_type"] = "Bearer"
@@ -78,12 +97,18 @@ def main():
     adv.CredReadW.argtypes = [ctypes.c_wchar_p, ctypes.wintypes.DWORD, ctypes.wintypes.DWORD, ctypes.POINTER(ctypes.POINTER(CREDENTIAL))]
     adv.CredWriteW.restype = ctypes.wintypes.BOOL
     adv.CredWriteW.argtypes = [ctypes.POINTER(CREDENTIAL), ctypes.wintypes.DWORD]
+    adv.CredDeleteW.restype = ctypes.wintypes.BOOL
+    adv.CredDeleteW.argtypes = [ctypes.c_wchar_p, ctypes.wintypes.DWORD, ctypes.wintypes.DWORD]
     adv.CredFree.argtypes = [ctypes.c_void_p]
-    new_token, new_refresh_token, new_id_token, target_email = read_input()
+    new_token, new_refresh_token, new_id_token, target_email, auth_method, unified = read_input()
+
+    active_target = UNIFIED_TARGET if unified else LEGACY_TARGET
+    active_user = UNIFIED_USER if unified else LEGACY_USER
+    stale_target = LEGACY_TARGET if unified else UNIFIED_TARGET
 
     pcred = ctypes.POINTER(CREDENTIAL)()
     existing = {"auth_method": "consumer", "token": {}}
-    if adv.CredReadW(TARGET, CRED_TYPE_GENERIC, 0, ctypes.byref(pcred)):
+    if adv.CredReadW(active_target, CRED_TYPE_GENERIC, 0, ctypes.byref(pcred)):
         cred = pcred.contents
         blob = bytes(cred.CredentialBlob[:cred.CredentialBlobSize])
         adv.CredFree(pcred)
@@ -93,25 +118,24 @@ def main():
             pass
 
     now = datetime.datetime.now(datetime.timezone.utc)
-    merged = merge_credential(existing, new_token, new_refresh_token, new_id_token, target_email, now)
+    merged = merge_credential(existing, new_token, new_refresh_token, new_id_token, target_email, now, auth_method=auth_method, unified=unified)
 
     new_blob = json.dumps(merged).encode("utf-8")
     blob_arr = (ctypes.c_ubyte * len(new_blob))(*new_blob)
     cred_write = CREDENTIAL()
     cred_write.Type = CRED_TYPE_GENERIC
-    cred_write.TargetName = TARGET
+    cred_write.TargetName = active_target
     cred_write.CredentialBlobSize = len(new_blob)
     cred_write.CredentialBlob = blob_arr
     cred_write.Persist = 2  # CRED_PERSIST_LOCAL_MACHINE
-    cred_write.UserName = "antigravity"
+    cred_write.UserName = active_user
 
-    # Delete first to ensure we write clean
-    try:
-        adv.CredDeleteW.restype = ctypes.wintypes.BOOL
-        adv.CredDeleteW.argtypes = [ctypes.c_wchar_p, ctypes.wintypes.DWORD, ctypes.wintypes.DWORD]
-        adv.CredDeleteW(TARGET, CRED_TYPE_GENERIC, 0)
-    except Exception:
-        pass
+    # Delete first to ensure we write clean and clear the inactive slot.
+    for target in (active_target, stale_target):
+        try:
+            adv.CredDeleteW(target, CRED_TYPE_GENERIC, 0)
+        except Exception:
+            pass
 
     ok = adv.CredWriteW(ctypes.byref(cred_write), 0)
     if ok:

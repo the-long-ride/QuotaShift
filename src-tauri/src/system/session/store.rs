@@ -3,8 +3,15 @@ use std::io::Write;
 use std::process::{Command, Output, Stdio};
 
 mod capture;
+mod paths;
 pub(crate) mod source;
+pub(crate) mod unified;
+#[cfg(test)]
+mod unified_tests;
+#[cfg(any(target_os = "macos", target_os = "linux"))]
+mod unix_keyring;
 pub use capture::{read_antigravity_sessions, CapturedAntigravitySession};
+pub(crate) use paths::*;
 
 #[cfg(target_os = "windows")]
 const READ_CRED_MGR_PY: &str = include_str!("../../python/read_cred_mgr.py");
@@ -61,78 +68,6 @@ pub(crate) fn run_python_json(script: &str, payload: &Value) -> Result<Output, S
     run_python_json_command(python_command(), script, payload)
 }
 
-pub(crate) fn get_home_dir() -> Option<std::path::PathBuf> {
-    #[cfg(target_os = "windows")]
-    {
-        std::env::var("USERPROFILE")
-            .ok()
-            .map(std::path::PathBuf::from)
-    }
-    #[cfg(not(target_os = "windows"))]
-    {
-        std::env::var("HOME").ok().map(std::path::PathBuf::from)
-    }
-}
-
-pub(crate) fn get_antigravity_db_paths() -> Vec<std::path::PathBuf> {
-    let mut paths = Vec::new();
-    #[cfg(target_os = "windows")]
-    let base = std::env::var("APPDATA").ok().map(std::path::PathBuf::from);
-    #[cfg(target_os = "macos")]
-    let base = std::env::var("HOME")
-        .ok()
-        .map(|h| std::path::PathBuf::from(h).join("Library/Application Support"));
-    #[cfg(target_os = "linux")]
-    let base = std::env::var("HOME")
-        .ok()
-        .map(|h| std::path::PathBuf::from(h).join(".config"));
-    #[cfg(not(any(target_os = "windows", target_os = "macos", target_os = "linux")))]
-    let base = None;
-
-    if let Some(b) = base {
-        paths.push(
-            b.join("antigravity")
-                .join("User")
-                .join("globalStorage")
-                .join("state.vscdb"),
-        );
-        paths.push(
-            b.join("Antigravity")
-                .join("User")
-                .join("globalStorage")
-                .join("state.vscdb"),
-        );
-        paths.push(
-            b.join("Antigravity IDE")
-                .join("User")
-                .join("globalStorage")
-                .join("state.vscdb"),
-        );
-    }
-    paths
-}
-
-fn get_adc_paths() -> Vec<std::path::PathBuf> {
-    let mut paths = Vec::new();
-    #[cfg(target_os = "windows")]
-    if let Ok(appdata) = std::env::var("APPDATA") {
-        paths.push(
-            std::path::PathBuf::from(appdata)
-                .join("gcloud")
-                .join("application_default_credentials.json"),
-        );
-    }
-    #[cfg(not(target_os = "windows"))]
-    if let Some(home) = get_home_dir() {
-        paths.push(
-            home.join(".config")
-                .join("gcloud")
-                .join("application_default_credentials.json"),
-        );
-    }
-    paths
-}
-
 pub async fn read_antigravity_session() -> Result<Value, String> {
     #[allow(unused_mut)]
     let mut credential_manager_map = None;
@@ -149,6 +84,10 @@ pub async fn read_antigravity_session() -> Result<Value, String> {
                 .ok()
                 .and_then(|value| value.as_object().cloned());
         }
+    }
+    #[cfg(any(target_os = "macos", target_os = "linux"))]
+    {
+        credential_manager_map = unix_keyring::read_active_unix_keyring_session();
     }
 
     let db_paths = get_antigravity_db_paths();
@@ -207,7 +146,10 @@ pub async fn write_antigravity_session(
     profile_url: Option<String>,
     email: Option<String>,
     id_token: Option<String>,
+    auth_method: Option<String>,
+    unified: Option<bool>,
 ) -> Result<(), String> {
+    let is_unified = unified.unwrap_or(false);
     #[cfg(target_os = "windows")]
     {
         let payload = serde_json::json!({
@@ -215,6 +157,8 @@ pub async fn write_antigravity_session(
             "refresh_token": refresh_token.clone(),
             "id_token": id_token.clone(),
             "email": email.clone(),
+            "auth_method": auth_method.clone(),
+            "unified": is_unified,
         });
         let output = run_python_json(WRITE_CRED_MGR_PY, &payload)?;
         let out_str = String::from_utf8_lossy(&output.stdout);
@@ -222,6 +166,18 @@ pub async fn write_antigravity_session(
             return Err("Failed to write Credential Manager".to_string());
         }
     }
+    #[cfg(any(target_os = "macos", target_os = "linux"))]
+    {
+        unix_keyring::write_unix_keyring_session(
+            &token,
+            refresh_token.as_deref(),
+            email.as_deref(),
+            id_token.as_deref(),
+            auth_method.as_deref(),
+            is_unified,
+        )?;
+    }
+    unified::set_unified_session_flag(is_unified)?;
 
     let db_paths = get_antigravity_db_paths();
     let payload = serde_json::json!({
@@ -250,6 +206,11 @@ pub async fn delete_antigravity_session() -> Result<(), String> {
     {
         let _ = python_command().args(["-c", DELETE_CRED_PY]).output();
     }
+    #[cfg(any(target_os = "macos", target_os = "linux"))]
+    {
+        unix_keyring::delete_unix_keyring_sessions();
+    }
+    unified::set_unified_session_flag(false)?;
 
     let db_paths = get_antigravity_db_paths();
     let paths_str = db_paths
