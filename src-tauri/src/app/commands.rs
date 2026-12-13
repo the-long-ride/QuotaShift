@@ -199,8 +199,19 @@ pub async fn write_antigravity_session(
     profile_url: Option<String>,
     email: Option<String>,
     id_token: Option<String>,
+    auth_method: Option<String>,
+    unified: Option<bool>,
 ) -> Result<(), String> {
-    session::write_antigravity_session(token, refresh_token, profile_url, email, id_token).await
+    session::write_antigravity_session(
+        token,
+        refresh_token,
+        profile_url,
+        email,
+        id_token,
+        auth_method,
+        unified,
+    )
+    .await
 }
 
 #[tauri::command]
@@ -224,6 +235,8 @@ pub async fn switch_antigravity_account(
     refresh_token: Option<String>,
     profile_url: Option<String>,
     email: Option<String>,
+    auth_method: Option<String>,
+    unified: Option<bool>,
     restart: Option<bool>,
 ) -> Result<session::AntigravitySwitchResult, String> {
     session::switch_antigravity_account(
@@ -231,6 +244,8 @@ pub async fn switch_antigravity_account(
         refresh_token,
         profile_url,
         email,
+        auth_method,
+        unified,
         restart.unwrap_or(false),
     )
     .await

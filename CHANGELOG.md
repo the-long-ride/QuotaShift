@@ -4,6 +4,18 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [1.3.10] - 2026-12-13
+
+### Fixed
+
+- **Antigravity Unified Login session switching & capture:** Support Antigravity 2.40+ dual-slot keyring storage (`gemini:antigravity-unified` + `~/.gemini/antigravity-unified-session` marker alongside legacy `gemini:antigravity` and `state.vscdb`). Switching accounts now updates the active slot, removes the opposite slot's stale keyring entry, and creates or removes `~/.gemini/antigravity-unified-session` to match the applied account across Windows, macOS, and Linux, while `delete_antigravity_session` clears both slots and the marker.
+- **Antigravity unified account email & OAuth refresh:** Extract `id_token_email` when `id_token` is absent in `gemini:antigravity-unified`, preserve the `unified` flag through capture and keep-alive sync, fall back to scanning the installed `language_server` binary when `app/out/main.js` is absent, and preserve `"consumer"` `auth_method` when refreshing `flexible-api` unified tokens via the enterprise/unified OAuth client.
+
+### Changed
+
+- **Claude profile terminal tooltip:** Update the Claude card terminal sign-in button tooltip to `Open Claude Code CLI with profile <name> in Terminal`.
+- **Release metadata and documentation:** Align app and showcase versions at 1.3.10 and synchronize specifications and the AI support guide.
+
 ## [1.3.9] - 2026-12-13
 
 ### Added

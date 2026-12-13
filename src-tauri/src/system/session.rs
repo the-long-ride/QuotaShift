@@ -144,6 +144,8 @@ pub async fn switch_antigravity_account(
     refresh_token: Option<String>,
     profile_url: Option<String>,
     email: Option<String>,
+    auth_method: Option<String>,
+    unified: Option<bool>,
     restart: bool,
 ) -> Result<AntigravitySwitchResult, String> {
     let runtime = detect_antigravity_runtime();
@@ -154,24 +156,14 @@ pub async fn switch_antigravity_account(
     } else {
         Vec::new()
     };
-    let (active_token, active_id_token) = if let Some(rt) = &refresh_token {
-        match crate::quota::do_refresh_antigravity_token(rt, None).await {
-            Ok(refreshed) => (
-                refreshed
-                    .get("access_token")
-                    .and_then(|v| v.as_str())
-                    .map(|s| s.to_string())
-                    .unwrap_or_else(|| token.clone()),
-                refreshed
-                    .get("id_token")
-                    .and_then(|v| v.as_str())
-                    .map(|s| s.to_string()),
-            ),
-            Err(_) => (token.clone(), None),
-        }
-    } else {
-        (token.clone(), None)
-    };
+    let resolved = store::unified::resolve_switch_credentials(
+        &token,
+        refresh_token.as_deref(),
+        auth_method.as_deref(),
+        unified,
+    )
+    .await;
+    let (active_token, active_id_token) = (resolved.token, resolved.id_token);
 
     if restart_ide {
         let executable = runtime
@@ -205,6 +197,8 @@ pub async fn switch_antigravity_account(
         profile_url,
         email,
         active_id_token,
+        resolved.auth_method,
+        Some(resolved.unified),
     )
     .await
     {

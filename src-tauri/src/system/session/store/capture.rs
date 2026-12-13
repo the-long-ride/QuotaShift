@@ -1,11 +1,12 @@
 use serde::Serialize;
-#[cfg(any(target_os = "macos", target_os = "linux", test))]
-use serde_json::json;
 use serde_json::{Map, Value};
 
+use super::unified::valid_session;
+#[cfg(any(target_os = "macos", target_os = "linux"))]
+use super::unified::{is_unified_session_active, LEGACY_KEYRING_USER, UNIFIED_KEYRING_USER};
+#[cfg(any(target_os = "macos", target_os = "linux"))]
+use super::unix_keyring::read_unix_keyring_slot;
 use super::{get_antigravity_db_paths, python_command, READ_VSCDB_PY};
-
-const ACCESS_TOKEN_KEY: &str = "antigravityUnifiedStateSync.oauthToken";
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -14,59 +15,51 @@ pub struct CapturedAntigravitySession {
     session: Map<String, Value>,
 }
 
-fn valid_session(map: &Map<String, Value>) -> bool {
-    map.get(ACCESS_TOKEN_KEY)
-        .and_then(Value::as_str)
-        .is_some_and(|token| !token.trim().is_empty())
-}
-
-#[cfg(any(target_os = "macos", target_os = "linux", test))]
-fn parse_keyring_secret(secret: &str) -> Result<Option<Map<String, Value>>, String> {
-    let data: Value = serde_json::from_str(secret)
-        .map_err(|_| "Antigravity keyring has an unsupported format".to_string())?;
-    let token = &data["token"];
-    let mut session = json!({
-        "antigravityUnifiedStateSync.oauthToken": token["access_token"],
-        "antigravity.refreshToken": token["refresh_token"],
-        "antigravity.idToken": data["id_token"],
-        "antigravity.authMethod": data["auth_method"],
-    });
-    Ok(session
-        .as_object_mut()
-        .map(std::mem::take)
-        .filter(valid_session))
-}
-
 #[cfg(target_os = "windows")]
-fn read_shared_keyring() -> Result<Option<Map<String, Value>>, String> {
+fn read_shared_keyring_sessions() -> Result<Vec<Map<String, Value>>, String> {
     let output = python_command()
-        .args(["-c", super::READ_CRED_MGR_PY])
+        .args(["-c", super::READ_CRED_MGR_PY, "--all"])
         .output()
         .map_err(|_| "Could not read Antigravity keyring".to_string())?;
     if !output.status.success() {
         return Err("Could not read Antigravity keyring".to_string());
     }
-    Ok(serde_json::from_slice::<Value>(&output.stdout)
-        .ok()
-        .and_then(|value| value.as_object().cloned())
-        .filter(valid_session))
+    Ok(serde_json::from_slice::<Vec<Value>>(&output.stdout)
+        .unwrap_or_default()
+        .into_iter()
+        .filter_map(|value| value.as_object().cloned())
+        .filter(valid_session)
+        .collect())
 }
 
 #[cfg(any(target_os = "macos", target_os = "linux"))]
-fn read_shared_keyring() -> Result<Option<Map<String, Value>>, String> {
-    let entry = keyring::Entry::new("gemini", "antigravity")
-        .map_err(|_| "Could not open Antigravity keyring".to_string())?;
-    let secret = match entry.get_password() {
-        Ok(secret) => secret,
-        Err(keyring::Error::NoEntry) => return Ok(None),
-        Err(_) => return Err("Could not read Antigravity keyring".to_string()),
+fn read_shared_keyring_sessions() -> Result<Vec<Map<String, Value>>, String> {
+    let accounts = if is_unified_session_active() {
+        [UNIFIED_KEYRING_USER, LEGACY_KEYRING_USER]
+    } else {
+        [LEGACY_KEYRING_USER, UNIFIED_KEYRING_USER]
     };
-    parse_keyring_secret(&secret)
+    let mut sessions = Vec::new();
+    let mut first_err = None;
+    for account in accounts {
+        match read_unix_keyring_slot(account, account == UNIFIED_KEYRING_USER) {
+            Ok(Some(session)) => sessions.push(session),
+            Ok(None) => {}
+            Err(err) if first_err.is_none() => first_err = Some(err),
+            Err(_) => {}
+        }
+    }
+    if sessions.is_empty() {
+        if let Some(err) = first_err {
+            return Err(err);
+        }
+    }
+    Ok(sessions)
 }
 
 #[cfg(not(any(target_os = "windows", target_os = "macos", target_os = "linux")))]
-fn read_shared_keyring() -> Result<Option<Map<String, Value>>, String> {
-    Ok(None)
+fn read_shared_keyring_sessions() -> Result<Vec<Map<String, Value>>, String> {
+    Ok(Vec::new())
 }
 
 fn read_ide_profiles() -> Result<Vec<Map<String, Value>>, String> {
@@ -91,19 +84,24 @@ fn read_ide_profiles() -> Result<Vec<Map<String, Value>>, String> {
 }
 
 pub async fn read_antigravity_sessions() -> Result<Vec<CapturedAntigravitySession>, String> {
-    let keyring = read_shared_keyring();
+    let keyring = read_shared_keyring_sessions();
     let ide_profiles = read_ide_profiles();
     let runtime = super::super::detect_antigravity_runtime();
     let mut sessions = Vec::new();
-    let keyring_session = keyring.as_ref().ok().and_then(Option::as_ref);
+
+    let push_keyring = |sessions: &mut Vec<CapturedAntigravitySession>| {
+        if let Ok(keyring_sessions) = &keyring {
+            sessions.extend(keyring_sessions.iter().cloned().map(|session| {
+                CapturedAntigravitySession {
+                    source: "Antigravity 2.0 / agy",
+                    session,
+                }
+            }));
+        }
+    };
 
     if runtime.cli_detected || !runtime.ide_detected {
-        if let Some(session) = keyring_session {
-            sessions.push(CapturedAntigravitySession {
-                source: "Antigravity 2.0 / agy",
-                session: session.clone(),
-            });
-        }
+        push_keyring(&mut sessions);
     }
     if let Ok(profiles) = &ide_profiles {
         sessions.extend(
@@ -117,12 +115,7 @@ pub async fn read_antigravity_sessions() -> Result<Vec<CapturedAntigravitySessio
         );
     }
     if runtime.ide_detected && !runtime.cli_detected {
-        if let Some(session) = keyring_session {
-            sessions.push(CapturedAntigravitySession {
-                source: "Antigravity 2.0 / agy",
-                session: session.clone(),
-            });
-        }
+        push_keyring(&mut sessions);
     }
     if sessions.is_empty() {
         ide_profiles?;
@@ -133,22 +126,23 @@ pub async fn read_antigravity_sessions() -> Result<Vec<CapturedAntigravitySessio
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use super::super::unified::parse_keyring_secret;
 
     #[test]
     fn keyring_capture_accepts_shared_antigravity_credentials() {
         let secret = r#"{"token":{"access_token":"access","refresh_token":"refresh"},"id_token":"identity","auth_method":"enterprise"}"#;
-        let session = parse_keyring_secret(secret).unwrap().unwrap();
-        assert_eq!(session[ACCESS_TOKEN_KEY], "access");
+        let session = parse_keyring_secret(secret, false).unwrap().unwrap();
+        assert_eq!(session["antigravityUnifiedStateSync.oauthToken"], "access");
         assert_eq!(session["antigravity.refreshToken"], "refresh");
         assert_eq!(session["antigravity.idToken"], "identity");
         assert_eq!(session["antigravity.authMethod"], "enterprise");
+        assert_eq!(session["antigravity.unified"], false);
     }
 
     #[test]
     fn keyring_capture_rejects_missing_access_token() {
         assert!(
-            parse_keyring_secret(r#"{"token":{"refresh_token":"refresh"}}"#)
+            parse_keyring_secret(r#"{"token":{"refresh_token":"refresh"}}"#, false)
                 .unwrap()
                 .is_none()
         );

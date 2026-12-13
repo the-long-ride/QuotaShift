@@ -30,13 +30,14 @@ export function ClaudeProfileTerminalButton({ account }: Props) {
       setBusy(false);
     }
   };
+  const profileLabel = account.profileName?.trim() || "this profile";
   return (
     <span className="claude-profile-terminal">
       <button
         type="button"
         className="claude-account-folder-btn claude-profile-terminal-btn"
-        aria-label={`Open Claude Code terminal for ${account.profileName || "this profile"}`}
-        data-tooltip={error || "Open Claude Code in Terminal to sign in"}
+        aria-label={`Open Claude Code terminal for ${profileLabel}`}
+        data-tooltip={error || `Open Claude Code CLI with profile ${profileLabel} in Terminal`}
         disabled={busy}
         onClick={(event) => {
           event.stopPropagation();

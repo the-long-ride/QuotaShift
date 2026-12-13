@@ -63,6 +63,7 @@ export function useKeepAliveStateSync(params: UseKeepAliveStateSyncParams): void
                 token: fresh.token,
                 refreshToken: fresh.refreshToken ?? item.refreshToken,
                 authMethod: fresh.authMethod ?? item.authMethod,
+                unified: fresh.unified ?? item.unified,
                 email: fresh.email ?? item.email,
               }
             : item,

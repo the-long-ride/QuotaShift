@@ -160,6 +160,7 @@ export interface AntigravityAccount {
   lastQuotaFetchedAt?: number; // unix ms of last successful direct cloud quota fetch
   authMethod?: string;
   authSource?: "native_capture" | "browser_oauth";
+  unified?: boolean;
 }
 
 export type AntigravityExactState =
@@ -180,6 +181,7 @@ export interface LocalAntigravityCapturedAccount {
   profileUrl?: string;
   email?: string;
   authMethod?: string;
+  unified?: boolean;
 }
 
 export interface LocalAntigravitySession {

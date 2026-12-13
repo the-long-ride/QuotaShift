@@ -1,6 +1,6 @@
 # QuotaShift Specifications Index
 
-Machine-indexed and human-navigable specification suite for **QuotaShift v1.3.9**. The **2026-12-13** scoped update covers Claude Code's updated multi-line `/usage` format, time-only 5-hour reset resolution, CLI `Usage credits` extraction into cards, cache, and hover/overlay badges, compact credit badge formatting (hiding exhausted, zero, and unavailable balances), and desktop/showcase version alignment. Automated checks do not replace native window and process smoke tests. YAML frontmatter (`schema_version: 1`) retains the source fingerprints from each specification’s recorded verification baseline.
+Machine-indexed and human-navigable specification suite for **QuotaShift v1.3.10**. The **2026-12-13** scoped update covers Antigravity 2.40+ Unified Login dual-slot keyring switching (`gemini:antigravity-unified` + `~/.gemini/antigravity-unified-session` marker alongside legacy `gemini:antigravity` and `state.vscdb`), `id_token_email` capture fallback, `language_server` binary OAuth credential discovery, `flexible-api` unified refresh handling, and desktop/showcase version alignment. Automated checks do not replace native window and process smoke tests. YAML frontmatter (`schema_version: 1`) retains the source fingerprints from each specification’s recorded verification baseline (recomputed for specs `01`–`03`).
 
 Start with [README](README.md) for a brief introduction, then navigate by domain below.
 

@@ -5,6 +5,7 @@ try:
     adv.CredDeleteW = adv.CredDeleteW
     adv.CredDeleteW.restype = ctypes.wintypes.BOOL
     adv.CredDeleteW.argtypes = [ctypes.c_wchar_p, ctypes.wintypes.DWORD, ctypes.wintypes.DWORD]
-    adv.CredDeleteW("gemini:antigravity", CRED_TYPE_GENERIC, 0)
-except Exception as e:
+    for target in ("gemini:antigravity", "gemini:antigravity-unified"):
+        adv.CredDeleteW(target, CRED_TYPE_GENERIC, 0)
+except Exception:
     pass

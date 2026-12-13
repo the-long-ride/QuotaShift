@@ -1,6 +1,6 @@
 # QuotaShift Software Specifications
 
-Engineering and AI-agent reference for the current source tree. Incrementally synchronized for **v1.3.9** on **2026-12-13**. See [INDEX.md](INDEX.md) for the machine-indexed specification graph.
+Engineering and AI-agent reference for the current source tree. Incrementally synchronized for **v1.3.10** on **2026-12-13**. See [INDEX.md](INDEX.md) for the machine-indexed specification graph.
 
 | # | File | Scope |
 | --- | --- | --- |
@@ -21,6 +21,11 @@ Engineering and AI-agent reference for the current source tree. Incrementally sy
 The v1.3.7 scoped documentation update covers local AI token usage, persistent history and chart controls, Codex process-ownership isolation, shared encrypted import dialogs, monitored-display recovery, and release-version alignment. Prior source-verification metadata is retained until full CI and native process testing are complete. The prior whole-repository inventory remains recorded separately in `.sync-state.json`; this scoped update does not advance its global baseline. When documentation and source disagree, the current source is authoritative.
 
 **Reading order:** [INDEX](INDEX.md) → 01 → 09. **User setup/manual:** `GUIDELINE.md`.
+
+## v1.3.10 implementation status
+
+- [Antigravity Unified Login switching & capture](03-provider-monitoring-and-switching.md#apply-and-restart-on-switch): Antigravity 2.40+ stores Unified Google Login sessions in `gemini:antigravity-unified` gated by `~/.gemini/antigravity-unified-session`. QuotaShift now reads the active slot (`id_token_email` fallback when `id_token` is absent), preserves `unified` across capture and keep-alive sync, writes the target slot while clearing the stale slot and toggling `~/.gemini/antigravity-unified-session` on switch, clears both slots and the marker on delete, resolves modern `language_server` binary OAuth credentials when `app/out/main.js` is absent, and preserves `"consumer"` `auth_method` when refreshing `flexible-api` unified tokens.
+- [Claude profile terminal tooltip](05-claude-guardrails-and-process-lifecycle.md#profile-terminal-sign-in-v138): `ClaudeProfileTerminalButton` now labels its hover tooltip `Open Claude Code CLI with profile <profileName> in Terminal` (falling back to `this profile` when unnamed).
 
 ## v1.3.9 implementation status
 

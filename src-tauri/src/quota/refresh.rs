@@ -62,7 +62,7 @@ pub(crate) fn build_refresh_attempts(
     );
 
     let ordered = match auth_method {
-        Some("enterprise") => [enterprise, original, consumer],
+        Some("enterprise") | Some("unified") => [enterprise, consumer, original],
         Some("original") => [original, consumer, enterprise],
         _ => [consumer, original, enterprise],
     };
@@ -73,21 +73,54 @@ pub(crate) fn build_refresh_attempts(
     attempts
 }
 
+pub(super) fn normalize_refresh_response(
+    json: &mut Value,
+    attempt_name: &str,
+    auth_method: Option<&str>,
+    unified: Option<bool>,
+) {
+    let is_unified_scope = json
+        .get("scope")
+        .and_then(Value::as_str)
+        .is_some_and(|scope| scope.contains("flexible-api"));
+    let is_unified = unified == Some(true) || is_unified_scope;
+    if attempt_name == "enterprise" && is_unified && auth_method != Some("enterprise") {
+        json["unified"] = serde_json::json!(true);
+        json["authMethod"] = serde_json::json!(auth_method.unwrap_or("consumer"));
+    } else {
+        json["authMethod"] = serde_json::json!(attempt_name);
+    }
+}
+
 pub(crate) async fn do_refresh_antigravity_token(
     refresh_token: &str,
     auth_method: Option<&str>,
 ) -> Result<Value, RefreshFailureKind> {
+    do_refresh_antigravity_token_ex(refresh_token, auth_method, None).await
+}
+
+pub(crate) async fn do_refresh_antigravity_token_ex(
+    refresh_token: &str,
+    auth_method: Option<&str>,
+    unified: Option<bool>,
+) -> Result<Value, RefreshFailureKind> {
     crate::log_eprintln!(
-        "[quota] do_refresh_antigravity_token called, auth_method={:?}, refresh_token.len={}",
+        "[quota] do_refresh_antigravity_token called, auth_method={:?}, unified={:?}, refresh_token.len={}",
         auth_method,
+        unified,
         refresh_token.len()
     );
     const GOOGLE_TOKEN_URL: &str = "https://oauth2.googleapis.com/token";
 
     let client = crate::http_client::shared_client();
+    let effective_method = if unified == Some(true) && auth_method != Some("enterprise") {
+        Some("unified")
+    } else {
+        auth_method
+    };
 
     let attempts = build_refresh_attempts(
-        auth_method,
+        effective_method,
         crate::secrets::AG_ORIGINAL_CLIENT_ID.to_string(),
         crate::credential_store::consumer_client_id(),
         crate::credential_store::consumer_client_secret(),
@@ -133,7 +166,12 @@ pub(crate) async fn do_refresh_antigravity_token(
                             .as_str()
                             .is_some_and(|token| !token.trim().is_empty())
                         {
-                            json["authMethod"] = serde_json::json!(attempt.name);
+                            normalize_refresh_response(
+                                &mut json,
+                                attempt.name,
+                                auth_method,
+                                unified,
+                            );
                             return Ok(json);
                         }
                     }
@@ -165,94 +203,8 @@ pub(crate) async fn do_refresh_antigravity_token(
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn only_google_invalid_grant_can_confirm_a_rejected_refresh_token() {
-        let invalid_grant = r#"{"error":"invalid_grant"}"#;
-        assert!(is_invalid_grant(
-            reqwest::StatusCode::BAD_REQUEST,
-            invalid_grant
-        ));
-        assert!(!is_invalid_grant(
-            reqwest::StatusCode::SERVICE_UNAVAILABLE,
-            invalid_grant
-        ));
-        assert!(!is_invalid_grant(
-            reqwest::StatusCode::BAD_REQUEST,
-            "invalid_grant"
-        ));
-        assert!(!is_invalid_grant(
-            reqwest::StatusCode::BAD_REQUEST,
-            r#"{"error":"invalid_client"}"#
-        ));
-        assert_eq!(
-            refresh_failure_kind(true, false),
-            RefreshFailureKind::Rejected
-        );
-        assert_eq!(
-            refresh_failure_kind(false, false),
-            RefreshFailureKind::Unavailable
-        );
-        assert_eq!(
-            refresh_failure_kind(false, true),
-            RefreshFailureKind::Rejected
-        );
-    }
-
-    const CONSUMER: &str = "1071006060-consumer.apps.googleusercontent.com";
-    const ENTERPRISE: &str = "8843549190-enterprise.apps.googleusercontent.com";
-
-    #[test]
-    fn skips_empty_enterprise_client_id_and_uses_valid_consumer_fallback() {
-        let attempts = build_refresh_attempts(
-            Some("enterprise"),
-            String::new(),
-            CONSUMER.to_string(),
-            "consumer-secret".to_string(),
-            String::new(),
-            String::new(),
-        );
-
-        assert_eq!(attempts.len(), 1);
-        assert_eq!(attempts[0].name, "consumer");
-        assert_eq!(attempts[0].client_id, CONSUMER);
-    }
-
-    #[test]
-    fn enterprise_auth_prefers_enterprise_credentials_when_available() {
-        let attempts = build_refresh_attempts(
-            Some("enterprise"),
-            String::new(),
-            CONSUMER.to_string(),
-            "consumer-secret".to_string(),
-            ENTERPRISE.to_string(),
-            "enterprise-secret".to_string(),
-        );
-
-        assert_eq!(attempts[0].name, "enterprise");
-        assert_eq!(attempts[0].client_id, ENTERPRISE);
-        assert_eq!(
-            attempts[0].client_secret.as_deref(),
-            Some("enterprise-secret")
-        );
-    }
-
-    #[test]
-    fn invalid_client_ids_are_never_emitted() {
-        let attempts = build_refresh_attempts(
-            None,
-            "not-a-google-client".to_string(),
-            " ".to_string(),
-            "secret".to_string(),
-            String::new(),
-            String::new(),
-        );
-
-        assert!(attempts.is_empty());
-    }
-}
+#[path = "refresh_tests.rs"]
+mod tests;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum RefreshFailureKind {
     Rejected,

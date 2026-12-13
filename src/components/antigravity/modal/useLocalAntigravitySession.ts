@@ -122,6 +122,7 @@ export function createNativeCaptureAccountHandler(ops: CaptureAccountOps) {
         refreshToken: match.refreshToken ?? existing.refreshToken,
         profileUrl: match.profileUrl ?? existing.profileUrl,
         authMethod: match.authMethod ?? existing.authMethod,
+        unified: match.unified ?? existing.unified,
         authSource: "native_capture" as const,
       };
     });
