@@ -98,6 +98,8 @@ export function useAntigravityAccountOps({
         token: deobfuscate(acc.token),
         refreshToken: acc.refreshToken ? deobfuscate(acc.refreshToken) : null,
         profileUrl: acc.profileUrl,
+        authMethod: acc.authMethod ?? null,
+        unified: acc.unified ?? null,
         email: acc.email,
         restart,
       });

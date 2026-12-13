@@ -41,6 +41,8 @@ export const extractAntigravitySessionAccount = (
   const profileUrl = readString(profile?.picture) ?? readString(values["antigravity.profileUrl"]);
   const refreshToken = readString(values["antigravity.refreshToken"]);
   const authMethod = readString(values["antigravity.authMethod"]);
+  const unified =
+    typeof values["antigravity.unified"] === "boolean" ? values["antigravity.unified"] : undefined;
 
   return {
     id: "local-antigravity-session",
@@ -50,5 +52,6 @@ export const extractAntigravitySessionAccount = (
     profileUrl: profileUrl ? obfuscate(profileUrl) : undefined,
     email,
     authMethod,
+    ...(unified !== undefined ? { unified } : {}),
   };
 };

@@ -46,6 +46,8 @@ export function mergeDiskAntigravitySession(
     sameIdentity && previousCaptured && (previousCaptured.token || previousCaptured.refreshToken),
   );
 
+  const resolvedUnified = candidate.unified ?? previousCaptured?.unified;
+
   return {
     ...previous,
     email: candidate.email ?? previous.email,
@@ -63,6 +65,7 @@ export function mergeDiskAntigravitySession(
       profileUrl: candidate.profileUrl ?? previousCaptured?.profileUrl,
       email: candidate.email ?? previousCaptured?.email,
       authMethod: candidate.authMethod ?? previousCaptured?.authMethod,
+      ...(resolvedUnified !== undefined ? { unified: resolvedUnified } : {}),
     },
   };
 }
