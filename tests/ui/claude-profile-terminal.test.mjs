@@ -12,6 +12,10 @@ test("profile cards expose a named login terminal button even when signed out", 
     cards.indexOf("<ClaudeProfileTerminalButton") < cards.indexOf("<ClaudeUnauthenticatedCardBody"),
   );
   assert.match(ui, /aria-label=\{.*Open Claude Code terminal/);
+  assert.match(
+    ui,
+    /data-tooltip=\{error \|\| `Open Claude Code CLI with profile \$\{profileLabel\} in Terminal`\}/,
+  );
   assert.match(ui, /invoke\("open_claude_profile_terminal",\s*\{\s*configDir:\s*account.configDir/);
   assert.doesNotMatch(ui, /launcherCommand/);
 });
