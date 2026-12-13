@@ -1,5 +1,8 @@
 import type { ClaudeAccountUsageStatus } from "./claude-account-types";
-import type { ClaudeExtraUsage } from "./claude-extra-usage";
+import {
+  CLAUDE_CLI_EXTRA_USAGE_MAX_AGE_SECS,
+  type ClaudeExtraUsage,
+} from "./claude-extra-usage.js";
 import type { ClaudeRateLimitWindow } from "../common/types";
 
 /**
@@ -14,6 +17,7 @@ interface CachedUsage {
   fiveHour: ClaudeRateLimitWindow | null;
   sevenDay: ClaudeRateLimitWindow | null;
   extraUsage?: ClaudeExtraUsage | null;
+  extraUsageFetchedAt?: number;
   fetchedAt: number | null;
 }
 
@@ -59,20 +63,40 @@ export function mergeClaudeUsageCache(
     const cached = entry && !tooOld ? entry : undefined;
     const fiveHour = status.fiveHour ?? stillValid(cached?.fiveHour, nowSecs);
     const sevenDay = status.sevenDay ?? stillValid(cached?.sevenDay, nowSecs);
-    const extraUsage = status.extraUsage ?? cached?.extraUsage ?? null;
+    // Legacy entries have no trustworthy credit timestamp: a window refresh may
+    // already have renewed it. Keep their windows, but not their credit figures.
+    const creditAt = status.extraUsage
+      ? (status.extraUsageFetchedAt ?? status.usageFetchedAt)
+      : entry?.extraUsageFetchedAt;
+    const validCreditTime =
+      typeof creditAt === "number" &&
+      Number.isFinite(creditAt) &&
+      creditAt >= 0 &&
+      creditAt <= nowSecs &&
+      nowSecs - creditAt <= CLAUDE_CLI_EXTRA_USAGE_MAX_AGE_SECS;
+    const retainedExtra = validCreditTime ? (status.extraUsage ?? entry?.extraUsage) : null;
     const usageFetchedAt = status.usageFetchedAt ?? cached?.fetchedAt ?? null;
     if (status.fiveHour || status.sevenDay || status.extraUsage) {
-      cache[id] = { fiveHour, sevenDay, extraUsage, fetchedAt: usageFetchedAt };
+      cache[id] = {
+        fiveHour,
+        sevenDay,
+        ...(retainedExtra && typeof creditAt === "number"
+          ? { extraUsage: retainedExtra, extraUsageFetchedAt: creditAt }
+          : {}),
+        fetchedAt: usageFetchedAt,
+      };
       changed = true;
     }
     const needsWindows = !(status.fiveHour && status.sevenDay) && Boolean(fiveHour || sevenDay);
-    const needsExtra = status.extraUsage == null && extraUsage != null;
+    const needsExtra = status.extraUsage == null && retainedExtra != null;
     if (!needsWindows && !needsExtra) return status;
     return {
       ...status,
       fiveHour,
       sevenDay,
-      ...(extraUsage ? { extraUsage } : {}),
+      ...(needsExtra && typeof creditAt === "number"
+        ? { extraUsage: retainedExtra, extraUsageFetchedAt: creditAt }
+        : {}),
       usageFetchedAt,
     };
   });

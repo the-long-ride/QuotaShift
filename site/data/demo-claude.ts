@@ -167,6 +167,8 @@ export function createInitialClaudeState(now: number = Date.now()): {
       nearestExpiresAt: ossNearest,
       reason: null,
       fetchedAt: now - 30_000,
+      extraUsage: { isEnabled: true, monthlyLimit: 2500, usedCredits: 2500, utilization: 100 },
+      extraUsageObservedAt: unixSec(now, -30_000),
     },
     "claude-research": {
       status: "none",

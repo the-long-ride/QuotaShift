@@ -54,7 +54,10 @@ test("a tracked Claude account can pause and resume automatic polling after guar
       "../../hooks/desktop/useQuotaPercentMode": { useQuotaPercentMode: () => false },
       "../../utils/claude/claude-tier-summary": { resolveClaudeDisplayTier: () => "OTHER" },
       "../../utils/claude/claude-tier-tooltip": { buildClaudeTierTooltip: () => "" },
-      "../../utils/claude/claude-extra-usage": { formatClaudeExtraUsage: () => "" },
+      "../../utils/claude/claude-extra-usage": {
+        formatClaudeExtraUsage: () => "",
+        selectClaudeExtraUsage: () => null,
+      },
       "../../utils/common/accounts/account-initial": { accountInitial: () => "W" },
       "../common/accounts/AccountQuotaPollingSwitch": { AccountQuotaPollingSwitch },
     },

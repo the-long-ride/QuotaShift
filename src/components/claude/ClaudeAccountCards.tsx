@@ -20,6 +20,7 @@ import { useQuotaPercentMode } from "../../hooks/desktop/useQuotaPercentMode";
 import {
   CLAUDE_EXTRA_USAGE_TOOLTIP,
   formatClaudeExtraUsage,
+  selectClaudeExtraUsage,
 } from "../../utils/claude/claude-extra-usage";
 import { AccountResetCount } from "../common/accounts/AccountResetCount";
 import { AccountUsageMeter } from "./ClaudeAccountUsageMeter";
@@ -256,7 +257,7 @@ export const ClaudeAccountCards: React.FC<ClaudeAccountCardsProps> = ({
                     </span>
                     <AccountCreditMeta
                       text={formatClaudeExtraUsage(
-                        status.extraUsage ?? resetCredits?.extraUsage,
+                        selectClaudeExtraUsage(status, resetCredits),
                         showUsed,
                       )}
                       tooltip={CLAUDE_EXTRA_USAGE_TOOLTIP}

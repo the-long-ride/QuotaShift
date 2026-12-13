@@ -206,6 +206,7 @@ pub fn get_claude_account_statuses(
                 five_hour: usage.five_hour,
                 seven_day: usage.seven_day,
                 extra_usage: usage.extra_usage,
+                extra_usage_fetched_at: usage.extra_usage_fetched_at,
                 usage_fresh,
                 usage_fetched_at: usage.fetched_at,
                 active: active_profile_keys.contains(&key),

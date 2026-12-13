@@ -18,6 +18,8 @@ pub struct ClaudeUsageSnapshot {
     pub five_hour: Option<ClaudeRateLimitWindow>,
     pub seven_day: Option<ClaudeRateLimitWindow>,
     pub extra_usage: Option<ClaudeExtraUsage>,
+    // External quota windows can change fetched_at without observing extra usage.
+    pub extra_usage_fetched_at: Option<i64>,
     pub fetched_at: Option<i64>,
     pub error: Option<String>,
 }
@@ -151,6 +153,7 @@ impl SchedulerState {
         profile.snapshot = ClaudeUsageSnapshot {
             five_hour: usage.five_hour,
             seven_day: usage.seven_day,
+            extra_usage_fetched_at: usage.extra_usage.as_ref().map(|_| fetched_at),
             extra_usage: usage.extra_usage,
             fetched_at: Some(fetched_at),
             error: None,

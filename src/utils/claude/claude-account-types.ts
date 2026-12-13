@@ -21,6 +21,8 @@ export interface ClaudeAccountUsageStatus {
   fiveHour: ClaudeRateLimitWindow | null;
   sevenDay: ClaudeRateLimitWindow | null;
   extraUsage?: ClaudeExtraUsage | null;
+  /** Original CLI credit observation time, in Unix seconds. */
+  extraUsageFetchedAt?: number;
   usageFresh: boolean;
   usageFetchedAt: number | null;
   active?: boolean;

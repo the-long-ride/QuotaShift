@@ -33,6 +33,8 @@ pub struct ClaudeAccountUsageStatus {
     pub seven_day: Option<ClaudeRateLimitWindow>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub extra_usage: Option<ClaudeExtraUsage>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub extra_usage_fetched_at: Option<i64>,
     pub usage_fresh: bool,
     pub usage_fetched_at: Option<i64>,
     #[serde(default)]

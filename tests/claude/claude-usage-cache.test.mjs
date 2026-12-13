@@ -173,3 +173,33 @@ test("live disabled extraUsage overrides cached balance and expires after 7 days
   const [expired] = mergeClaudeUsageCache([status("b")], storage2, expiredAt);
   assert.equal(expired.extraUsage, undefined);
 });
+
+test("refreshing quota windows does not renew the retained extra-usage observation", () => {
+  const storage = memory();
+  const extraUsage = { isEnabled: true, monthlyLimit: 5000, usedCredits: 1750, utilization: 35 };
+  const day = 24 * 60 * 60;
+  mergeClaudeUsageCache([status("a", { extraUsage, usageFetchedAt: NOW })], storage, NOW);
+  for (let elapsed = 1; elapsed <= 8; elapsed++) {
+    const now = NOW + elapsed * day;
+    const [merged] = mergeClaudeUsageCache(
+      [status("a", { fiveHour: win(64), usageFresh: true, usageFetchedAt: now })],
+      storage,
+      now,
+    );
+    assert.deepEqual(merged.extraUsage, elapsed <= 7 ? extraUsage : undefined);
+    assert.equal(merged.extraUsageFetchedAt, elapsed <= 7 ? NOW : undefined);
+    assert.equal(merged.usageFetchedAt, now);
+    assert.deepEqual(merged.fiveHour, win(64));
+  }
+});
+
+test("legacy quota cache keeps its windows but drops extra usage of unknown age", () => {
+  const storage = memory({
+    [CLAUDE_USAGE_CACHE_KEY]: JSON.stringify({
+      a: { fiveHour: win(10), extraUsage: { isEnabled: true, monthlyLimit: 5000 }, fetchedAt: NOW },
+    }),
+  });
+  const [merged] = mergeClaudeUsageCache([status("a")], storage, NOW);
+  assert.deepEqual(merged.fiveHour, win(10));
+  assert.equal(merged.extraUsage, undefined);
+});

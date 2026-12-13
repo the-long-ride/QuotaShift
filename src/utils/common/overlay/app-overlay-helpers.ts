@@ -8,7 +8,7 @@ import {
   resetCreditsToOverlayFields,
   type ClaudeResetCredits,
 } from "../../claude/claude-reset-credits";
-import { buildClaudeCreditBadge } from "../../claude/claude-extra-usage";
+import { buildClaudeCreditBadge, selectClaudeExtraUsage } from "../../claude/claude-extra-usage";
 import { epochToIso } from "../ui/reset-label";
 
 export {
@@ -87,7 +87,7 @@ export const buildClaudeAccountOverlayPayload = (
   const creditBadge =
     account.authenticated === false
       ? null
-      : buildClaudeCreditBadge(status.extraUsage ?? resetCredits?.extraUsage);
+      : buildClaudeCreditBadge(selectClaudeExtraUsage(status, resetCredits));
   const remaining = (used: number | null | undefined) =>
     used == null ? null : Math.max(0, Math.min(100, 100 - Math.round(used)));
   const fivePct = remaining(status.fiveHour?.usedPercentage);

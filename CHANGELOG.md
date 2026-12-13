@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Claude credit badges:** A newer direct usage reading can hide an exhausted badge on account cards and taskbar/overlay hovers even when the CLI retained a positive amount. Refreshing quota windows no longer extends the lifetime of the retained amount. The web demo includes an exhausted sample.
+
 ## [1.3.10] - 2026-12-13
 
 ### Fixed

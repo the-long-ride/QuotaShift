@@ -219,6 +219,7 @@ fn account_usage_status_serializes_extra_usage_as_camel_case_and_omits_when_none
             used_credits: Some(1275.0),
             utilization: Some(51.0),
         }),
+        extra_usage_fetched_at: Some(900),
         usage_fresh: true,
         usage_fetched_at: Some(1000),
         active: false,
@@ -232,10 +233,14 @@ fn account_usage_status_serializes_extra_usage_as_camel_case_and_omits_when_none
     assert_eq!(with_json["extraUsage"]["usedCredits"], 1275.0);
     assert_eq!(with_json["extraUsage"]["utilization"], 51.0);
 
+    assert_eq!(with_json["extraUsageFetchedAt"], 900);
+
     let without_extra = ClaudeAccountUsageStatus {
         extra_usage: None,
+        extra_usage_fetched_at: None,
         ..with_extra
     };
     let without_json = serde_json::to_value(&without_extra).expect("serializes without extraUsage");
     assert!(without_json.get("extraUsage").is_none());
+    assert!(without_json.get("extraUsageFetchedAt").is_none());
 }

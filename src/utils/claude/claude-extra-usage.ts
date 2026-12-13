@@ -1,5 +1,8 @@
 /** Claude extra usage (pay-as-you-go credit) formatting for the account card. */
 
+import type { ClaudeAccountUsageStatus } from "./claude-account-types.js";
+import type { ClaudeResetCredits } from "./claude-reset-credits.js";
+
 /** Mirrors the token-free Rust `ClaudeExtraUsage`. */
 export interface ClaudeExtraUsage {
   isEnabled: boolean;
@@ -10,6 +13,42 @@ export interface ClaudeExtraUsage {
 
 export const CLAUDE_EXTRA_USAGE_TOOLTIP =
   "Claude monthly extra usage: budget left in Remaining mode, spend/cap in Used mode, or spend if uncapped. Not prepaid credits; the last reported amount may be cached.";
+
+// Match the backend's direct reset-credit observation lifetime.
+export const CLAUDE_CLI_EXTRA_USAGE_MAX_AGE_SECS = 7 * 24 * 60 * 60;
+const OAUTH_EXTRA_USAGE_MAX_AGE_SECS = 3 * 60 * 60;
+
+/** Pick the same observation for account cards and both hover surfaces. */
+export function selectClaudeExtraUsage(
+  status: Pick<ClaudeAccountUsageStatus, "extraUsage" | "extraUsageFetchedAt" | "usageFetchedAt">,
+  resetCredits?: ClaudeResetCredits | null,
+  nowSecs = Math.floor(Date.now() / 1000),
+): ClaudeExtraUsage | null | undefined {
+  const oauth = resetCredits?.extraUsage;
+  const oauthAt = resetCredits?.extraUsageObservedAt;
+  const cliAt = status.extraUsageFetchedAt ?? status.usageFetchedAt;
+  const cli =
+    typeof cliAt === "number" &&
+    (!Number.isFinite(cliAt) ||
+      cliAt < 0 ||
+      cliAt > nowSecs ||
+      nowSecs - cliAt > CLAUDE_CLI_EXTRA_USAGE_MAX_AGE_SECS)
+      ? null
+      : status.extraUsage;
+  const currentOAuth =
+    oauth &&
+    !resetCredits?.stale &&
+    typeof oauthAt === "number" &&
+    Number.isFinite(oauthAt) &&
+    oauthAt >= 0 &&
+    oauthAt <= nowSecs &&
+    nowSecs - oauthAt < OAUTH_EXTRA_USAGE_MAX_AGE_SECS;
+  if (currentOAuth && (!cli || typeof cliAt !== "number" || oauthAt >= cliAt)) {
+    // Keep an explicit disabled/exhausted observation; the formatter hides it.
+    return oauth;
+  }
+  return cli ?? oauth;
+}
 
 const isAmount = (value: number | null | undefined): value is number =>
   typeof value === "number" && Number.isFinite(value);

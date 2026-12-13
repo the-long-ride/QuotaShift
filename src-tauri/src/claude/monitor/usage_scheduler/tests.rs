@@ -237,6 +237,45 @@ fn stored_five(scheduler: &ClaudeUsageScheduler) -> Option<f64> {
 }
 
 #[test]
+fn external_windows_do_not_renew_the_cli_credit_observation() {
+    let scheduler = ClaudeUsageScheduler::default();
+    let path = PathBuf::from("C:/profiles/a");
+    let key = normalize_config_dir_key(&path);
+    let extra = ClaudeExtraUsage {
+        is_enabled: true,
+        monthly_limit: Some(5000.0),
+        used_credits: Some(1750.0),
+        utilization: Some(35.0),
+    };
+    scheduler.state.lock().unwrap().complete_success(
+        &key,
+        CliUsageSnapshot {
+            five_hour: Some(window(10.0, NOW + 9000)),
+            seven_day: None,
+            extra_usage: Some(extra.clone()),
+        },
+        NOW - 900,
+        Instant::now(),
+    );
+    for (age, source) in [
+        (600, ExternalSource::Api),
+        (300, ExternalSource::StatusLine),
+    ] {
+        assert!(ingest_from(
+            &scheduler,
+            Some(window(if age == 600 { 20.0 } else { 30.0 }, NOW + 9000)),
+            None,
+            NOW - age,
+            source,
+        ));
+        let (snapshot, _) = scheduler.snapshot_for(&path, 60);
+        assert_eq!(snapshot.fetched_at, Some(NOW - age));
+        assert_eq!(snapshot.extra_usage, Some(extra.clone()));
+        assert_eq!(snapshot.extra_usage_fetched_at, Some(NOW - 900));
+    }
+}
+
+#[test]
 fn statusline_window_past_its_reset_time_is_stale_and_ignored() {
     let scheduler = ClaudeUsageScheduler::default();
     assert!(ingest(&scheduler, Some(window(2.0, NOW + 9_000)), None, 10));
