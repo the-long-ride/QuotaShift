@@ -3,6 +3,7 @@ use std::sync::{Mutex, OnceLock};
 static CACHED_CREDENTIALS: OnceLock<Mutex<Option<ResolvedCredentials>>> = OnceLock::new();
 
 pub mod consumer;
+mod install;
 pub use consumer::*;
 
 pub(crate) fn invalidate_cached_credentials() {
@@ -35,7 +36,9 @@ pub(crate) fn get_credentials() -> Option<ResolvedCredentials> {
 }
 
 fn resolve_from_install() -> Option<ResolvedCredentials> {
-    let main_js = find_antigravity_main_js()?;
+    let Some(main_js) = find_antigravity_main_js() else {
+        return install::resolve_from_modern_install();
+    };
     let content = std::fs::read_to_string(&main_js).ok()?;
     let consumer_id = extract_google_client_id(&content, "1071006060")?;
     let consumer_secret = extract_gocsp_secret(&content, &consumer_id)?;
