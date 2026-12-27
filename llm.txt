@@ -1,5 +1,5 @@
 QuotaShift — AI Support Guide
-Guide verified against app version: 1.3.10
+Guide verified against app version: 1.3.11
 Repository: https://github.com/the-long-ride/QuotaShift
 Author: https://github.com/the-long-ride
 Issues: https://github.com/the-long-ride/QuotaShift/issues
@@ -26,6 +26,9 @@ Version resolution protocol for AI assistants:
 Release maintenance rule:
 - Every tagged QuotaShift release should contain the llm.txt that matches that release.
 - main/llm.txt represents current repository behavior and may be newer than an installed release.
+
+V1.3.11 CLAUDE LOGIN EXPIRY
+- In the Claude Code tab, a signed-in profile with a valid expiresAt value shows its current OAuth access-token expiry date and a clock on the right of its email row. Hover or focus for the exact local time. The date is not a quota reset, subscription renewal, or guaranteed time to log in again. Missing or invalid timestamps are not displayed.
 
 V1.3.10 ANTIGRAVITY UNIFIED LOGIN SESSION SWITCHING & CAPTURE
 - Antigravity 2.40+ stores Unified Google Login sessions in the OS keyring slot `gemini:antigravity-unified` paired with the `~/.gemini/antigravity-unified-session` marker file, while legacy sessions use `gemini:antigravity` (and `state.vscdb` for older IDE builds).

@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [1.3.11] - 2026-12-27
+
+### Added
+
+- Claude Code account cards show the current login access token’s expiry date next to the email, followed by a clock. Hover or focus it for the full local date and time. Profiles without a reported expiry show no date.
+
 ## [1.3.10] - 2026-12-13
 
 ### Fixed

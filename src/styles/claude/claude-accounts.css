@@ -224,6 +224,28 @@
   width: 100%;
 }
 
+.claude-login-expiry {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 3px;
+  margin-inline-start: auto;
+  color: var(--text-secondary);
+  font-size: 9px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  cursor: help;
+}
+
+.claude-login-expiry:focus-visible {
+  outline: 1px solid currentColor;
+  outline-offset: 2px;
+}
+
+.account-card-credit-meta + .claude-login-expiry {
+  margin-inline-start: 0;
+}
+
 .claude-card-meta-separator {
   flex-shrink: 0;
   opacity: 0.65;

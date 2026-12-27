@@ -119,13 +119,23 @@ export const Tooltip: React.FC<TooltipProps> = ({ scope }) => {
 
     const handleFocusIn = (event: FocusEvent) => {
       const target = getTarget(event);
-      if (!target?.matches(":focus-visible")) return;
+      if (
+        !target?.matches(":focus-visible") ||
+        (!scope && !target.hasAttribute("data-tooltip-focus"))
+      ) {
+        return;
+      }
       hideTooltip();
       activeTarget = target;
       showTooltip(target);
     };
 
-    const handleFocusOut = () => hideTooltip();
+    const handleFocusOut = (event: FocusEvent) => {
+      const target = getTarget(event);
+      if (scope || (target === activeTarget && target?.hasAttribute("data-tooltip-focus"))) {
+        hideTooltip();
+      }
+    };
 
     const handleShowCustomTooltip = (event: Event) => {
       const customEvent = event as CustomEvent<{ target?: HTMLElement; text?: string }>;
@@ -142,11 +152,9 @@ export const Tooltip: React.FC<TooltipProps> = ({ scope }) => {
     root.addEventListener("mouseover", handleMouseOver);
     root.addEventListener("mouseout", handleMouseOut);
     root.addEventListener("mousedown", handleMouseDown);
-    if (scope) {
-      root.addEventListener("scroll", hideTooltip, true);
-      root.addEventListener("focusin", handleFocusIn);
-      root.addEventListener("focusout", handleFocusOut);
-    }
+    if (scope) root.addEventListener("scroll", hideTooltip, true);
+    root.addEventListener("focusin", handleFocusIn);
+    root.addEventListener("focusout", handleFocusOut);
     window.addEventListener("show-tooltip", handleShowCustomTooltip);
 
     return () => {
@@ -154,11 +162,9 @@ export const Tooltip: React.FC<TooltipProps> = ({ scope }) => {
       root.removeEventListener("mouseover", handleMouseOver);
       root.removeEventListener("mouseout", handleMouseOut);
       root.removeEventListener("mousedown", handleMouseDown);
-      if (scope) {
-        root.removeEventListener("scroll", hideTooltip, true);
-        root.removeEventListener("focusin", handleFocusIn);
-        root.removeEventListener("focusout", handleFocusOut);
-      }
+      if (scope) root.removeEventListener("scroll", hideTooltip, true);
+      root.removeEventListener("focusin", handleFocusIn);
+      root.removeEventListener("focusout", handleFocusOut);
       window.removeEventListener("show-tooltip", handleShowCustomTooltip);
     };
   }, [scope]);

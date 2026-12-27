@@ -1,4 +1,5 @@
 import { ClaudeResetUnavailableBadge } from "./ClaudeResetUnavailableBadge";
+import { ClaudeLoginExpiry } from "./ClaudeLoginExpiry";
 import { ClaudeStackedAvatar } from "./ClaudeStackedAvatar";
 import React, { useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
@@ -261,6 +262,7 @@ export const ClaudeAccountCards: React.FC<ClaudeAccountCardsProps> = ({
                       )}
                       tooltip={CLAUDE_EXTRA_USAGE_TOOLTIP}
                     />
+                    <ClaudeLoginExpiry expiresAt={account.expiresAt} />
                   </div>
                   <button
                     type="button"
