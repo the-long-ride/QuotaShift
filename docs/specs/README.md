@@ -1,6 +1,6 @@
 # QuotaShift Software Specifications
 
-Engineering and AI-agent reference for the current source tree. Incrementally synchronized for **v1.3.10** on **2026-12-13**. See [INDEX.md](INDEX.md) for the machine-indexed specification graph.
+Engineering and AI-agent reference for the current source tree. Incrementally synchronized for **v1.3.11** on **2026-12-27**. See [INDEX.md](INDEX.md) for the machine-indexed specification graph.
 
 | # | File | Scope |
 | --- | --- | --- |
@@ -21,6 +21,10 @@ Engineering and AI-agent reference for the current source tree. Incrementally sy
 The v1.3.7 scoped documentation update covers local AI token usage, persistent history and chart controls, Codex process-ownership isolation, shared encrypted import dialogs, monitored-display recovery, and release-version alignment. Prior source-verification metadata is retained until full CI and native process testing are complete. The prior whole-repository inventory remains recorded separately in `.sync-state.json`; this scoped update does not advance its global baseline. When documentation and source disagree, the current source is authoritative.
 
 **Reading order:** [INDEX](INDEX.md) → 01 → 09. **User setup/manual:** `GUIDELINE.md`.
+
+## v1.3.11 implementation status
+
+- [Claude account cards](05-claude-guardrails-and-process-lifecycle.md#profile-identity-and-visibility-model) display the current login token’s expiry date and clock when reported. Hover or focus for the exact local time. No new credential reads or refreshes.
 
 ## v1.3.10 implementation status
 
