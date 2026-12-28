@@ -10,6 +10,10 @@ All notable changes to this project will be documented in this file.
 
 - Corrected the date beside a Claude Code profile’s email: it shows the latest expected end of the stored sign-in, not the short-lived access token that can expire on the day you log in. No date is shown when sign-in timing is unavailable.
 
+### Changed
+
+- **Local token usage:** Choose **UTC** or **Local** directly in the header. The chart now shows one range for the visible interval (for example, `27 Dec · 08:00–22:00`), without repeating the date or time zone. Hover or focus the range for full dates and the selected zone.
+
 ## [1.3.11] - 2026-12-27
 
 ### Added

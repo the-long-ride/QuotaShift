@@ -2770,11 +2770,21 @@
     ],
     "tests/antigravity/antigravity-unified-session.test.mjs": [
       "feature.provider-monitoring-switching"
+    ],
+    "src/components/common/header/token-usage/UsageTimeLabel.tsx": [
+      "architecture.desktop-shell-overlay"
+    ],
+    "tests/shared/local-token-usage-window.test.mjs": [
+      "architecture.desktop-shell-overlay"
+    ],
+    "tests/ui/token-usage-time-zone.test.mjs": [
+      "architecture.desktop-shell-overlay"
     ]
   },
   "uncovered_source_paths": [],
   "skipped_source_paths": [],
   "notes": [
+    "2026-12-28 v1.3.12 local token-usage display: compact chart windows and the UTC/Local selector were reviewed against main 052cd12b7875109d699883dcf43369ab2f1dd630 plus local changes. Refreshed the desktop-shell source map and content fingerprint; the full desktop shell was not re-audited and the global baseline is unchanged.",
     "2026-12-28 v1.3.12 scoped sync against a0e5e7d98066b8a37a5b5371e1a8e49bec059c40: separate the stored sign-in end from access-token expiry. Historical inventory and verification baselines unchanged.",
     "2026-12-27 v1.3.11 scoped sync against 149daf6cf0cfe7c9a2c504245be815071ba7b9ec: document per-profile login access-token expiry on Claude cards and align desktop/showcase versions. Historical verification fingerprints and global inventory baseline unchanged.",
     "2026-12-13 v1.3.10 scoped sync against 645609e988b2c1dbc1d9e85ebbad44cbc58ea5a9: document Antigravity 2.40+ Unified Login dual-slot keyring switching and capture (gemini:antigravity-unified + ~/.gemini/antigravity-unified-session), id_token_email fallback, language_server binary OAuth credential discovery, flexible-api refresh consumer auth_method preservation, Claude profile terminal button tooltip update, and v1.3.10 version alignment. Recomputed source fingerprints for 01, 02, 03, and 05; global inventory baseline preserved.",

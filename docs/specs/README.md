@@ -24,6 +24,8 @@ The v1.3.7 scoped documentation update covers local AI token usage, persistent h
 
 ## v1.3.12 implementation status
 
+- [Local token usage](04-desktop-shell-and-overlay.md#local-token-usage-modal-v137) shows one compact range for the visible chart window. The UTC/Local header switch identifies the active time zone.
+
 - [Claude account cards](05-claude-guardrails-and-process-lifecycle.md#profile-identity-and-visibility-model) display the latest expected sign-in end when the profile reports it. Hover or focus for the exact local time; sign-in may end earlier. No new credential reads or refreshes.
 
 ## v1.3.10 implementation status
