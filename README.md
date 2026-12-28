@@ -67,7 +67,7 @@ The browser showcase uses sample data. It does not scan local agent history, res
 ### Claude Code
 
 - Monitor multiple `CLAUDE_CONFIG_DIR` profiles without switching credentials.
-- The date and clock at the right of the email row show when that profile’s current login access token expires. Hover or focus the date for the exact local time. Claude Code may refresh the token automatically; this is not a sign-in deadline or a quota reset.
+- The date and clock beside a Claude profile’s email show the latest expected end of its stored sign-in. Hover or focus the date for the exact local time. You may need to sign in earlier. No date means the profile hasn’t supplied this information; a short-lived access token expiring today isn’t a sign-out deadline.
 - Auto-discover profiles, add custom directories, search accounts, refresh usage, and track a profile in the desktop overlay or taskbar.
 - Optional independent 5-hour and weekly guardrails can suspend matching Claude processes, notify the user, and optionally auto-resume after all required resets.
 - Guardrails default to watching only running Claude accounts. The optional Show Claude reset count switch gates reset-credit queries and all card/overlay/taskbar badges, falling back read-only to verified same-account Claude Desktop local storage when the API cannot report saved resets (remaining unknown rather than zero when unavailable from both sources).

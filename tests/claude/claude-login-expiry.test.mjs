@@ -12,11 +12,11 @@ const { ClaudeLoginExpiry } = transpileAndLoadModule(
 );
 
 test("expiry renders a local date followed by the clock, with an exact accessible tooltip", () => {
-  for (const expiresAt of [Date.UTC(2024, 0, 1, 0, 15), Date.UTC(2040, 11, 31, 23, 55)]) {
-    const el = ClaudeLoginExpiry({ expiresAt });
+  for (const loginExpiresAt of [Date.UTC(2024, 0, 1, 0, 15), Date.UTC(2040, 11, 31, 23, 55)]) {
+    const el = ClaudeLoginExpiry({ loginExpiresAt });
     assert.equal(el.type, "time");
-    assert.equal(el.props.dateTime, new Date(expiresAt).toISOString());
-    assert.equal(el.props.children[0], new Date(expiresAt).toLocaleDateString());
+    assert.equal(el.props.dateTime, new Date(loginExpiresAt).toISOString());
+    assert.equal(el.props.children[0], new Date(loginExpiresAt).toLocaleDateString());
     assert.equal(el.props.children[1].type, "svg");
     assert.equal(el.props.children[1].props["aria-hidden"], "true");
     assert.equal(el.props.tabIndex, 0);
@@ -24,20 +24,32 @@ test("expiry renders a local date followed by the clock, with an exact accessibl
     const exact = new Intl.DateTimeFormat(undefined, {
       dateStyle: "full",
       timeStyle: "long",
-    }).format(expiresAt);
+    }).format(loginExpiresAt);
     assert.ok(el.props["data-tooltip"].includes(exact));
-    assert.match(el.props["data-tooltip"], /login access token expiry/i);
+    assert.match(el.props["data-tooltip"], /latest expected sign-in end/i);
+    assert.match(el.props["data-tooltip"], /earlier/i);
     assert.equal(el.props["aria-label"], el.props["data-tooltip"]);
   }
 });
 
 test("absent, invalid, or nonpositive metadata never becomes an invented expiry", () => {
-  for (const expiresAt of [null, undefined, NaN, Infinity, "0", 0, -1, 2.5, 8.65e15]) {
-    assert.equal(ClaudeLoginExpiry({ expiresAt }), null);
+  for (const loginExpiresAt of [
+    null,
+    undefined,
+    NaN,
+    Infinity,
+    "0",
+    0,
+    -1,
+    2.5,
+    1_800_000_000,
+    8.65e15,
+  ]) {
+    assert.equal(ClaudeLoginExpiry({ loginExpiresAt }), null);
   }
 });
 
-test("each signed-in card passes its own token expiry, independent of its quota windows", () => {
+test("signed-in cards use only the profile’s sign-in end, never the fresh access token or quota reset", () => {
   const { ClaudeAccountCards } = transpileAndLoadModule(
     "src/components/claude/ClaudeAccountCards.tsx",
     {
@@ -53,9 +65,17 @@ test("each signed-in card passes its own token expiry, independent of its quota 
       "../../utils/claude/claude-extra-usage": { formatClaudeExtraUsage: () => null },
     },
   );
-  const expiries = [Date.UTC(2025, 3, 6), Date.UTC(2042, 8, 11), null];
-  const card = (expiresAt, id, authenticated = true) => ({
-    account: { id, email: id + "@example.test", configDir: id, expiresAt, authenticated },
+  const freshAccessExpiry = Date.UTC(2026, 11, 28, 15);
+  const expiries = [Date.UTC(2027, 0, 20), Date.UTC(2027, 0, 25), null, undefined];
+  const card = (loginExpiresAt, id, authenticated = true) => ({
+    account: {
+      id,
+      email: id + "@example.test",
+      configDir: id,
+      expiresAt: freshAccessExpiry,
+      loginExpiresAt,
+      authenticated,
+    },
     fiveHour: { resetsAt: 1_900_000_000, usedPercentage: 30 },
   });
   const tree = ClaudeAccountCards({
@@ -65,7 +85,7 @@ test("each signed-in card passes its own token expiry, independent of its quota 
   function visit(node) {
     if (Array.isArray(node)) return node.forEach(visit);
     if (!node?.props) return;
-    if (node.type === ClaudeLoginExpiry) props.push(node.props.expiresAt);
+    if (node.type === ClaudeLoginExpiry) props.push(node.props.loginExpiresAt);
     visit(node.props.children);
   }
   visit(tree);

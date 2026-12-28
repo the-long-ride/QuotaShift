@@ -1,6 +1,6 @@
 # QuotaShift Software Specifications
 
-Engineering and AI-agent reference for the current source tree. Incrementally synchronized for **v1.3.11** on **2026-12-27**. See [INDEX.md](INDEX.md) for the machine-indexed specification graph.
+Engineering and AI-agent reference for the current source tree. Incrementally synchronized for **v1.3.12** on **2026-12-28**. See [INDEX.md](INDEX.md) for the machine-indexed specification graph.
 
 | # | File | Scope |
 | --- | --- | --- |
@@ -22,9 +22,9 @@ The v1.3.7 scoped documentation update covers local AI token usage, persistent h
 
 **Reading order:** [INDEX](INDEX.md) → 01 → 09. **User setup/manual:** `GUIDELINE.md`.
 
-## v1.3.11 implementation status
+## v1.3.12 implementation status
 
-- [Claude account cards](05-claude-guardrails-and-process-lifecycle.md#profile-identity-and-visibility-model) display the current login token’s expiry date and clock when reported. Hover or focus for the exact local time. No new credential reads or refreshes.
+- [Claude account cards](05-claude-guardrails-and-process-lifecycle.md#profile-identity-and-visibility-model) display the latest expected sign-in end when the profile reports it. Hover or focus for the exact local time; sign-in may end earlier. No new credential reads or refreshes.
 
 ## v1.3.10 implementation status
 

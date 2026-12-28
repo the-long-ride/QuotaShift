@@ -262,7 +262,7 @@ export const ClaudeAccountCards: React.FC<ClaudeAccountCardsProps> = ({
                       )}
                       tooltip={CLAUDE_EXTRA_USAGE_TOOLTIP}
                     />
-                    <ClaudeLoginExpiry expiresAt={account.expiresAt} />
+                    <ClaudeLoginExpiry loginExpiresAt={account.loginExpiresAt} />
                   </div>
                   <button
                     type="button"

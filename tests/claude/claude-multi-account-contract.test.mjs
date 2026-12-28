@@ -23,7 +23,9 @@ test("Claude Code discovers subscription accounts by independent config director
   assert.match(metadata, /rateLimitTier/);
   assert.match(metadata, /emailAddress/);
   assert.match(types, /config_dir:\s*String/);
-  assert.doesNotMatch(types + metadata, /access[_-]?token|refresh[_-]?token/i);
+  // Permit only the expected numeric expiry lookup, never the credential itself.
+  const metadataWithoutExpiry = metadata.replace('.get("refreshTokenExpiresAt")', "");
+  assert.doesNotMatch(types + metadataWithoutExpiry, /access[_-]?token|refresh[_-]?token/i);
 });
 
 test("Claude Code usage polling is independently scheduled and executed with each account config directory", () => {
