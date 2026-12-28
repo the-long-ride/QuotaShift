@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [1.3.12] - 2026-12-28
+
+### Fixed
+
+- Corrected the date beside a Claude Code profile’s email: it shows the latest expected end of the stored sign-in, not the short-lived access token that can expire on the day you log in. No date is shown when sign-in timing is unavailable.
+
 ## [1.3.11] - 2026-12-27
 
 ### Added

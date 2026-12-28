@@ -8,6 +8,8 @@ export interface ClaudeAccount {
   subscriptionType: string | null;
   rateLimitTier: string | null;
   expiresAt: number | null;
+  /** Latest expected end of the stored Claude Code sign-in, in epoch milliseconds. */
+  loginExpiresAt?: number | null;
   expired: boolean | null;
   email: string | null;
   organizationName: string | null;

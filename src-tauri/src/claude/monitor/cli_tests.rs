@@ -202,6 +202,7 @@ fn account_usage_status_serializes_extra_usage_as_camel_case_and_omits_when_none
         subscription_type: Some("team".to_string()),
         rate_limit_tier: Some("default_raven".to_string()),
         expires_at: None,
+        login_expires_at: None,
         expired: None,
         email: None,
         organization_name: None,

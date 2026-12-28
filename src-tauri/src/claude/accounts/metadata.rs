@@ -207,6 +207,11 @@ pub fn scan_claude_accounts_at(home: &Path, dirs: Vec<std::path::PathBuf>) -> Ve
                         .or_else(|| non_empty_str(oauth.get("rateLimitTier")))
                         .map(String::from),
                     expires_at,
+                    // The short-lived access token can rotate within the same sign-in.
+                    login_expires_at: oauth
+                        .get("refreshTokenExpiresAt")
+                        .and_then(Value::as_i64)
+                        .filter(|ms| (1_000_000_000_000..=8_640_000_000_000_000).contains(ms)),
                     expired: expires_at.map(|value| now_ms() > value),
                     email,
                     organization_name,
@@ -226,6 +231,7 @@ pub fn scan_claude_accounts_at(home: &Path, dirs: Vec<std::path::PathBuf>) -> Ve
                 subscription_type: None,
                 rate_limit_tier: None,
                 expires_at: None,
+                login_expires_at: None,
                 expired: None,
                 email: email_from_identity,
                 organization_name,

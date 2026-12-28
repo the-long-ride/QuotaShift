@@ -15,6 +15,8 @@ pub struct ClaudeAccount {
     pub subscription_type: Option<String>,
     pub rate_limit_tier: Option<String>,
     pub expires_at: Option<i64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub login_expires_at: Option<i64>,
     pub expired: Option<bool>,
     pub email: Option<String>,
     pub organization_name: Option<String>,

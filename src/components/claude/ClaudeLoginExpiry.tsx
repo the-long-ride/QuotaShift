@@ -8,14 +8,18 @@ const fullDateTime = new Intl.DateTimeFormat(undefined, {
   timeStyle: "long",
 });
 
-/** The provider reports its OAuth access-token expiration in epoch milliseconds. */
-export function ClaudeLoginExpiry({ expiresAt }: { expiresAt: number | null }) {
-  if (typeof expiresAt !== "number" || !Number.isSafeInteger(expiresAt) || expiresAt <= 0) {
+/** No fallback to access-token expiration: that token rotates within the sign-in. */
+export function ClaudeLoginExpiry({ loginExpiresAt }: { loginExpiresAt?: number | null }) {
+  if (
+    typeof loginExpiresAt !== "number" ||
+    !Number.isSafeInteger(loginExpiresAt) ||
+    loginExpiresAt < 1_000_000_000_000
+  ) {
     return null;
   }
-  const date = new Date(expiresAt);
+  const date = new Date(loginExpiresAt);
   if (Number.isNaN(date.getTime())) return null;
-  const tooltip = `Login access token expiry: ${fullDateTime.format(date)}. Claude Code may refresh it automatically.`;
+  const tooltip = `Latest expected sign-in end: ${fullDateTime.format(date)}. You may need to sign in earlier.`;
   return (
     <time
       className="claude-login-expiry"

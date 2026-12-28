@@ -58,6 +58,50 @@ fn scanner_returns_only_subscription_metadata_and_stable_config_identity() {
 }
 
 #[test]
+fn sign_in_end_is_optional_and_independent_of_access_token_rotation() {
+    let home = temp_root("login-expiry");
+    let profile = home.join(".claude-fixture");
+    fs::create_dir_all(&profile).unwrap();
+    let access = 1_800_000_000_000_i64;
+    let login = access + 21 * 86_400_000;
+    let scan = |access_end, login_end| {
+        let mut oauth = serde_json::json!({ "expiresAt": access_end, "accessToken": "fixture-access", "refreshToken": "fixture-refresh" });
+        if let Some(value) = login_end {
+            oauth["refreshTokenExpiresAt"] = value;
+        }
+        fs::write(
+            profile.join(".credentials.json"),
+            serde_json::json!({ "claudeAiOauth": oauth }).to_string(),
+        )
+        .unwrap();
+        scan_claude_accounts_at(&home, vec![profile.clone()]).remove(0)
+    };
+    for access_end in [access, access + 3_600_000] {
+        let account = scan(access_end, Some(serde_json::json!(login)));
+        assert_eq!(account.expires_at, Some(access_end));
+        assert_eq!(account.login_expires_at, Some(login));
+        let json = serde_json::to_value(account).unwrap();
+        assert_eq!(json["loginExpiresAt"], login);
+        assert!(!json.to_string().contains("fixture-access"));
+        assert!(!json.to_string().contains("fixture-refresh"));
+        assert!(json.get("refreshTokenExpiresAt").is_none());
+    }
+    for invalid in [
+        None,
+        Some(serde_json::Value::Null),
+        Some(serde_json::json!("invalid")),
+        Some(serde_json::json!(0)),
+        Some(serde_json::json!(1_800_000_000)),
+        Some(serde_json::json!(i64::MAX)),
+    ] {
+        let account = scan(access, invalid);
+        assert_eq!(account.expires_at, Some(access));
+        assert_eq!(account.login_expires_at, None);
+    }
+    let _ = fs::remove_dir_all(home);
+}
+
+#[test]
 fn candidate_discovery_includes_managed_quotashift_claude_profiles() {
     let home = temp_root("managed-candidates");
     let managed = home
@@ -216,8 +260,10 @@ fn claude_account_serde_defaults_authenticated_true_and_omits_none_launcher() {
     let parsed: ClaudeAccount = serde_json::from_str(legacy).unwrap();
     assert!(parsed.authenticated);
     assert_eq!(parsed.launcher_command, None);
+    assert_eq!(parsed.login_expires_at, None);
     let serialized = serde_json::to_string(&parsed).unwrap();
     assert!(!serialized.contains("launcherCommand"));
+    assert!(!serialized.contains("loginExpiresAt"));
     assert!(serialized.contains(r#""authenticated":true"#));
 }
 

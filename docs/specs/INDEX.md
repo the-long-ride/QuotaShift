@@ -1,6 +1,6 @@
 # QuotaShift Specifications Index
 
-Machine-indexed and human-navigable specification suite for **QuotaShift v1.3.11**. The **2026-12-27** scoped update covers Claude Code login access-token expiry on account cards and desktop/showcase version alignment. Historical verification fingerprints remain at their recorded baselines.
+Machine-indexed and human-navigable specification suite for **QuotaShift v1.3.12**. The **2026-12-28** scoped update covers Claude Code sign-in end dates on account cards and desktop/showcase version alignment. Historical verification fingerprints remain at their recorded baselines.
 
 Start with [README](README.md) for a brief introduction, then navigate by domain below.
 
