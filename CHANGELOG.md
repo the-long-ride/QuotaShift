@@ -6,9 +6,17 @@ All notable changes to this project will be documented in this file.
 
 ## [1.3.12] - 2026-12-28
 
+### Added
+
+- **Sort by quota reset time:** In any provider’s account tab, open **Sort → Reset time** and choose **5 hours** or **7 days**; Codex also offers **Monthly**. **Asc** puts the earliest reported reset first and **Desc** the latest. Accounts without a reset for that window stay last in either direction.
+
 ### Fixed
 
 - Corrected the date beside a Claude Code profile’s email: it shows the latest expected end of the stored sign-in, not the short-lived access token that can expire on the day you log in. No date is shown when sign-in timing is unavailable.
+
+### Changed
+
+- **Local token usage:** Choose **UTC** or **Local** directly in the header. The chart now shows one range for the visible interval (for example, `27 Dec · 08:00–22:00`), without repeating the date or time zone. Hover or focus the range for full dates and the selected zone.
 
 ## [1.3.11] - 2026-12-27
 

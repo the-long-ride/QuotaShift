@@ -3,13 +3,14 @@ import { createPortal } from "react-dom";
 import {
   AGENT_NAMES,
   bucketDetails,
-  formatBucketRange,
+  formatUsageInterval,
   totalTokens,
   type Period,
   type UsageBucket,
   type UsageTimeZone,
 } from "../../../../utils/common/usage/local-token-usage";
 import { Tooltip } from "../../Tooltip";
+import { UsageTimeLabel } from "./UsageTimeLabel";
 import { SettingsCloseIcon } from "../../settings-controls/SettingsIcons";
 
 const number = new Intl.NumberFormat();
@@ -69,7 +70,9 @@ export function UsageDetail({ start, period, zone, rows, partial, onClose }: Pro
       <header className="token-usage-header">
         <div>
           <h2 id="usage-detail-title">Token usage details</h2>
-          <p>{formatBucketRange(start, period, zone)}</p>
+          <p>
+            <UsageTimeLabel label={formatUsageInterval(start, start, period, zone)} />
+          </p>
         </div>
         <button
           type="button"

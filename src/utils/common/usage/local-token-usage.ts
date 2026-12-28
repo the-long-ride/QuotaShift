@@ -4,6 +4,8 @@ export {
   nextBucket,
   formatBucket,
   formatBucketRange,
+  formatUsageInterval,
+  formatUsageTimestamp,
   zoneLabel,
 } from "./usage-time.js";
 export type { UsageTimeZone } from "./usage-time.js";
@@ -222,6 +224,26 @@ export function bucketDetails(
     totals,
     breakdown: [...groups.values()].sort((a, b) => totalTokens(b) - totalTokens(a)),
   };
+}
+
+/** Return the intersecting bucket indices; ignore round-off exactly at a column boundary. */
+export function chartWindow(
+  length: number,
+  left: number,
+  width: number,
+  pitch: number,
+  count: number,
+) {
+  if (length === 0) return { from: 0, to: 0 };
+  const clamp = (index: number) => Math.max(0, Math.min(length - 1, index));
+  if (pitch <= 0 || width <= 0) return { from: 0, to: clamp(count - 1) };
+  const cell = (x: number) => {
+    const index = x / pitch;
+    const rounded = Math.round(index);
+    return Math.abs(index - rounded) <= Number.EPSILON * Math.max(1, index) * 4 ? rounded : index;
+  };
+  const start = Math.max(0, left);
+  return { from: clamp(Math.floor(cell(start))), to: clamp(Math.ceil(cell(start + width)) - 1) };
 }
 
 /** Keep a historical viewport anchored to its timestamp when older buckets are prepended. */

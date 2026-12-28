@@ -208,6 +208,7 @@ export const ClaudeTab: React.FC<ClaudeTabProps> = ({
             Connect to QuotaShift
           </button>
           <AccountSortMenu
+            provider="claude"
             disabled={!onReorder || accountStatuses.length < 2}
             onSort={(field, direction) =>
               onReorder?.(sortClaudeAccountIds(accountStatuses, field, direction))

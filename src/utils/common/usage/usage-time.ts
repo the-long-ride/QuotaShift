@@ -74,7 +74,11 @@ export function formatBucketRange(
   period: Period,
   zone: UsageTimeZone = "utc",
 ): string {
-  const end = nextBucket(start, period, zone);
+  return fullRange(start, start, period, zone);
+}
+
+function fullRange(start: number, last: number, period: Period, zone: UsageTimeZone): string {
+  const end = nextBucket(last, period, zone);
   const suffix = zoneLabel(zone);
   if (period === "hour") {
     const startLabel = formatBucket(start, "hour", zone);
@@ -87,7 +91,7 @@ export function formatBucketRange(
     }
     return `${startLabel} – ${endLabel} ${suffix}`;
   }
-  if (period === "day") return `${formatBucket(start, "day", zone)} ${suffix}`;
+  if (period === "day" && start === last) return `${formatBucket(start, "day", zone)} ${suffix}`;
   return `${formatBucket(start, "day", zone)} – ${formatBucket(end - 1, "day", zone)} ${suffix}`;
 }
 
@@ -98,4 +102,68 @@ function offsetLabel(time: number): string {
   const hour = String(Math.floor(absolute / 60)).padStart(2, "0");
   const minute = String(absolute % 60).padStart(2, "0");
   return `UTC${sign}${hour}:${minute}`;
+}
+
+const MONTH_NAMES = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
+
+function reading(time: number, zone: UsageTimeZone) {
+  const [isoDate, clock] = formatBucket(time, "hour", zone).split(" ");
+  const [year, month, dayNumber] = isoDate.split("-");
+  const monthName = MONTH_NAMES[Number(month) - 1];
+  const day = Number(dayNumber);
+  return { isoDate, year, monthName, day, shortDate: `${day} ${monthName}`, clock };
+}
+
+export function formatUsageTimestamp(time: number, zone: UsageTimeZone) {
+  const stamp = reading(time, zone);
+  const zoneText = zone === "utc" ? "UTC" : `Local (${offsetLabel(time)})`;
+  return {
+    compact: `${stamp.shortDate} · ${stamp.clock}`,
+    full: `${stamp.isoDate} ${stamp.clock} ${zoneText}`,
+  };
+}
+
+/** Both arguments are bucket starts. Hours end at the next boundary; calendar spans show the last included date. */
+export function formatUsageInterval(
+  first: number,
+  last: number,
+  period: Period,
+  zone: UsageTimeZone,
+) {
+  const end = nextBucket(last, period, zone);
+  const startDate = reading(first, zone);
+  const endDate = reading(period === "hour" ? end : end - 1, zone);
+  const sameYear = startDate.year === endDate.year;
+  const firstDay = sameYear ? startDate.shortDate : `${startDate.shortDate} ${startDate.year}`;
+  const endDay = sameYear ? endDate.shortDate : `${endDate.shortDate} ${endDate.year}`;
+  const sameDay = startDate.isoDate === endDate.isoDate;
+  let compact: string;
+
+  if (period === "hour") {
+    // A repeated wall-clock hour is otherwise indistinguishable at the fall-back transition.
+    const offsetChanged =
+      zone === "local" && new Date(first).getTimezoneOffset() !== new Date(end).getTimezoneOffset();
+    const timeAt = (clock: string, ms: number) =>
+      offsetChanged ? `${clock} (${offsetLabel(ms).slice(3)})` : clock;
+    const a = timeAt(startDate.clock, first);
+    const b = timeAt(endDate.clock, end);
+    compact = sameDay ? `${firstDay} · ${a}–${b}` : `${firstDay} ${a} → ${endDay} ${b}`;
+  } else if (period === "year") {
+    compact = sameYear ? startDate.year : `${startDate.year}–${endDate.year}`;
+  } else if (period === "month") {
+    const startMonth = `${startDate.monthName} ${startDate.year}`;
+    const endMonth = `${endDate.monthName} ${endDate.year}`;
+    compact =
+      startMonth === endMonth
+        ? startMonth
+        : `${sameYear ? startDate.monthName : startMonth} – ${endMonth}`;
+  } else if (sameDay) {
+    compact = firstDay;
+  } else if (sameYear && startDate.monthName === endDate.monthName) {
+    compact = `${startDate.day}–${endDay}`;
+  } else {
+    compact = `${firstDay} – ${endDay}`;
+  }
+
+  return { compact, full: fullRange(first, last, period, zone) };
 }

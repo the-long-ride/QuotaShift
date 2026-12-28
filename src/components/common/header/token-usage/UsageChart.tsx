@@ -2,8 +2,10 @@ import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   chartMaximum,
   chartOffset,
+  chartWindow,
   fillTimeline,
   formatBucketRange,
+  formatUsageInterval,
   totalTokens,
   type ChartBucket,
   type Period,
@@ -11,6 +13,7 @@ import {
   type UsageTimeZone,
 } from "../../../../utils/common/usage/local-token-usage";
 import { UsageDetail } from "./UsageDetail";
+import { UsageTimeLabel } from "./UsageTimeLabel";
 
 const number = new Intl.NumberFormat();
 const compact = new Intl.NumberFormat(undefined, { notation: "compact" });
@@ -70,7 +73,7 @@ export function UsageChart({ buckets, rows, period, zone, partial }: Props) {
   // Bound physical width for extreme all-time/hourly views. Render only visible columns.
   const pitch = Math.min(width / count, 16_000_000 / Math.max(1, timeline.length));
   const contentWidth = Math.max(width, timeline.length * pitch);
-  const from = pitch > 0 ? Math.min(timeline.length - 1, Math.floor(left / pitch)) : 0;
+  const { from, to } = chartWindow(timeline.length, left, width, pitch, count);
   const visibleCount = pitch > 0 ? Math.ceil(width / pitch) : count;
   const first = Math.max(0, from - 2);
   const visible = timeline.slice(first, Math.max(0, from) + visibleCount + 3);
@@ -99,27 +102,14 @@ export function UsageChart({ buckets, rows, period, zone, partial }: Props) {
     setLimit(Math.max(5, Math.min(90, next)));
   }
 
-  const firstVisible = timeline[Math.max(0, from)] ?? timeline[0];
-  const lastVisible = timeline[Math.max(0, Math.min(timeline.length - 1, from + visibleCount - 1))];
-  const windowLabel =
-    firstVisible === lastVisible
-      ? formatBucketRange(firstVisible.start, period, zone)
-      : `${formatBucketRange(firstVisible.start, period, zone)} · ${formatBucketRange(lastVisible.start, period, zone)}`;
+  const firstVisible = timeline[from];
+  const lastVisible = timeline[to];
+  const windowLabel = formatUsageInterval(firstVisible.start, lastVisible.start, period, zone);
 
   return (
     <section className="token-usage-chart" aria-label="Token usage history">
       <div className="token-usage-chart-toolbar">
-        <span>{windowLabel}</span>
-        <button
-          type="button"
-          className="dialog-btn dialog-btn--secondary token-usage-icon-button"
-          aria-label="Zoom in"
-          data-tooltip="Zoom in"
-          onClick={() => changeZoom(Math.ceil(limit / 2))}
-          disabled={limit <= 5}
-        >
-          <ChartActionIcon action="zoom-in" />
-        </button>
+        <UsageTimeLabel className="token-usage-window-label" label={windowLabel} />
         <button
           type="button"
           className="dialog-btn dialog-btn--secondary token-usage-icon-button"
@@ -129,6 +119,16 @@ export function UsageChart({ buckets, rows, period, zone, partial }: Props) {
           disabled={limit >= 90}
         >
           <ChartActionIcon action="zoom-out" />
+        </button>
+        <button
+          type="button"
+          className="dialog-btn dialog-btn--secondary token-usage-icon-button"
+          aria-label="Zoom in"
+          data-tooltip="Zoom in"
+          onClick={() => changeZoom(Math.ceil(limit / 2))}
+          disabled={limit <= 5}
+        >
+          <ChartActionIcon action="zoom-in" />
         </button>
         <button
           type="button"

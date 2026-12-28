@@ -65,7 +65,7 @@ test("history uses shared dropdowns, native horizontal scrolling and header-only
   assert.ok(chart.includes("token-usage-chart-viewport"));
   assert.doesNotMatch(chart, /type="range"|Scroll through history|Select any column/);
   assert.ok(styles.includes("overflow-x: auto"));
-  assert.ok(actions.includes("Switch to local time"));
+  assert.ok(actions.includes('aria-label="Display time zone"'));
   assert.ok(actions.includes("Rescan all token history?"));
   assert.ok(actions.includes("Usage information and source limitations"));
   assert.ok(actions.includes("Confirm full history rescan"));

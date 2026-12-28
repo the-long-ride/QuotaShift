@@ -3,8 +3,8 @@ import { createPortal } from "react-dom";
 import {
   automaticPeriod,
   filterUsage,
-  formatBucket,
-  formatBucketRange,
+  formatUsageTimestamp,
+  formatUsageInterval,
   groupUsage,
   reconcileUsageFilters,
   summarizeUsage,
@@ -12,7 +12,6 @@ import {
   type Period,
   type UsageFilters,
   type UsageTimeZone,
-  zoneLabel,
 } from "../../../../utils/common/usage/local-token-usage";
 import { usageCache } from "./usageSession";
 import { Tooltip } from "../../Tooltip";
@@ -20,6 +19,7 @@ import { SettingsCloseIcon } from "../../settings-controls/SettingsIcons";
 import { RefreshIcon } from "../HeaderIcons";
 import { UsageChart } from "./UsageChart";
 import { UsageFiltersPanel } from "./UsageFiltersPanel";
+import { UsageTimeLabel } from "./UsageTimeLabel";
 import { UsageLoading } from "./UsageLoading";
 import { UsageActions, UsageAuxDialog } from "./UsageActions";
 import "../../../../styles/shared/token-usage.css";
@@ -104,20 +104,19 @@ export function TokenUsageModal({
         onClose();
       }}
     >
-      <header className="token-usage-header">
+      <header className="token-usage-header token-usage-header--main">
         <div>
           <h2 id="token-usage-title">Local token usage</h2>
           <p>
             {demoPreview
               ? "Sample data only · no local history is read"
-              : "Recorded usage on this device only"}{" "}
-            · {zoneLabel(zone)}
+              : "Recorded usage on this device only"}
           </p>
         </div>
         <UsageActions
           loading={loading}
           zone={zone}
-          onToggleZone={() => setZone((previous) => (previous === "utc" ? "local" : "utc"))}
+          onZoneChange={setZone}
           onInfo={() => setAux("info")}
           onRescan={() => setAux("rescan")}
         />
@@ -161,7 +160,7 @@ export function TokenUsageModal({
       )}
       {report?.lastFetchedAt != null && (
         <p className="token-usage-status">
-          Last scan: {formatBucket(report.lastFetchedAt, "hour", zone)} {zoneLabel(zone)}
+          Last scan: <UsageTimeLabel label={formatUsageTimestamp(report.lastFetchedAt, zone)} />
         </p>
       )}
       <div className="token-usage-body" aria-busy={loading && !report}>
@@ -218,7 +217,15 @@ export function TokenUsageModal({
                   <div key={period}>
                     <span>Peak / {period}</span>
                     <strong>{peak ? format.format(totalTokens(peak)) : "—"}</strong>
-                    <small>{peak ? formatBucketRange(peak.start, period, zone) : "No data"}</small>
+                    <small>
+                      {peak ? (
+                        <UsageTimeLabel
+                          label={formatUsageInterval(peak.start, peak.start, period, zone)}
+                        />
+                      ) : (
+                        "No data"
+                      )}
+                    </small>
                   </div>
                 ))}
             </div>

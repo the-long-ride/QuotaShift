@@ -86,6 +86,7 @@ export const CodexAccountBar: React.FC<{
           </button>
         )}
         <AccountSortMenu
+          provider="codex"
           disabled={accounts.length < 2}
           onSort={(field, direction) =>
             onReorder(sortCodexAccountIds(accounts, usageCache, field, direction))

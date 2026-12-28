@@ -1,14 +1,15 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useId, useRef } from "react";
 import { createPortal } from "react-dom";
 import {
   AGENT_NAMES,
+  zoneLabel,
   type UsageReport,
   type UsageTimeZone,
 } from "../../../../utils/common/usage/local-token-usage";
 import { Tooltip } from "../../Tooltip";
 import { SettingsCloseIcon } from "../../settings-controls/SettingsIcons";
 
-function ActionIcon({ kind }: { kind: "clock" | "globe" | "info" | "rescan" }) {
+function ActionIcon({ kind }: { kind: "info" | "rescan" }) {
   return (
     <svg
       viewBox="0 0 24 24"
@@ -19,19 +20,6 @@ function ActionIcon({ kind }: { kind: "clock" | "globe" | "info" | "rescan" }) {
       strokeLinejoin="round"
       aria-hidden="true"
     >
-      {kind === "clock" && (
-        <>
-          <circle cx="12" cy="12" r="9" />
-          <path d="M12 7v5l3 2" />
-        </>
-      )}
-      {kind === "globe" && (
-        <>
-          <circle cx="12" cy="12" r="9" />
-          <ellipse cx="12" cy="12" rx="4" ry="9" />
-          <path d="M3 12h18" />
-        </>
-      )}
       {kind === "info" && (
         <>
           <circle cx="12" cy="12" r="9" />
@@ -48,25 +36,41 @@ function ActionIcon({ kind }: { kind: "clock" | "globe" | "info" | "rescan" }) {
 interface ActionsProps {
   loading: boolean;
   zone: UsageTimeZone;
-  onToggleZone: () => void;
+  onZoneChange: (zone: UsageTimeZone) => void;
   onInfo: () => void;
   onRescan: () => void;
 }
 
-export function UsageActions({ loading, zone, onToggleZone, onInfo, onRescan }: ActionsProps) {
-  const timeTooltip = zone === "utc" ? "Switch to local time" : "Switch to UTC";
+export function UsageActions({ loading, zone, onZoneChange, onInfo, onRescan }: ActionsProps) {
+  const groupName = useId();
   return (
     <>
-      <button
-        type="button"
-        className="dialog-btn dialog-btn--secondary token-usage-icon-button"
-        aria-label={timeTooltip}
-        data-tooltip={timeTooltip}
-        aria-pressed={zone === "local"}
-        onClick={onToggleZone}
+      <span
+        role="radiogroup"
+        aria-label="Display time zone"
+        className="settings-segmented-switch token-usage-zone-switch"
+        data-segments="2"
+        data-active-index={zone === "utc" ? 0 : 1}
       >
-        <ActionIcon kind={zone === "utc" ? "globe" : "clock"} />
-      </button>
+        {(["utc", "local"] as const).map((value) => (
+          <label
+            key={value}
+            className={`settings-segment-btn ${zone === value ? "settings-segment-btn--active" : ""}`}
+          >
+            <input
+              type="radio"
+              name={groupName}
+              value={value}
+              checked={zone === value}
+              onChange={() => onZoneChange(value)}
+              data-tooltip={
+                value === "utc" ? "Coordinated Universal Time" : "This device’s local time"
+              }
+            />
+            {zoneLabel(value)}
+          </label>
+        ))}
+      </span>
       <button
         type="button"
         className="dialog-btn dialog-btn--secondary token-usage-icon-button"
