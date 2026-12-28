@@ -149,6 +149,7 @@ export const AntigravityTab: React.FC<AntigravityTabProps> = ({
             </button>
           )}
           <AccountSortMenu
+            provider="antigravity"
             disabled={accounts.length < 2}
             onSort={(field, direction) =>
               onReorder(

@@ -191,8 +191,9 @@ IMPORTANT TERMINOLOGY
 
 "Sort":
 - The right-most account-bar button on Antigravity, Codex, and Claude Code.
-- Reorders all accounts/profiles in the current provider tab and persists the resulting order across launches.
-- Fields: Alias name, Email, Tier, Usage, Last used.
+- Reorders all accounts/profiles in the current provider tab (including filtered-out cards) and persists the resulting order across launches.
+- Fields: Alias name, Email, Tier, Usage, Last used, and Reset time (5 hours / 7 days on all provider tabs; Monthly on Codex only).
+- For Reset time, Asc means earliest reported quota reset first; Desc means latest first. An account with no valid reset for that window goes last in either direction. Equal reset times keep their previous relative order. Quota resets are unrelated to Claude login expiry.
 - Every field has Asc and Desc choices.
 - Sorting is one-shot and persistent; users can drag cards afterward to fine-tune the same saved order.
 - Missing values sort last.
@@ -315,7 +316,7 @@ MAIN DASHBOARD
 - Provider tabs: Antigravity, ChatGPT Codex, Claude Code.
 - Search filters visible account cards.
 - Cards support Compact and Expanded views.
-- All provider account bars have a right-most Sort menu with Alias name, Email, Tier, Usage, and Last used; every field supports Asc and Desc and persists the resulting order.
+- Use the right-most Sort menu for one-shot account ordering. Reset time sorts by the selected quota window; see “Sort” above for fields and supported windows.
 - Cards show identity, tier where available, usage, reset timing, and provider-specific actions.
 - Applying a saved Antigravity or Codex account updates its Last used value immediately.
 - At startup and on every Other idle accounts poll cycle, QuotaShift checks the current local Antigravity/Codex session and updates Last used on the matching saved account when one exists.

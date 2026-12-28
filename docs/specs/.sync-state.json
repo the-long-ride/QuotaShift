@@ -1101,7 +1101,8 @@
       "workflow.claude-guardrails-lifecycle"
     ],
     "src/components/claude/ClaudeTab.tsx": [
-      "workflow.claude-guardrails-lifecycle"
+      "workflow.claude-guardrails-lifecycle",
+      "feature.provider-monitoring-switching"
     ],
     "src/components/claude/ClaudeUnauthenticatedCardBody.tsx": [
       "workflow.claude-guardrails-lifecycle"
@@ -1170,7 +1171,8 @@
       "feature.codex-routing-pools"
     ],
     "src/components/codex/cards/CodexAccountBar.tsx": [
-      "feature.codex-routing-pools"
+      "feature.codex-routing-pools",
+      "feature.provider-monitoring-switching"
     ],
     "src/components/codex/cards/CodexAccountCard.tsx": [
       "feature.codex-routing-pools"
@@ -1392,7 +1394,8 @@
       "architecture.desktop-shell-overlay"
     ],
     "src/components/common/accounts/AccountSortMenu.tsx": [
-      "architecture.desktop-shell-overlay"
+      "architecture.desktop-shell-overlay",
+      "feature.provider-monitoring-switching"
     ],
     "src/components/common/accounts/AccountTierSummary.tsx": [
       "architecture.desktop-shell-overlay"
@@ -1966,7 +1969,9 @@
       "architecture.system-overview"
     ],
     "src/styles/accounts/account-sort-menu.css": [
-      "architecture.system-overview"
+      "architecture.system-overview",
+      "feature.provider-monitoring-switching",
+      "architecture.desktop-shell-overlay"
     ],
     "src/styles/accounts/account-tier-badges.css": [
       "architecture.desktop-shell-overlay",
@@ -2140,7 +2145,8 @@
       "architecture.security-credentials"
     ],
     "src/utils/account/capture/account-sort.ts": [
-      "architecture.security-credentials"
+      "architecture.security-credentials",
+      "feature.provider-monitoring-switching"
     ],
     "src/utils/account/capture/account-usage-score.ts": [
       "architecture.security-credentials",
@@ -2779,11 +2785,22 @@
     ],
     "tests/ui/token-usage-time-zone.test.mjs": [
       "architecture.desktop-shell-overlay"
+    ],
+    "src/utils/account/capture/account-reset-time.ts": [
+      "feature.provider-monitoring-switching"
+    ],
+    "tests/accounts/account-reset-sort.test.mjs": [
+      "feature.provider-monitoring-switching"
+    ],
+    "tests/accounts/account-sort-ui.test.mjs": [
+      "feature.provider-monitoring-switching",
+      "architecture.desktop-shell-overlay"
     ]
   },
   "uncovered_source_paths": [],
   "skipped_source_paths": [],
   "notes": [
+    "2026-12-28 v1.3.12 reset-time account sorting: PR #100 at 03f3d2093cff3daa9ba8c725ff40f1e9b3edd0ae plus the 9 changed source/test paths in this feature. Scoped source fingerprint: sha256:6603a5d9af480a46dc7779e92ee6f5ad77847ca2b1d8166d80660c6c41c402ab. Behavior and source mapping verified for the three provider tabs; refreshed the desktop-shell fingerprint from its previously matching baseline. Prior provider-domain drift and whole-repository verification baselines were not reset.",
     "2026-12-28 v1.3.12 local token-usage display: compact chart windows and the UTC/Local selector were reviewed against main 052cd12b7875109d699883dcf43369ab2f1dd630 plus local changes. Refreshed the desktop-shell source map and content fingerprint; the full desktop shell was not re-audited and the global baseline is unchanged.",
     "2026-12-28 v1.3.12 scoped sync against a0e5e7d98066b8a37a5b5371e1a8e49bec059c40: separate the stored sign-in end from access-token expiry. Historical inventory and verification baselines unchanged.",
     "2026-12-27 v1.3.11 scoped sync against 149daf6cf0cfe7c9a2c504245be815071ba7b9ec: document per-profile login access-token expiry on Claude cards and align desktop/showcase versions. Historical verification fingerprints and global inventory baseline unchanged.",

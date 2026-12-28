@@ -3,14 +3,26 @@ import type {
   AccountSortDirection,
   AccountSortField,
 } from "../../../utils/account/capture/account-sort";
+import type { PlatformId } from "../../../utils/common/ui/platform-visibility";
 
-const SORT_FIELDS: Array<{ field: AccountSortField; label: string }> = [
+interface SortOption {
+  field: AccountSortField;
+  label: string;
+}
+
+const SORT_FIELDS: readonly SortOption[] = [
   { field: "alias", label: "Alias name" },
   { field: "email", label: "Email" },
   { field: "tier", label: "Tier" },
   { field: "usage", label: "Usage" },
   { field: "lastUsed", label: "Last used" },
 ];
+
+const RESET_FIELDS: readonly SortOption[] = [
+  { field: "reset5h", label: "5 hours" },
+  { field: "reset7d", label: "7 days" },
+];
+const MONTHLY_RESET: SortOption = { field: "resetMonthly", label: "Monthly" };
 
 const SortIcon: React.FC = () => (
   <svg viewBox="0 0 1024 1024" aria-hidden="true">
@@ -22,9 +34,10 @@ const SortIcon: React.FC = () => (
 );
 
 export const AccountSortMenu: React.FC<{
+  provider: PlatformId;
   disabled?: boolean;
   onSort: (field: AccountSortField, direction: AccountSortDirection) => void;
-}> = ({ disabled = false, onSort }) => {
+}> = ({ provider, disabled = false, onSort }) => {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
 
@@ -49,6 +62,31 @@ export const AccountSortMenu: React.FC<{
     setOpen(false);
   };
 
+  const renderRow = ({ field, label }: SortOption, reset = false) => (
+    <div className="account-sort-menu-row" key={field}>
+      <span className="account-sort-menu-label">{label}</span>
+      {(["asc", "desc"] as const).map((direction) => {
+        const order = direction === "asc" ? "ascending" : "descending";
+        const description = reset
+          ? `${label} reset time: ${direction === "asc" ? "soonest" : "latest"} first`
+          : `Sort ${label} ${order}`;
+        return (
+          <button
+            key={direction}
+            type="button"
+            className="account-sort-direction-btn"
+            role="menuitem"
+            onClick={() => applySort(field, direction)}
+            aria-label={description}
+            data-tooltip={description}
+          >
+            {direction === "asc" ? "Asc" : "Desc"}
+          </button>
+        );
+      })}
+    </div>
+  );
+
   return (
     <div className="account-sort-menu-wrap" ref={rootRef}>
       <button
@@ -58,36 +96,21 @@ export const AccountSortMenu: React.FC<{
         disabled={disabled}
         aria-label="Sort accounts"
         aria-haspopup="menu"
-        aria-expanded={open}
+        aria-expanded={open && !disabled}
         data-tooltip="Sort accounts"
       >
         <SortIcon />
       </button>
-      {open && (
+      {open && !disabled && (
         <div className="account-sort-menu" role="menu" aria-label="Sort accounts">
-          {SORT_FIELDS.map(({ field, label }) => (
-            <div className="account-sort-menu-row" key={field}>
-              <span className="account-sort-menu-label">{label}</span>
-              <button
-                type="button"
-                className="account-sort-direction-btn"
-                role="menuitem"
-                onClick={() => applySort(field, "asc")}
-                data-tooltip={`Sort ${label} ascending`}
-              >
-                Asc
-              </button>
-              <button
-                type="button"
-                className="account-sort-direction-btn"
-                role="menuitem"
-                onClick={() => applySort(field, "desc")}
-                data-tooltip={`Sort ${label} descending`}
-              >
-                Desc
-              </button>
+          {SORT_FIELDS.map((option) => renderRow(option))}
+          <div role="group" aria-label="Reset time">
+            <div className="account-sort-menu-heading" aria-hidden="true">
+              Reset time
             </div>
-          ))}
+            {RESET_FIELDS.map((option) => renderRow(option, true))}
+            {provider === "codex" && renderRow(MONTHLY_RESET, true)}
+          </div>
         </div>
       )}
     </div>

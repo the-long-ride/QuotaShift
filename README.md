@@ -44,6 +44,10 @@ The browser showcase uses sample data. It does not scan local agent history, res
 - Header Untrack All button and configurable Ctrl/Cmd+Shift+U shortcut unpin monitored accounts only after confirmation. Optional Auto-monitor on Apply adds a successful Antigravity/Codex account to the monitored list (up to three) without evicting other providers; an explicit setting can untrack same-provider accounts.
 - Claude quota keeps the last known values (marked stale) when usage cannot be read, for example when offline or behind a VPN.
 
+### Account ordering
+
+On any provider tab, choose **Sort → Reset time → 5 hours** or **7 days** to order accounts by when that quota resets. Codex also offers **Monthly**. Use **Asc** for the earliest reset first or **Desc** for the latest. Accounts without a reported reset for the selected window stay at the end. The new order is saved; you can still drag cards afterward.
+
 ### Google Antigravity
 
 - Monitor 5-hour and weekly quotas with reset times through background workers.

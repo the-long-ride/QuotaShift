@@ -22,6 +22,14 @@ import {
   weightedUsageScore,
 } from "./account-usage-score.js";
 
+import {
+  antigravityResetTime,
+  claudeResetTime,
+  codexResetTime,
+  isResetSortField,
+  type ResetSortField,
+} from "./account-reset-time.js";
+
 export {
   scoreAntigravityNormalizedUsage,
   scoreClaudeNormalizedUsage,
@@ -29,7 +37,8 @@ export {
   weightedUsageScore,
 };
 
-export type AccountSortField = "alias" | "email" | "tier" | "usage" | "lastUsed";
+type StandardSortField = "alias" | "email" | "tier" | "usage" | "lastUsed";
+export type AccountSortField = StandardSortField | ResetSortField;
 export type AccountSortDirection = "asc" | "desc";
 
 type SortRecord = {
@@ -54,9 +63,19 @@ function compareOptional<T>(
   return direction === "asc" ? result : -result;
 }
 
+function sortResetRecords(
+  records: Array<{ id: string; time: number | null }>,
+  direction: AccountSortDirection,
+): string[] {
+  // Array.sort is stable; equal timestamps and unavailable accounts retain manual order.
+  return records
+    .sort((left, right) => compareOptional(left.time, right.time, direction, (a, b) => a - b))
+    .map(({ id }) => id);
+}
+
 function sortRecords(
   records: SortRecord[],
-  field: AccountSortField,
+  field: StandardSortField,
   direction: AccountSortDirection,
 ): string[] {
   return records
@@ -83,6 +102,15 @@ export function sortAntigravityAccountIds(
   field: AccountSortField,
   direction: AccountSortDirection,
 ): string[] {
+  if (isResetSortField(field)) {
+    return sortResetRecords(
+      accounts.map((account) => ({
+        id: account.id,
+        time: antigravityResetTime(account, usageCache[account.id], field),
+      })),
+      direction,
+    );
+  }
   return sortRecords(
     accounts.map((account) => {
       const cache = usageCache[account.id];
@@ -107,6 +135,15 @@ export function sortCodexAccountIds(
   field: AccountSortField,
   direction: AccountSortDirection,
 ): string[] {
+  if (isResetSortField(field)) {
+    return sortResetRecords(
+      accounts.map((account) => ({
+        id: account.id,
+        time: codexResetTime(usageCache[account.id], field),
+      })),
+      direction,
+    );
+  }
   return sortRecords(
     accounts.map((account) => {
       const cache = usageCache[account.id];
@@ -131,6 +168,12 @@ export function sortClaudeAccountIds(
   field: AccountSortField,
   direction: AccountSortDirection,
 ): string[] {
+  if (isResetSortField(field)) {
+    return sortResetRecords(
+      statuses.map((status) => ({ id: status.account.id, time: claudeResetTime(status, field) })),
+      direction,
+    );
+  }
   return sortRecords(
     statuses.map((status) => {
       const account = status.account;

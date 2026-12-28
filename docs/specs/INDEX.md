@@ -20,6 +20,7 @@ Start with [README](README.md) for a brief introduction, then navigate by domain
 
 ## Quick lookup by task
 
+- **Account ordering by quota reset (5 hours, 7 days, monthly)**: [03 — Sort accounts by quota reset time](03-provider-monitoring-and-switching.md#sort-accounts-by-quota-reset-time)
 - **Local token usage collectors, accounting, and source limits**: [03 — Provider Monitoring and Switching](03-provider-monitoring-and-switching.md) · [04 — Desktop Shell and Overlay](04-desktop-shell-and-overlay.md)
 - **App startup, IPC registration, logs, scripts**: [01 — System Overview](01-system-overview.md)
 - **Vault encryption, keyring, OAuth scope audit, Dependency advisories**: [02 — Security and Credentials](02-security-and-credentials.md)
